@@ -242,7 +242,7 @@ export default function SidebarNav({ docs, defaultOpenKeys = [] }) {
             <p className="sidebar-footer">
                 <span style={{ fontWeight: 400 }}>Powered by <a style={{ marginTop: 0, color: '#067aff', fontWeight: 500 }} href="https://modifold.com" target="_blank" rel="noreferrer">Modifold</a></span>
                 
-                <a href="https://github.com/modifold-website/code/tree/main/docs" target="_blank" rel="noreferrer">
+                <a href="https://github.com/modifold/code/tree/main/docs" target="_blank" rel="noreferrer">
                     Open-source on GitHub
                 </a>
             </p>

@@ -354,7 +354,7 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 								{t("openSource.docsCta")}
 							</a>
 
-							<a href="https://github.com/modifold-website" className="button button--size-xl button--type-secondary button--with-icon button--active-transform" target="_blank" rel="noopener noreferrer">
+							<a href="https://github.com/modifold" className="button button--size-xl button--type-secondary button--with-icon button--active-transform" target="_blank" rel="noopener noreferrer">
 								<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
 									<polyline points="16 18 22 12 16 6"/>
 									<polyline points="8 6 2 12 8 18"/>

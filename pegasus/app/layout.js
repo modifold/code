@@ -212,7 +212,7 @@ export default async function RootLayout({ children }) {
                                                     </div>
 
                                                     <p className="footer-opensource">
-                                                        <a href="https://github.com/modifold-website" target="_blank" rel="noopener noreferrer">
+                                                        <a href="https://github.com/modifold" target="_blank" rel="noopener noreferrer">
                                                             {messages.Footer.openSourceSoon}
                                                         </a>
                                                     </p>
