@@ -443,9 +443,9 @@ export default function VersionDependenciesEditor({ dependencies = [], dependenc
 								<span style={{ fontSize: "14px", lineHeight: 1, padding: "4px 8px", border: "1px solid var(--theme-sidebar-separator-color-background)", borderRadius: "99px" }}>{getDependencyTypeLabel(dependency.dependency_type || "required")}</span>
 							</div>
 
-							<button class="icon-button" type="button" onClick={() => onRemoveDependency(index)} disabled={disabled} title={t("versions.dependenciesEditor.actions.remove")}>
-								<svg class="icon icon--cross" height="24" width="24">
-									<path fill-rule="evenodd" clip-rule="evenodd" d="M5.293 5.293a1 1 0 0 1 1.414 0L12 10.586l5.293-5.293a1 1 0 0 1 1.414 1.414L13.414 12l5.293 5.293a1 1 0 0 1-1.414 1.414L12 13.414l-5.293 5.293a1 1 0 0 1-1.414-1.414L10.586 12 5.293 6.707a1 1 0 0 1 0-1.414Z"></path>
+							<button className="icon-button" type="button" onClick={() => onRemoveDependency(index)} disabled={disabled} title={t("versions.dependenciesEditor.actions.remove")}>
+								<svg className="icon icon--cross" height="24" width="24">
+									<path fillRule="evenodd" clipRule="evenodd" d="M5.293 5.293a1 1 0 0 1 1.414 0L12 10.586l5.293-5.293a1 1 0 0 1 1.414 1.414L13.414 12l5.293 5.293a1 1 0 0 1-1.414 1.414L12 13.414l-5.293 5.293a1 1 0 0 1-1.414-1.414L10.586 12 5.293 6.707a1 1 0 0 1 0-1.414Z"></path>
 								</svg>
 							</button>
 						</div>
