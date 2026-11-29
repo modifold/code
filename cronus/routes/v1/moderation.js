@@ -11,6 +11,8 @@ const { bumpProjectCacheVersion } = require("../../utils/projectCache");
 const { deleteObject, getPrivateObjectDownloadUrl, normalizeObjectKey, promotePrivateObject } = require("../../utils/fileHosting");
 const { normalizeEnum, normalizeSearch, parsePagination } = require("../../utils/queryPagination");
 const { normalizeGameVersionBranches } = require("../../utils/gameVersionBranches");
+const { argusModerationStatus, canApproveScannedVersion } = require("../../utils/argusPolicy");
+const { matchesArtifactIdentity } = require("../../utils/argusIdentity");
 const router = express.Router();
 router.use("/project-analytics", require("./projectAnalyticsModeration"));
 const PROJECT_TYPE_PATH_SEGMENTS = {
@@ -329,13 +331,16 @@ router.post("/argus/versions/:versionId/report", async (req, res) => {
 		typeof rawReport === "string" ? rawReport : null,
 		rawReport && typeof rawReport === "object" ? rawReport.error : null,
 	].filter(Boolean).join(" "));
-	const status = verdict === "error" && !notificationFailure ? "error" : "needs_review";
+	const status = argusModerationStatus(verdict, notificationFailure, rawReport);
 	const moderationReason = notificationFailure ? "Argus notification failed after scan. Manual review is required." : reason;
 
 	try {
 		const version = await getVersionForModeration(versionId);
 		if(!version) {
 			return res.status(404).json({ message: "Version not found" });
+		}
+		if(!matchesArtifactIdentity(parseMaybeJsonObject(rawReport), version.quarantine_key, version.file_url)) {
+			return res.json({ success: true, ignored: true });
 		}
 
 		await db.query(
@@ -344,8 +349,9 @@ router.post("/argus/versions/:versionId/report", async (req, res) => {
 			moderation_reason = ?,
 			argus_report = ?,
 			scanned_at = NOW()
-			WHERE id = ? AND moderation_status IN ('pending', 'scanning')`,
-			[status, moderationReason, report, versionId]
+			WHERE id = ? AND moderation_status IN ('pending', 'scanning')
+			AND quarantine_key <=> ? AND file_url <=> ?`,
+			[status, moderationReason, report, versionId, version.quarantine_key, version.file_url]
 		);
 
 		return res.json({ success: true });
@@ -489,7 +495,7 @@ router.post("/technical-review/:versionId/decision", auth, async (req, res) => {
 		try {
 			await connection.beginTransaction();
 			const [lockedVersions] = await connection.query(
-				`SELECT moderation_status, file_url, quarantine_key, scanned_at
+				`SELECT moderation_status, file_url, quarantine_key, scanned_at, argus_report
 				FROM project_versions
 				WHERE id = ?
 				FOR UPDATE`,
@@ -512,7 +518,7 @@ router.post("/technical-review/:versionId/decision", auth, async (req, res) => {
 					throw error;
 				}
 
-				if(previousModerationStatus !== "needs_review" || !lockedVersion.scanned_at) {
+				if(!canApproveScannedVersion(previousModerationStatus, lockedVersion.scanned_at, lockedVersion.argus_report)) {
 					const error = new Error("Version must complete the Argus scan before approval");
 					error.statusCode = 409;
 					throw error;

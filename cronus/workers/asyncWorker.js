@@ -10,6 +10,7 @@ const { claimJobs, completeJob, completeJobs, retryOrDeadLetterJob } = require("
 const { awardProjectDownloadAchievements } = require("../utils/achievements");
 const { bumpProjectCacheVersion } = require("../utils/projectCache");
 const { IMPORT_JOB_TYPE, markImportJobFailed, processImportJob } = require("../utils/curseForgeImport");
+const { recoverArgusScans } = require("../utils/argus");
 
 // WIP
 const WORKER_ID = `${os.hostname()}:${process.pid}`;
@@ -25,6 +26,8 @@ const FANOUT_JOB_TYPES = ["notification.project_release", "notification.version_
 
 let stopping = false;
 let lastCleanupAt = 0;
+let lastArgusRecoveryAt = 0;
+let argusRecoveryRunning = false;
 
 const delay = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const placeholders = (values) => values.map(() => "?").join(", ");
@@ -342,6 +345,13 @@ const run = async () => {
 	await db.query("SELECT id FROM async_jobs LIMIT 1");
 	logger.info(`[async-worker] ${WORKER_ID} started`);
 	while(!stopping) {
+		if(!argusRecoveryRunning && Date.now() - lastArgusRecoveryAt >= 60 * 1000) {
+			lastArgusRecoveryAt = Date.now();
+			argusRecoveryRunning = true;
+			recoverArgusScans().catch((error) => {
+				logger.error("[async-worker] Argus recovery failed:", error.message);
+			}).finally(() => { argusRecoveryRunning = false; });
+		}
 		if(Date.now() - lastCleanupAt >= CLEANUP_INTERVAL_MS) {
 			lastCleanupAt = Date.now();
 			try {

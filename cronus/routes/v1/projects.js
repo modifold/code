@@ -19,7 +19,7 @@ const optionalAuth = require('../../middleware/optionalAuth');
 const { getCacheJson, setCacheJson, getCacheGeneration, bumpCacheGeneration } = require("../../utils/cache");
 const { getProjectCacheVersion, bumpProjectCacheVersion, bumpProjectCacheVersionById, shouldSkipProjectCacheBump } = require("../../utils/projectCache");
 const { fanoutProjectReleaseNotifications, sendProjectModerationOwnerNotification } = require("../../utils/versionNotifications");
-const { notifyArgusAboutVersion } = require("../../utils/argus");
+const { queueArgusScan } = require("../../utils/argus");
 const { awardFirstApprovedProjectAchievement } = require("../../utils/achievements");
 const { countProjectVersionDownload, prepareProjectVersionDownloadRedirect } = require("../../utils/downloadAccounting");
 const { getProjectDisclosureState } = require("../../utils/projectDisclosures");
@@ -864,54 +864,6 @@ const getVersionWithPrivateFileAccess = async (version, canViewPrivateFile) => {
 		...version,
 		file_url: await getPrivateObjectDownloadUrl(version.quarantine_key, { expiresInSeconds: 60 * 60 }),
 	};
-};
-
-const queueArgusScan = ({ versionId, project, quarantineKey = null, fileUrl = null, fileName, fileSize }) => {
-	Promise.resolve().then(async () => {
-		const scanFileUrl = quarantineKey ? await getPrivateObjectDownloadUrl(quarantineKey, {
-			expiresInSeconds: Number(process.env.ARGUS_FILE_URL_TTL_SECONDS) || 6 * 60 * 60,
-		}) : fileUrl;
-		if(!scanFileUrl) {
-			throw new Error("Version file is unavailable for Argus scan");
-		}
-
-		return notifyArgusAboutVersion({
-			versionId,
-			projectId: project.id,
-			projectSlug: project.slug,
-			fileUrl: scanFileUrl,
-			fileName,
-			fileSize,
-		});
-	}).then(async (result) => {
-		if(result.queued) {
-			await db.query("UPDATE project_versions SET moderation_status = 'scanning', scan_requested_at = NOW() WHERE id = ? AND moderation_status = 'pending'", [versionId]);
-			return;
-		}
-
-		if(result.mockClean) {
-			await db.query(
-				`UPDATE project_versions
-				SET moderation_status = 'needs_review',
-				moderation_reason = ?,
-				argus_report = ?,
-				scan_requested_at = NOW(),
-				scanned_at = NOW()
-				WHERE id = ? AND moderation_status IN ('pending', 'scanning')`,
-				[result.result.reason, JSON.stringify(result.result.report), versionId]
-			);
-		}
-	}).catch(async (error) => {
-		logger.error("Error queuing Argus scan:", error);
-		try {
-			await db.query(
-				"UPDATE project_versions SET moderation_status = 'needs_review', moderation_reason = ?, argus_report = JSON_OBJECT('error', ?, 'source', 'cronus_argus_dispatch') WHERE id = ? AND moderation_status IN ('pending', 'scanning')",
-				["Argus scan could not be started. Manual review is required.", error.message, versionId]
-			);
-		} catch (updateError) {
-			logger.error("Error marking version for manual Argus review:", updateError);
-		}
-	});
 };
 
 const shouldHoldVersionForProjectModeration = (project) => {
