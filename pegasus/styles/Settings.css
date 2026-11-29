@@ -2283,3 +2283,17 @@
 	text-align: start;
 	cursor: pointer;
 }
+.creator-badge-requirement {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	color: var(--theme-color-text-secondary);
+}
+.creator-badge-requirement svg {
+	flex: 0 0 16px;
+	margin-top: 5px;
+}
+.creator-badge-requirement span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}

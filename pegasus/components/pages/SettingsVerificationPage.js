@@ -128,7 +128,7 @@ export default function SettingsVerificationPage({ initialUser = null, initialVe
 					<div style={{ background: "var(--theme-color-background)", borderRadius: "16px", padding: "16px", marginBottom: "14px" }}>
 						<p className="blog-settings__field-title" style={{ marginBottom: "8px" }}>{t("requirementsTitle")}</p>
 						<div style={{ display: "grid", gap: "8px" }}>
-							<div style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--theme-color-text-secondary)" }}>
+							<div className="creator-badge-requirement">
 								{hasMinProjects ? (
 									<svg style={{ fill: "none", color: "#4caf50" }} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 										<path d="M20 6 9 17l-5-5"/>
@@ -143,7 +143,7 @@ export default function SettingsVerificationPage({ initialUser = null, initialVe
 								<span>{t("requirementsList.projects", { required: minProjects })}</span>
 							</div>
 
-							<div style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--theme-color-text-secondary)" }}>
+							<div className="creator-badge-requirement">
 								{hasMinDownloads ? (
 									<svg style={{ fill: "none", color: "#4caf50" }} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 										<path d="M20 6 9 17l-5-5"/>
