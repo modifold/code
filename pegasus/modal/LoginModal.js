@@ -110,6 +110,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "" }) {
     const [codeSlots, setCodeSlots] = useState(createEmptyCodeSlots);
     const [captchaToken, setCaptchaToken] = useState("");
     const [statusMessage, setStatusMessage] = useState("");
+	const [loginError, setLoginError] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [isModeTransitioning, setIsModeTransitioning] = useState(false);
@@ -124,6 +125,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "" }) {
     const updateField = (event) => {
         const { name, value } = event.target;
         setForm((currentForm) => ({ ...currentForm, [name]: value }));
+		setLoginError("");
     };
 
     const resetVerificationCode = () => {
@@ -232,7 +234,13 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "" }) {
             return;
         }
 
+		setLoginError("");
         window.clearTimeout(transitionTimeoutRef.current);
+		if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+			setMode(nextMode);
+			afterSwitch?.();
+			return;
+		}
         setIsModeTransitioning(true);
         transitionTimeoutRef.current = window.setTimeout(() => {
             setMode(nextMode);
@@ -261,6 +269,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "" }) {
         window.clearTimeout(transitionTimeoutRef.current);
         setMode("login");
         setStatusMessage("");
+		setLoginError("");
         setIsSubmitting(false);
         setShowPassword(false);
         setIsModeTransitioning(false);
@@ -273,6 +282,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "" }) {
         window.clearTimeout(transitionTimeoutRef.current);
         setMode("login");
         setStatusMessage("");
+		setLoginError("");
         setIsSubmitting(false);
         setShowPassword(false);
         setIsModeTransitioning(false);
@@ -283,6 +293,10 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "" }) {
 
     const submitLogin = async (event) => {
         event.preventDefault();
+		if(isSubmitting) {
+			return;
+		}
+		setLoginError("");
         setIsSubmitting(true);
         setStatusMessage("");
 
@@ -295,7 +309,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "" }) {
             const data = await response.json();
 
             if(!response.ok || !data.success) {
-                throw new Error(t("errors.invalidCredentials"));
+                throw new Error(t(response.status === 401 ? "errors.invalidCredentials" : "errors.login"));
             }
 
             if(data.twoFactorRequired && data.twoFactorToken) {
@@ -310,7 +324,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "" }) {
             setLastSignInProvider("email");
             handleClose();
         } catch (error) {
-            toast.error(error.message || t("errors.login"));
+            setLoginError(error instanceof TypeError ? t("errors.login") : error.message || t("errors.login"));
         } finally {
             setIsSubmitting(false);
         }
@@ -449,7 +463,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "" }) {
         <>
             <PasswordRecoveryModal key={form.email} isOpen={isOpen && recoveryOpen} initialEmail={form.email} onClose={() => setRecoveryOpen(false)} />
             
-            <Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} closeTimeoutMS={150} isOpen={isOpen && !recoveryOpen} onRequestClose={handleClose} className="modal active" overlayClassName="modal-overlay">
+            <Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} contentLabel={mode === "login" ? t("loginTitle") : mode === "register" ? t("registerTitle") : t("verifyTitle")} closeTimeoutMS={150} isOpen={isOpen && !recoveryOpen} onRequestClose={handleClose} className="modal active" overlayClassName="modal-overlay">
                 <div className="modal-window">
                     <div className="modal-window__header">
                         <button className="icon-button modal-window__back" type="button" onClick={handleBack} aria-label={t("back")} style={{ marginLeft: "-14px", marginRight: "16px" }}>
@@ -470,14 +484,14 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "" }) {
                             <h2 className="email-auth__title">{mode === "login" ? t("loginTitle") : mode === "register" ? t("registerTitle") : t("verifyTitle")}</h2>
 
                             {mode === "login" && (
-                                <form className="email-auth__form" onSubmit={submitLogin}>
+                                <form className="email-auth__form" onSubmit={submitLogin} aria-busy={isSubmitting} aria-describedby={loginError ? "email-login-error" : undefined}>
                                     <EmailAuthField>
-                                        <input className="text-input" name="email" type="email" autoComplete="email" placeholder={t("emailPlaceholder")} value={form.email} onChange={updateField} required />
+                                        <input className="text-input" name="email" type="email" autoComplete="email" placeholder={t("emailPlaceholder")} aria-label={t("emailPlaceholder")} value={form.email} onChange={updateField} required />
                                     </EmailAuthField>
 
                                     <PasswordField autoComplete="current-password" name="password" placeholder={t("passwordPlaceholder")} value={form.password} onChange={updateField} showPassword={showPassword} onToggle={() => setShowPassword((current) => !current)} t={t} />
 
-                                    {statusMessage && <p className="email-auth__status">{statusMessage}</p>}
+                                    {loginError && <p id="email-login-error" className="email-auth__status email-auth__status--error" role="alert">{loginError}</p>}
                                     
                                     <button className="button button--size-xl button--type-primary button--active-transform" type="submit" disabled={isSubmitting}>
                                         {isSubmitting ? t("submitting") : t("loginButton")}
@@ -488,12 +502,12 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "" }) {
                             {mode === "register" && (
                                 <form className="email-auth__form" onSubmit={submitRegister}>
                                     <EmailAuthField>
-										<input className="text-input" name="username" type="text" autoComplete="username" placeholder={t("usernamePlaceholder")} minLength={2} maxLength={100} value={form.username} onChange={updateField} required aria-invalid={containsEmoji(form.username)} aria-describedby={containsEmoji(form.username) ? "register-name-error" : undefined} />
+										<input className="text-input" name="username" type="text" autoComplete="username" placeholder={t("usernamePlaceholder")} aria-label={t("usernamePlaceholder")} minLength={2} maxLength={100} value={form.username} onChange={updateField} required aria-invalid={containsEmoji(form.username)} aria-describedby={containsEmoji(form.username) ? "register-name-error" : undefined} />
                                     </EmailAuthField>
 									{containsEmoji(form.username) && <p id="register-name-error" className="field-error" role="alert">{tCommon("nameEmoji")}</p>}
 
                                     <EmailAuthField>
-                                        <input className="text-input" name="email" type="email" autoComplete="email" placeholder={t("emailPlaceholder")} value={form.email} onChange={updateField} required />
+                                        <input className="text-input" name="email" type="email" autoComplete="email" placeholder={t("emailPlaceholder")} aria-label={t("emailPlaceholder")} value={form.email} onChange={updateField} required />
                                     </EmailAuthField>
 
                                     <PasswordField autoComplete="new-password" name="password" placeholder={t("passwordPlaceholder")} value={form.password} onChange={updateField} showPassword={showPassword} onToggle={() => setShowPassword((current) => !current)} t={t} />
@@ -636,7 +650,7 @@ export default function LoginModal({ isOpen, onClose }) {
 
     return (
         <>
-            <Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} closeTimeoutMS={150} isOpen={isOpen && !isEmailAuthOpen && !isDataModalOpen} onRequestClose={onClose} className="modal active" overlayClassName="modal-overlay">
+            <Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} contentLabel={t("title")} closeTimeoutMS={150} isOpen={isOpen && !isEmailAuthOpen && !isDataModalOpen} onRequestClose={onClose} className="modal active" overlayClassName="modal-overlay">
                 <div className="modal-window">
                     <div className="modal-window__header">
                         <button className="icon-button modal-window__close" type="button" onClick={onClose} aria-label={t("close")}>
@@ -732,9 +746,9 @@ export default function LoginModal({ isOpen, onClose }) {
                             </div>
 
                             <div className="auth__footer">
-                                <span className="link-button link-button--default" onClick={openDataModal} style={{ cursor: "pointer" }}>
+                                <button type="button" className="link-button link-button--default" onClick={openDataModal}>
                                     {t("dataModal.title")}
-                                </span>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -743,7 +757,7 @@ export default function LoginModal({ isOpen, onClose }) {
 
             <EmailLoginAuth isOpen={isOpen && isEmailAuthOpen} onBack={() => setIsEmailAuthOpen(false)} onClose={closeEmailAuth} />
 
-            <Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} closeTimeoutMS={150} isOpen={isDataModalOpen} onRequestClose={closeDataModal} className="modal active" overlayClassName="modal-overlay">
+            <Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} contentLabel={t("dataModal.title")} closeTimeoutMS={150} isOpen={isDataModalOpen} onRequestClose={closeDataModal} className="modal active" overlayClassName="modal-overlay">
                 <div className="modal-window">
                     <div className="modal-window__header">
                         <h2>{t("dataModal.title")}</h2>

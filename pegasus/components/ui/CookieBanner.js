@@ -23,15 +23,10 @@ export default function CookieBanner() {
         }
     }, []);
 
-    const handleAcceptAll = () => {
-        const preferences = { essential: true, analytics: true };
+    const savePreferences = (analytics) => {
+        const preferences = { essential: true, analytics };
         localStorage.setItem("cookiePreferences", JSON.stringify(preferences));
         setCookiePreferences(preferences);
-        setIsVisible(false);
-    };
-
-    const handleSavePreferences = () => {
-        localStorage.setItem("cookiePreferences", JSON.stringify(cookiePreferences));
         setIsVisible(false);
         setIsSettingsOpen(false);
     };
@@ -66,17 +61,21 @@ export default function CookieBanner() {
                             {t("analyticsCookies")}
                         </label>
 
-                        <button className="button button--size-m button--type-primary" style={{ width: '100%' }} onClick={handleSavePreferences}>
+                        <button type="button" className="button button--size-m button--type-primary" onClick={() => savePreferences(cookiePreferences.analytics)}>
                             {t("savePreferences")}
                         </button>
                     </div>
                 ) : (
                     <div className="cookie-banner__actions">
-                        <button className="button button--size-m button--type-primary" onClick={handleAcceptAll}>
+                        <button type="button" className="button button--size-m button--type-secondary" onClick={() => savePreferences(false)}>
+                            {t("essentialOnly")}
+                        </button>
+
+                        <button type="button" className="button button--size-m button--type-primary" onClick={() => savePreferences(true)}>
                             {t("acceptAll")}
                         </button>
 
-                        <button className="button button--size-m button--type-minimal" onClick={() => setIsSettingsOpen(true)}>
+                        <button type="button" className="button button--size-m button--type-minimal" onClick={() => setIsSettingsOpen(true)}>
                             {t("customize")}
                         </button>
                     </div>

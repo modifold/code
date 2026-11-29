@@ -166,6 +166,19 @@ strong {
 .markdown-body details[open] summary {
     margin-bottom: 0.5rem;
 }
+@media (prefers-reduced-motion: no-preference) {
+	@supports selector(details::details-content) and (interpolate-size: allow-keywords) {
+		.markdown-body details::details-content {
+			interpolate-size: allow-keywords;
+			block-size: 0;
+			overflow: clip;
+			transition: block-size 220ms cubic-bezier(.23, 1, .32, 1), content-visibility 220ms allow-discrete;
+		}
+		.markdown-body details[open]::details-content {
+			block-size: auto;
+		}
+	}
+}
 .markdown-body details[open] > :last-child:not(summary),
 .markdown-body > :last-child {
     margin-bottom: 0 !important;

@@ -1,6 +1,39 @@
 :root {
     --safe-tabbar-height: calc(var(--layout-tabbar-height) + env(safe-area-inset-bottom));
 }
+.dashboard-empty-create {
+	margin-block-start: 12px;
+}
+.project-versions-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 12px;
+	margin-block-end: 12px;
+}
+.version-upload-modal .version-upload-select,
+.version-upload-modal .version-upload-dropzone {
+	font-family: inherit;
+	color: inherit;
+}
+.version-upload-modal .version-upload-select {
+	border: 0;
+	text-align: start;
+	cursor: pointer;
+}
+.version-upload-modal .version-upload-dropzone {
+	width: 100%;
+}
+@media (max-width: 639px) {
+	.project-versions-toolbar > .version-filters {
+		display: flex !important;
+		flex-wrap: wrap;
+	}
+	.project-versions-toolbar > .button {
+		min-height: 44px;
+	}
+}
 @-webkit-keyframes underlay-in {
     0% {
         opacity: 0;

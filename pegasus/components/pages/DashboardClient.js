@@ -9,16 +9,19 @@ import { useTranslations } from "next-intl";
 import ProjectTags from "../ui/ProjectTags";
 import UserSettingsSidebar from "@/components/ui/UserSettingsSidebar";
 import { getProjectPath } from "@/utils/projectRoutes";
+import ProjectCreationModal from "@/modal/ProjectCreationModal";
 
 export default function DashboardClient({ initialProjects, initialTotalPages, initialPage, authToken }) {
     const t = useTranslations("DashboardClient");
     const tSidebar = useTranslations("SettingsBlogPage.sidebar");
+	const tCreation = useTranslations("ProjectCreationModal");
     const router = useRouter();
     const { isLoggedIn, user } = useAuth();
     const [projects, setProjects] = useState(initialProjects || []);
     const [loading, setLoading] = useState(false);
     const [currentPage, setCurrentPage] = useState(initialPage || 1);
     const [totalPages, setTotalPages] = useState(initialTotalPages || 1);
+	const [isCreationOpen, setIsCreationOpen] = useState(false);
 
     useEffect(() => {
         if(!isLoggedIn) {
@@ -158,6 +161,9 @@ export default function DashboardClient({ initialProjects, initialTotalPages, in
                         <div className="notifications">
                             <div className="subsite-empty-feed">
                                 <p className="subsite-empty-feed__title">{t("noProjects")}</p>
+								<button type="button" className="button button--size-m button--type-primary dashboard-empty-create" onClick={() => setIsCreationOpen(true)}>
+									{tCreation("createProject")}
+								</button>
                             </div>
                         </div>
                     )}
@@ -177,6 +183,7 @@ export default function DashboardClient({ initialProjects, initialTotalPages, in
                     )}
                 </div>
             </div>
+			<ProjectCreationModal isOpen={isCreationOpen} authToken={authToken} onRequestClose={() => setIsCreationOpen(false)} />
         </div>
     );
 }

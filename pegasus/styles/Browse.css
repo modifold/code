@@ -2,6 +2,15 @@
 .browse-selected-filters--mobile {
 	display: none;
 }
+.browse-status {
+	display: grid;
+	justify-items: center;
+	gap: 12px;
+}
+.browse-status p {
+	margin: 0;
+}
+
 .browse-filters-open .cookie-banner {
 	visibility: hidden;
 }

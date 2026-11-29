@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 export default function BrowseToolbar({ t, searchInput, onSearchChange, onClearSearch, cardView, onToggleCardView, sort, onSortSelect, paginationControls = null, onOpenFilters, filterCount = 0, isFiltersOpen = false }) {
     const [isSortOpen, setIsSortOpen] = useState(false);
     const sortRef = useRef(null);
+	const sortButtonRef = useRef(null);
     const sortOptions = [
         { value: "downloads", label: t("sort.downloads") },
         { value: "recent", label: t("sort.recent") },
@@ -25,7 +26,30 @@ export default function BrowseToolbar({ t, searchInput, onSearchChange, onClearS
     const handleSortOptionClick = (nextSort) => {
         onSortSelect(nextSort);
         setIsSortOpen(false);
+		sortButtonRef.current?.focus();
     };
+
+	const handleSortKeys = (event) => {
+		if(event.key === "Escape" && isSortOpen) {
+			setIsSortOpen(false);
+			sortButtonRef.current?.focus();
+		}
+
+		if(event.key !== "ArrowDown" && event.key !== "ArrowUp") {
+			return;
+		}
+
+		event.preventDefault();
+		if(!isSortOpen) {
+			setIsSortOpen(true);
+			return;
+		}
+
+		const options = [...sortRef.current.querySelectorAll(".context-list-option")];
+		const index = options.indexOf(document.activeElement);
+		const next = index < 0 ? (event.key === "ArrowDown" ? 0 : options.length - 1) : (index + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
+		options[next]?.focus();
+	};
 
     return (
         <div className="sort-controls">
@@ -62,13 +86,13 @@ export default function BrowseToolbar({ t, searchInput, onSearchChange, onClearS
 					{filterCount > 0 && <span className="browse-mobile-filters__count">{filterCount}</span>}
 				</button>
 
-                <div className="sort-wrapper button button--size-m button--type-secondary" ref={sortRef}>
+                <div className="sort-wrapper button button--size-m button--type-secondary" ref={sortRef} onKeyDown={handleSortKeys} onBlur={(event) => {
+					if(!event.currentTarget.contains(event.relatedTarget)) {
+						setIsSortOpen(false);
+					}
+				}}>
                     <div className="dropdown">
-                        <button className="dropdown__label" type="button" onClick={() => setIsSortOpen((prev) => !prev)} aria-expanded={isSortOpen} onKeyDown={(event) => {
-							if(event.key === "Escape") {
-								setIsSortOpen(false);
-							}
-						}}>
+                        <button ref={sortButtonRef} className="dropdown__label" type="button" onClick={() => setIsSortOpen((prev) => !prev)} aria-expanded={isSortOpen}>
                             {sortOptions.find((option) => option.value === sort)?.label || t("sort.downloads")}
 
                             <svg style={{ fill: "none" }} xmlns="http://www.w3.org/2000/svg" className={`icon icon--chevron_up ${isSortOpen ? "open" : ""}`} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -78,12 +102,7 @@ export default function BrowseToolbar({ t, searchInput, onSearchChange, onClearS
                     </div>
 
                     {isSortOpen && (
-                        <div className="popover popover--sort" onKeyDown={(event) => {
-							if(event.key === "Escape") {
-								setIsSortOpen(false);
-								sortRef.current?.querySelector("button")?.focus();
-							}
-						}}>
+                        <div className="popover popover--sort">
                             <div className="context-list" data-scrollable="" style={{ maxHeight: "none" }}>
                                 {sortOptions.map((option) => (
                                     <button key={option.value} type="button" className={`context-list-option ${sort === option.value ? "context-list-option--selected" : ""}`} aria-pressed={sort === option.value} onClick={() => handleSortOptionClick(option.value)}>
@@ -96,7 +115,7 @@ export default function BrowseToolbar({ t, searchInput, onSearchChange, onClearS
                 </div>
 
                 <div className="browse-view-toggle">
-                    <button className={`browse-view-toggle__item ${cardView === "list" ? "is-active" : ""}`} onClick={() => cardView !== "list" && onToggleCardView()} aria-pressed={cardView === "list"} type="button">
+                    <button className={`browse-view-toggle__item ${cardView === "list" ? "is-active" : ""}`} onClick={() => cardView !== "list" && onToggleCardView()} aria-label={t("view.list")} aria-pressed={cardView === "list"} type="button">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24">
                             <path d="M3 14h7v7H3zM3 3h7v7H3zM14 4h7M14 9h7M14 15h7M14 20h7"></path>
                         </svg>
@@ -104,7 +123,7 @@ export default function BrowseToolbar({ t, searchInput, onSearchChange, onClearS
                         <span>{t("view.list")}</span>
                     </button>
                     
-                    <button className={`browse-view-toggle__item ${cardView === "media" ? "is-active" : ""}`} onClick={() => cardView !== "media" && onToggleCardView()} aria-pressed={cardView === "media"} type="button">
+                    <button className={`browse-view-toggle__item ${cardView === "media" ? "is-active" : ""}`} onClick={() => cardView !== "media" && onToggleCardView()} aria-label={t("view.grid")} aria-pressed={cardView === "media"} type="button">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24">
                             <rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect>
                             <circle cx="9" cy="9" r="2"></circle>

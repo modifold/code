@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import Modal from "react-modal";
 import axios from "axios";
 import { toast } from "react-toastify";
@@ -11,19 +11,23 @@ import { getProjectPathByType } from "@/utils/projectRoutes";
 import CurseForgeImportModal from "./CurseForgeImportModal";
 import { containsEmoji } from "@/utils/slug";
 
-Modal.setAppElement("body");
+import DiscardDraftPanel from "./DiscardDraftPanel";
+import DraftPanelWindow from "./DraftPanelWindow";
+
+const emptyDraft = { title: "", summary: "", visibility: "public", project_type: "mod" };
 
 export default function ProjectCreationModal({ isOpen, authToken, onRequestClose }) {
     const t = useTranslations("ProjectCreationModal");
 	const tCommon = useTranslations("Common");
     const { isLoggedIn } = useAuth();
     const router = useRouter();
-    const [formData, setFormData] = useState({
-        title: "",
-        summary: "",
-        visibility: "public",
-        project_type: "mod",
-    });
+	const id = useId();
+	const closeRef = useRef(null);
+	const [formData, setFormData] = useState(emptyDraft);
+	const [error, setError] = useState("");
+	const [isConfirmingDiscard, setConfirmingDiscard] = useState(false);
+	const hasDraft = Boolean(formData.title || formData.summary || formData.project_type !== emptyDraft.project_type);
+	const title = isConfirmingDiscard ? tCommon("discardDraft.title") : t("title");
     const [loading, setLoading] = useState(false);
 	const [isImportOpen, setIsImportOpen] = useState(false);
     const isFormValid = formData.title.trim().length > 0 && formData.summary.trim().length >= 30;
@@ -33,12 +37,39 @@ export default function ProjectCreationModal({ isOpen, authToken, onRequestClose
         return null;
     }
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-		if(containsEmoji(formData.title)) {
-			toast.error(tCommon("nameEmoji"));
+	const resetDraft = () => {
+		if(isOpen) {
 			return;
 		}
+		setFormData(emptyDraft);
+		setError("");
+		setConfirmingDiscard(false);
+	};
+
+	const continueEditing = () => {
+		setConfirmingDiscard(false);
+		closeRef.current?.focus();
+	};
+
+	const requestClose = () => {
+		if(loading) {
+			return;
+		}
+		if(isConfirmingDiscard) {
+			continueEditing();
+		} else if(hasDraft) {
+			setConfirmingDiscard(true);
+		} else {
+			onRequestClose();
+		}
+	};
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+		if(loading || !isFormValid || containsEmoji(formData.title)) {
+			return;
+		}
+		setError("");
         setLoading(true);
 
         const data = new FormData();
@@ -59,7 +90,7 @@ export default function ProjectCreationModal({ isOpen, authToken, onRequestClose
             onRequestClose();
             router.push(`${getProjectPathByType({ slug: res.data.slug, projectType: res.data.project_type })}/settings`);
         } catch (err) {
-            toast.error(err.response?.data?.message || t("errors.generic"));
+            setError(err.response?.data?.message || t("errors.generic"));
         } finally {
             setLoading(false);
         }
@@ -67,42 +98,45 @@ export default function ProjectCreationModal({ isOpen, authToken, onRequestClose
 
     return (
 		<>
-            <Modal closeTimeoutMS={150} isOpen={isOpen && !isImportOpen} onRequestClose={onRequestClose} className="modal active" overlayClassName="modal-overlay">
-                <div className="modal-window">
+            <Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} contentLabel={title} closeTimeoutMS={150} isOpen={isOpen && !isImportOpen} onRequestClose={requestClose} onAfterClose={resetDraft} className="modal active" overlayClassName="modal-overlay">
+                <DraftPanelWindow isConfirmingDiscard={isConfirmingDiscard}>
                     <div className="modal-window__header">
-                        <h2 className="modal-window__title">{t("title")}</h2>
+                        <h2 className="modal-window__title">{title}</h2>
                         
-                        <button className="icon-button modal-window__close" type="button" onClick={onRequestClose} aria-label={t("close")}>
+                        <button className="icon-button modal-window__close" ref={closeRef} type="button" onClick={requestClose} aria-label={t("close")} disabled={loading}>
                             <svg className="icon icon--cross" height="24" width="24">
                                 <path fillRule="evenodd" clipRule="evenodd" d="M5.293 5.293a1 1 0 0 1 1.414 0L12 10.586l5.293-5.293a1 1 0 0 1 1.414 1.414L13.414 12l5.293 5.293a1 1 0 0 1-1.414 1.414L12 13.414l-5.293 5.293a1 1 0 0 1-1.414-1.414L10.586 12 5.293 6.707a1 1 0 0 1 0-1.414Z"></path>
                             </svg>
                         </button>
                     </div>
 
+					{isConfirmingDiscard ? (
+						<DiscardDraftPanel onContinue={continueEditing} onDiscard={onRequestClose} />
+					) : (
                     <div className="modal-window__content">
-                        <form onSubmit={handleSubmit}>
-                            <p className="blog-settings__field-title">{t("name")}</p>
+                        <form onSubmit={handleSubmit} aria-busy={loading}>
+                            <label className="blog-settings__field-title" htmlFor={`${id}-name`}>{t("name")}</label>
                             <div className="field field--default">
                                 <label className="field__wrapper">
-									<input type="text" name="title" placeholder={t("placeholders.name")} value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} required className="text-input" maxLength="70" disabled={loading} aria-invalid={containsEmoji(formData.title)} aria-describedby={containsEmoji(formData.title) ? "project-create-name-error" : undefined} />
+									<input id={`${id}-name`} type="text" name="title" placeholder={t("placeholders.name")} value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} required className="text-input" maxLength="70" disabled={loading} aria-invalid={containsEmoji(formData.title)} aria-describedby={containsEmoji(formData.title) ? `${id}-name-error` : undefined} />
                                 </label>
                             </div>
 
-							{containsEmoji(formData.title) && <p id="project-create-name-error" className="field-error" role="alert">{tCommon("nameEmoji")}</p>}
+							{containsEmoji(formData.title) && <p id={`${id}-name-error`} className="field-error" role="alert">{tCommon("nameEmoji")}</p>}
 
-                            <p className="blog-settings__field-title" style={{ marginBottom: "4px" }}>{t("summary")}</p>
+                            <label className="blog-settings__field-title" htmlFor={`${id}-summary`} style={{ marginBottom: "4px" }}>{t("summary")}</label>
 
-                            <p style={{ marginBottom: "8px", color: "var(--theme-color-text-secondary)" }}>{t("summaryHint")}</p>
+                            <p id={`${id}-summary-hint`} style={{ marginBottom: "8px", color: "var(--theme-color-text-secondary)" }}>{t("summaryHint")}</p>
                             
                             <div className="field field--default textarea">
                                 <label className="field__wrapper">
-                                    <textarea name="summary" value={formData.summary} onChange={(e) => setFormData({ ...formData, summary: e.target.value })} placeholder={t("placeholders.summary")} className="autosize textarea__input" style={{ height: "128px" }} required minLength={30} maxLength={256} disabled={loading} />
+                                    <textarea id={`${id}-summary`} aria-describedby={`${id}-summary-hint`} name="summary" value={formData.summary} onChange={(e) => setFormData({ ...formData, summary: e.target.value })} placeholder={t("placeholders.summary")} className="autosize textarea__input" style={{ height: "128px" }} required minLength={30} maxLength={256} disabled={loading} />
                                 </label>
                             </div>
 
                             <p className="blog-settings__field-title">{t("projectType")}</p>
                             <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
-                                <button type="button" className={`button tag-selector__button button--size-m ${formData.project_type === "mod" ? "button--type-primary" : "button--type-minimal"}`} onClick={() => setFormData({ ...formData, project_type: "mod" })} disabled={loading}>
+                                <button type="button" className={`button tag-selector__button button--size-m ${formData.project_type === "mod" ? "button--type-primary" : "button--type-minimal"}`} aria-pressed={formData.project_type === "mod"} onClick={() => setFormData({ ...formData, project_type: "mod" })} disabled={loading}>
                                     <div className="tag-selector__icon">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-box-icon lucide-box">
                                             <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
@@ -114,7 +148,7 @@ export default function ProjectCreationModal({ isOpen, authToken, onRequestClose
                                     {t("projectTypes.mod")}
                                 </button>
 
-                                <button type="button" className={`button tag-selector__button button--size-m ${formData.project_type === "prefab" ? "button--type-primary" : "button--type-minimal"}`} onClick={() => setFormData({ ...formData, project_type: "prefab" })} disabled={loading}>
+                                <button type="button" className={`button tag-selector__button button--size-m ${formData.project_type === "prefab" ? "button--type-primary" : "button--type-minimal"}`} aria-pressed={formData.project_type === "prefab"} onClick={() => setFormData({ ...formData, project_type: "prefab" })} disabled={loading}>
                                     <div className="tag-selector__icon">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-layers-icon lucide-layers">
                                             <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/>
@@ -126,7 +160,7 @@ export default function ProjectCreationModal({ isOpen, authToken, onRequestClose
                                     {t("projectTypes.prefab")}
                                 </button>
 
-                                <button type="button" className={`button tag-selector__button button--size-m ${formData.project_type === "world" ? "button--type-primary" : "button--type-minimal"}`} onClick={() => setFormData({ ...formData, project_type: "world" })} disabled={loading}>
+                                <button type="button" className={`button tag-selector__button button--size-m ${formData.project_type === "world" ? "button--type-primary" : "button--type-minimal"}`} aria-pressed={formData.project_type === "world"} onClick={() => setFormData({ ...formData, project_type: "world" })} disabled={loading}>
                                     <div className="tag-selector__icon">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-map-icon lucide-map">
                                             <path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/>
@@ -139,8 +173,9 @@ export default function ProjectCreationModal({ isOpen, authToken, onRequestClose
                                 </button>
                             </div>
 
-                            <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "16px" }}>
-                                <button type="button" className="button button--size-m button--type-minimal" onClick={onRequestClose} disabled={loading}>
+							{error && <p className="field-error" role="alert">{error}</p>}
+                            <div className="draft-discard-panel__actions project-create-actions">
+                                <button type="button" className="button button--size-m button--type-minimal" onClick={requestClose} disabled={loading}>
                                     {t("cancel")}
                                 </button>
                                 
@@ -159,7 +194,8 @@ export default function ProjectCreationModal({ isOpen, authToken, onRequestClose
                             </button>
                         </form>
                     </div>
-                </div>
+					)}
+                </DraftPanelWindow>
             </Modal>
             
             <CurseForgeImportModal
@@ -168,7 +204,7 @@ export default function ProjectCreationModal({ isOpen, authToken, onRequestClose
                 onBack={() => setIsImportOpen(false)}
                 onRequestClose={() => {
                     setIsImportOpen(false);
-                    onRequestClose();
+                    requestClose();
                 }}
             />
 		</>

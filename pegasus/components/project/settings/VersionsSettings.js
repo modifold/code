@@ -65,6 +65,8 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
 	const canDeleteVersions = project?.permissions?.can_delete_versions ?? canManageVersions;
 
     const [showUpload, setShowUpload] = useState(false);
+	const [confirmUploadDiscard, setConfirmUploadDiscard] = useState(false);
+	const [uploadError, setUploadError] = useState("");
     const [uploadLoading, setUploadLoading] = useState(false);
     const [uploadFile, setUploadFile] = useState(null);
     const [isUploadDragActive, setIsUploadDragActive] = useState(false);
@@ -225,16 +227,20 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+		if(uploadLoading) {
+			return;
+		}
         if(!uploadFile) {
-            toast.error(t("versions.errors.upload"));
+            setUploadError(t("versions.errors.upload"));
             return;
         }
 
         if(formData.game_versions.length === 0 || formData.loaders.length === 0) {
-            toast.error(t("versions.errors.selectVersionsAndLoaders"));
+            setUploadError(t("versions.errors.selectVersionsAndLoaders"));
             return;
         }
 
+		setUploadError("");
         setUploadLoading(true);
 
         const formDataToSend = new FormData();
@@ -261,7 +267,6 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
                 const result = await response.json();
                 toast.success(t(result.moderation_status === "draft" ? "versions.successDraft" : "versions.successModeration"));
                 setShowUpload(false);
-                resetUploadForm();
 
                 try {
                     await refreshVersions();
@@ -269,8 +274,10 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
                     toast.error(tProject("errorOccurred"));
                 }
             } else {
-                toast.error(t("versions.errors.upload"));
+                setUploadError(t("versions.errors.upload"));
             }
+        } catch {
+            setUploadError(t("versions.errors.upload"));
         } finally {
             setUploadLoading(false);
         }
@@ -462,8 +469,15 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
             return;
         }
 
-        setShowUpload(false);
-        resetUploadForm();
+		if(confirmUploadDiscard) {
+			setConfirmUploadDiscard(false);
+		} else if(uploadFile || formData.version_number || formData.changelog || formData.game_versions.length || formData.loaders.length || formData.dependencies.length || uploadDependencyDraft.project_id || formData.release_channel !== "release") {
+			setIsGameVersionsPopoverOpen(false);
+			setIsLoadersPopoverOpen(false);
+			setConfirmUploadDiscard(true);
+		} else {
+			setShowUpload(false);
+		}
     };
 
     const goToUploadCompatibilityStep = () => {
@@ -733,6 +747,8 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
     };
 
     const resetUploadForm = () => {
+		setUploadError("");
+		setConfirmUploadDiscard(false);
         setFormData({
             version_number: "",
             changelog: "",
@@ -841,7 +857,7 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
     return (
         <>
             <div>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", alignItems: "center", marginBottom: "12px" }}>
+                <div className="project-versions-toolbar">
                     <div className="version-filters" style={{ display: "flex", gap: "8px" }}>
                         <div className="field field--default" ref={filterGameVersionsRef}>
                             <button style={{ display: "flex", gap: "4px" }} type="button" className="button button--size-m button--type-secondary" onClick={toggleFilterGameVersionsPopover} aria-label={tProject("filters.gameVersionsAria")}>
@@ -1050,6 +1066,10 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
             <VersionUploadModal
                 isOpen={showUpload}
                 onRequestClose={cancelUpload}
+				isConfirmingDiscard={confirmUploadDiscard}
+				onDiscard={() => setShowUpload(false)}
+				onAfterClose={resetUploadForm}
+				error={uploadError}
                 uploadLoading={uploadLoading}
                 uploadStep={uploadStep}
                 uploadSteps={VERSION_UPLOAD_STEPS}

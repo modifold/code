@@ -1,16 +1,15 @@
 "use client";
 
 import Modal from "react-modal";
+import { useId, useRef } from "react";
 
-if(typeof window !== "undefined") {
-	Modal.setAppElement("body");
-}
-
-export default function ConfirmModal({ isOpen, title, description, messageTitle, confirmLabel, cancelLabel, isLoading = false, onConfirm, onRequestClose, confirmButtonClassName = "button--type-danger", appElement }) {
+export default function ConfirmModal({ isOpen, title, description, messageTitle, confirmLabel, cancelLabel, isLoading = false, error, onConfirm, onRequestClose, confirmButtonClassName = "button--type-danger", appElement }) {
 	const hasMessage = Boolean(messageTitle);
+	const descriptionId = useId();
+	const cancelRef = useRef(null);
 
 	return (
-		<Modal appElement={appElement || (typeof document !== "undefined" ? document.body : undefined)} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onRequestClose} className={`modal active confirm-modal${hasMessage ? " confirm-modal--message" : ""}`} overlayClassName={`modal-overlay${hasMessage ? " modal-overlay--danger" : ""}`} contentLabel={title}>
+		<Modal appElement={appElement || (typeof document !== "undefined" ? document.getElementById("app") : undefined)} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onRequestClose} onAfterOpen={() => cancelRef.current?.focus()} shouldCloseOnEsc={!isLoading} shouldCloseOnOverlayClick={!isLoading} className={`modal active confirm-modal${hasMessage ? " confirm-modal--message" : ""}`} overlayClassName={`modal-overlay${hasMessage ? " modal-overlay--danger" : ""}`} contentLabel={title} aria={{ modal: true, describedby: hasMessage || description ? descriptionId : undefined }}>
 			<div className="modal-window">
 				<div className="modal-window__header">
 					<h2 className="modal-window__title">{title}</h2>
@@ -24,7 +23,7 @@ export default function ConfirmModal({ isOpen, title, description, messageTitle,
 
 				<div className="modal-window__content confirm-modal__content">
 					{hasMessage ? (
-						<div className="confirm-modal__message confirm-modal__message--danger" role="alert">
+						<div id={descriptionId} className="confirm-modal__message confirm-modal__message--danger">
 							<svg className="confirm-modal__message-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
 								<circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
 								<path d="m9 9 6 6m0-6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -36,11 +35,12 @@ export default function ConfirmModal({ isOpen, title, description, messageTitle,
 							</div>
 						</div>
 					) : description ? (
-						<p className="confirm-modal__description">{description}</p>
+						<p id={descriptionId} className="confirm-modal__description">{description}</p>
 					) : null}
 
+					{error && <p className="field-error" role="alert">{error}</p>}
 					<div className="confirm-modal__actions">
-						<button type="button" className={`button button--size-m button--type-minimal${hasMessage ? " button--with-icon" : ""}`} onClick={onRequestClose} disabled={isLoading}>
+						<button ref={cancelRef} type="button" className={`button button--size-m button--type-minimal${hasMessage ? " button--with-icon" : ""}`} onClick={onRequestClose} disabled={isLoading}>
 							{hasMessage ? (
 								<svg className="icon" height="20" width="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
 									<path d="m7 7 10 10m0-10L7 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />

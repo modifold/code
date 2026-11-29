@@ -3142,6 +3142,39 @@ body.ReactModal__Body--open {
 .license-modal__content span {
     white-space: pre-line;
 }
+.draft-discard-panel__actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 10px;
+}
+.project-create-actions {
+	margin-block-start: 16px;
+}
+.version-upload-modal .version-upload-progress__bar {
+	width: 100%;
+	transform: scaleX(.333334);
+	transform-origin: left;
+	transition: none;
+}
+.version-upload-modal .version-upload-progress__bar.is-metadata {
+	transform: scaleX(.666667);
+}
+.version-upload-modal .version-upload-progress__bar.is-compatibility {
+	transform: scaleX(1);
+}
+@keyframes version-upload-step-in {
+	from { opacity: 0; transform: translateY(4px); }
+	to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+	.version-upload-modal .version-upload-progress__bar {
+		transition: transform 220ms cubic-bezier(.23, 1, .32, 1);
+	}
+	.version-upload-step {
+		animation: version-upload-step-in 180ms cubic-bezier(.23, 1, .32, 1);
+	}
+}
 .version-upload-steps {
     display: flex;
     align-items: center;
@@ -3791,6 +3824,25 @@ button.context-list-option {
 .email-auth--transitioning {
     opacity: 0;
     transform: translateY(8px);
+}
+.email-auth .button--type-primary {
+	background: #2765c2;
+	--button-bg-color-hover: #235aad;
+	--button-bg-color-active: #235aad;
+}
+.auth__footer .link-button--default {
+	color: var(--theme-color-link);
+}
+.email-auth__status.email-auth__status--error {
+	color: var(--theme-color-text-primary);
+}
+@media (prefers-reduced-motion: reduce) {
+	.email-auth {
+		transition: none;
+	}
+	.email-auth--transitioning {
+		transform: none;
+	}
 }
 .email-auth__title {
     margin: 0;

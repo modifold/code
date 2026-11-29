@@ -7,7 +7,7 @@
     box-shadow: var(--theme-shadow-popover);
     border-radius: 18px;
     padding: 16px;
-    z-index: 1000;
+    z-index: calc(var(--layout-z-modal-overlay) - 1);
     max-width: 600px;
     margin: 0 auto;
 }
@@ -22,12 +22,13 @@
     margin: 0;
 }
 .cookie-banner__link {
-    color: #307df0;
+    color: var(--theme-color-link);
     text-decoration: underline;
 }
 .cookie-banner__actions {
     display: flex;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 .cookie-banner__settings {
     display: flex;
@@ -39,4 +40,13 @@
     align-items: center;
     gap: 8px;
     font-size: 0.875rem;
+}
+
+@media (max-width: 924px) {
+	.cookie-banner {
+		bottom: calc(var(--layout-tabbar-height) + 2 * var(--layout-content-offset-x) + env(safe-area-inset-bottom) + 8px);
+		inset-inline: var(--layout-content-offset-x);
+		max-height: max(120px, calc(100dvh - 120px - env(safe-area-inset-bottom)));
+		overflow-y: auto;
+	}
 }

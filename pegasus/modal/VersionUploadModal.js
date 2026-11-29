@@ -1,32 +1,69 @@
 "use client";
 
 import Modal from "react-modal";
+import { useLayoutEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
+import DiscardDraftPanel from "./DiscardDraftPanel";
+import DraftPanelWindow from "./DraftPanelWindow";
 import VersionDependenciesEditor from "./VersionDependenciesEditor";
 import GameVersionPopover from "@/components/GameVersionPopover";
 
-if(typeof window !== "undefined") {
-    Modal.setAppElement("body");
-}
+export default function VersionUploadModal({ isOpen, onRequestClose, isConfirmingDiscard, onDiscard, onAfterClose, error, uploadLoading, uploadStep, uploadSteps, uploadFile, isUploadDragActive, uploadFileRef, versionFileAccept, openUploadFilePicker, handleUploadDragOver, handleUploadDragLeave, handleUploadDrop, handleUploadFileChange, formatFileSize, goToUploadCompatibilityStep, goToUploadFilesStep, goToUploadMetadataStepBack, handleSubmit, formData, handleInputChange, releaseChannels, handleSelectReleaseChannel, gameVersionsRef, toggleGameVersionsPopover, isGameVersionsPopoverOpen, gameVersions, handleToggleGameVersion, gameVersionsLabel, loadersRef, toggleLoadersPopover, isLoadersPopoverOpen, loaders, handleToggleLoader, loadersLabel, dependencyTypes, uploadDependencyDraft, handleUploadDependencyDraftChange, handleAddUploadDependency, handleRemoveUploadDependency, t, tProject }) {
+	const tCommon = useTranslations("Common");
+	const title = isConfirmingDiscard ? tCommon("discardDraft.title") : t("versions.title");
+	const closeRef = useRef(null);
+	const stepsRef = useRef(null);
+	const previousFocus = useRef(null);
+	const previousStep = useRef(uploadStep);
 
-export default function VersionUploadModal({ isOpen, onRequestClose, uploadLoading, uploadStep, uploadSteps, uploadFile, isUploadDragActive, uploadFileRef, versionFileAccept, openUploadFilePicker, handleUploadDragOver, handleUploadDragLeave, handleUploadDrop, handleUploadFileChange, formatFileSize, goToUploadCompatibilityStep, goToUploadFilesStep, goToUploadMetadataStepBack, handleSubmit, formData, handleInputChange, releaseChannels, handleSelectReleaseChannel, gameVersionsRef, toggleGameVersionsPopover, isGameVersionsPopoverOpen, gameVersions, handleToggleGameVersion, gameVersionsLabel, loadersRef, toggleLoadersPopover, isLoadersPopoverOpen, loaders, handleToggleLoader, loadersLabel, dependencyTypes, uploadDependencyDraft, handleUploadDependencyDraftChange, handleAddUploadDependency, handleRemoveUploadDependency, t, tProject }) {
+	useLayoutEffect(() => {
+		if(isOpen && !isConfirmingDiscard && previousFocus.current) {
+			(previousFocus.current.isConnected ? previousFocus.current : closeRef.current)?.focus();
+			previousFocus.current = null;
+		}
+	}, [isOpen, isConfirmingDiscard]);
+
+	useLayoutEffect(() => {
+		if(isOpen && previousStep.current !== uploadStep) {
+			stepsRef.current?.querySelector('[aria-current="step"]')?.focus();
+		}
+		previousStep.current = uploadStep;
+	}, [isOpen, uploadStep]);
+
+	const requestClose = () => {
+		if(!isConfirmingDiscard && !uploadLoading) {
+			previousFocus.current = document.activeElement;
+		}
+		onRequestClose();
+	};
+
+	const handleEscape = (event) => {
+		if(event.key !== "Escape") {
+			return;
+		}
+
+		if(isLoadersPopoverOpen || isGameVersionsPopoverOpen) {
+			event.stopPropagation();
+			const [toggle, ref] = isLoadersPopoverOpen
+				? [toggleLoadersPopover, loadersRef]
+				: [toggleGameVersionsPopover, gameVersionsRef];
+			toggle();
+			ref.current?.querySelector("button")?.focus();
+		}
+	};
+
     const isFilesStep = uploadStep === uploadSteps.FILES;
     const isMetadataStep = uploadStep === uploadSteps.METADATA;
     const isCompatibilityStep = uploadStep === uploadSteps.COMPATIBILITY;
 
     const dropzoneClassName = `version-upload-dropzone ${isUploadDragActive || uploadFile ? "version-upload-dropzone--active" : ""} ${uploadFile ? "version-upload-dropzone--selected" : ""}`.trim();
 
-    const handlePickerKeyDown = (event) => {
-        if(event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            openUploadFilePicker();
-        }
-    };
-
     return (
-        <Modal closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onRequestClose} className="modal active version-game-versions-modal" overlayClassName="modal-overlay">
-            <div className="modal-window version-upload-modal">
+        <Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} contentLabel={title} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={requestClose} onAfterClose={() => { previousFocus.current = null; onAfterClose(); }} className="modal active version-game-versions-modal" overlayClassName="modal-overlay">
+            <DraftPanelWindow className="version-upload-modal" isConfirmingDiscard={isConfirmingDiscard} onKeyDownCapture={handleEscape}>
                 <div className="modal-window__header">
-                    <div className="version-upload-steps" aria-label="Upload steps">
+                    {isConfirmingDiscard ? <h2 className="modal-window__title">{title}</h2> : (
+                    <div ref={stepsRef} className="version-upload-steps" role="group" aria-label={title}>
                         <button type="button" className={`version-upload-steps__item version-upload-steps__item--button ${isFilesStep ? "is-active" : "is-complete"}`} onClick={goToUploadFilesStep} disabled={uploadLoading} aria-current={isFilesStep ? "step" : undefined}>
                             {t("versions.modal.steps.files")}
                         </button>
@@ -47,41 +84,46 @@ export default function VersionUploadModal({ isOpen, onRequestClose, uploadLoadi
                             {t("versions.modal.steps.compatibility")}
                         </button>
                     </div>
+					)}
 
-                    <button className="icon-button modal-window__close" type="button" onClick={onRequestClose} disabled={uploadLoading}>
+                    <button ref={closeRef} className="icon-button modal-window__close" type="button" onClick={requestClose} disabled={uploadLoading} aria-label={tCommon("close")}>
                         <svg className="icon icon--cross" height="24" width="24">
                             <path fillRule="evenodd" clipRule="evenodd" d="M5.293 5.293a1 1 0 0 1 1.414 0L12 10.586l5.293-5.293a1 1 0 0 1 1.414 1.414L13.414 12l5.293 5.293a1 1 0 0 1-1.414 1.414L12 13.414l-5.293 5.293a1 1 0 0 1-1.414-1.414L10.586 12 5.293 6.707a1 1 0 0 1 0-1.414Z" />
                         </svg>
                     </button>
                 </div>
 
+				{isConfirmingDiscard ? <DiscardDraftPanel onContinue={onRequestClose} onDiscard={onDiscard} /> : (
+				<>
                 <div className="version-upload-progress" aria-hidden="true">
                     <div className={`version-upload-progress__bar ${isMetadataStep ? "is-metadata" : ""} ${isCompatibilityStep ? "is-compatibility" : ""}`}></div>
                 </div>
 
                 <div className="modal-window__content">
-                    <form onSubmit={handleSubmit}>
+                    <form onSubmit={handleSubmit} aria-busy={uploadLoading}>
                         <input
                             ref={uploadFileRef}
                             type="file"
                             name="file"
                             accept={versionFileAccept}
-                            className="version-upload-dropzone__input"
+                            hidden
                             onChange={handleUploadFileChange}
                             disabled={uploadLoading}
                         />
 
+						{error && <p className="field-error" role="alert">{error}</p>}
+						<div key={uploadStep} className="version-upload-step">
                         {isFilesStep ? (
                             <>
-                                <div className={dropzoneClassName} role="button" tabIndex={0} onClick={openUploadFilePicker} onKeyDown={handlePickerKeyDown} onDragOver={handleUploadDragOver} onDragLeave={handleUploadDragLeave} onDrop={handleUploadDrop} aria-label={tProject("file")}>
-                                    <div className="version-upload-dropzone__icon" aria-hidden="true">
+                                <button type="button" className={dropzoneClassName} disabled={uploadLoading} onClick={openUploadFilePicker} onDragOver={handleUploadDragOver} onDragLeave={handleUploadDragLeave} onDrop={handleUploadDrop} aria-label={tProject("file")}>
+                                    <span className="version-upload-dropzone__icon" aria-hidden="true">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
                                             <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2ZM12 10v6"></path>
                                             <path d="m9 13 3-3 3 3"></path>
                                         </svg>
-                                    </div>
+                                    </span>
 
-                                    <div className="version-upload-dropzone__text">
+                                    <span className="version-upload-dropzone__text">
                                         {uploadFile ? (
                                             <>
                                                 <strong>{uploadFile.name}</strong>
@@ -93,8 +135,8 @@ export default function VersionUploadModal({ isOpen, onRequestClose, uploadLoadi
                                                 <span>{t("versions.modal.dropzone.uploadHint")}</span>
                                             </>
                                         )}
-                                    </div>
-                                </div>
+                                    </span>
+                                </button>
 
                                 {uploadFile && (
                                     <div className="version-upload-actions">
@@ -112,6 +154,7 @@ export default function VersionUploadModal({ isOpen, onRequestClose, uploadLoadi
                                         <input
                                             type="text"
                                             name="version_number"
+                                            aria-label={t("versions.fields.versionNumber")}
                                             value={formData.version_number}
                                             onChange={handleInputChange}
                                             placeholder={t("versions.placeholders.versionNumber")}
@@ -127,6 +170,7 @@ export default function VersionUploadModal({ isOpen, onRequestClose, uploadLoadi
                                     <label className="field__wrapper">
                                         <textarea
                                             name="changelog"
+                                            aria-label={t("versions.fields.changelog")}
                                             value={formData.changelog}
                                             onChange={handleInputChange}
                                             placeholder={t("versions.placeholders.changelog")}
@@ -172,13 +216,9 @@ export default function VersionUploadModal({ isOpen, onRequestClose, uploadLoadi
                             <>
                                 <p className="blog-settings__field-title" style={{ marginTop: "0" }}>{t("versions.fields.gameVersions")}</p>
                                 <div className="field field--default" ref={gameVersionsRef}>
-                                    <label className="field__wrapper" onClick={!uploadLoading ? toggleGameVersionsPopover : undefined} style={{ cursor: "pointer" }}>
-                                        <div className="field__wrapper-body">
-                                            <div className="select">
-                                                <div className="select__selected">{gameVersionsLabel}</div>
-                                            </div>
-                                        </div>
-                                    </label>
+                                    <button type="button" className="field__wrapper version-upload-select" disabled={uploadLoading} onClick={toggleGameVersionsPopover} aria-expanded={isGameVersionsPopoverOpen} aria-label={`${t("versions.fields.gameVersions")}: ${gameVersionsLabel}`}>
+                                        <span className="select__selected">{gameVersionsLabel}</span>
+                                    </button>
 
 									{isGameVersionsPopoverOpen && !uploadLoading && (
 										<GameVersionPopover
@@ -195,29 +235,28 @@ export default function VersionUploadModal({ isOpen, onRequestClose, uploadLoadi
 
                                 <p className="blog-settings__field-title">{t("versions.fields.loaders")}</p>
                                 <div className="field field--default" ref={loadersRef}>
-                                    <label className="field__wrapper" onClick={!uploadLoading ? toggleLoadersPopover : undefined}>
-                                        <div className="field__wrapper-body">
-                                            <div className="select">
-                                                <div className="select__selected">{loadersLabel}</div>
-                                            </div>
-                                        </div>
-                                    </label>
+                                    <button type="button" className="field__wrapper version-upload-select" disabled={uploadLoading} onClick={toggleLoadersPopover} aria-expanded={isLoadersPopoverOpen} aria-label={`${t("versions.fields.loaders")}: ${loadersLabel}`}>
+                                        <span className="select__selected">{loadersLabel}</span>
+                                    </button>
 
                                     {isLoadersPopoverOpen && !uploadLoading && (
                                         <div className="popover">
                                             <div className="context-list" data-scrollable style={{ maxHeight: "200px", overflowY: "auto" }}>
                                                 {loaders.map((loader) => (
-                                                    <div
+                                                    <button
+														type="button"
+														aria-pressed={formData.loaders.includes(loader)}
                                                         key={loader}
                                                         className={`context-list-option ${formData.loaders.includes(loader) ? "context-list-option--selected" : ""}`}
                                                         style={{ "--press-duration": "140ms" }}
                                                         onClick={() => {
                                                             handleToggleLoader(loader);
                                                             toggleLoadersPopover();
+															loadersRef.current?.querySelector("button")?.focus();
                                                         }}
                                                     >
-                                                        <div className="context-list-option__label">{loader}</div>
-                                                    </div>
+                                                        <span className="context-list-option__label">{loader}</span>
+                                                    </button>
                                                 ))}
                                             </div>
                                         </div>
@@ -251,9 +290,12 @@ export default function VersionUploadModal({ isOpen, onRequestClose, uploadLoadi
                                 </div>
                             </>
                         ) : null}
+						</div>
                     </form>
                 </div>
-            </div>
+				</>
+				)}
+            </DraftPanelWindow>
         </Modal>
     );
 }

@@ -7,6 +7,8 @@
     "prefabs": "Prefabs — Modifold"
   },
   "Common": {
+    "close": "Cerrar",
+    "discardDraft": {"title": "¿Descartar los cambios?", "continue": "Seguir editando", "discard": "Descartar cambios"},
 	"nameEmoji": "Los nombres no pueden contener emojis.",
     "downloadsTooltip": "{count, plural, one {# descarga} other {# descargas}}"
   },
@@ -337,7 +339,8 @@
     }
   },
   "CookieBanner": {
-    "message": "Usamos cookies para mejorar tu experiencia. Las cookies esenciales son necesarias para que el sitio funcione, mientras que las cookies de analítica nos ayudan a entender cómo usas el sitio.",
+    "essentialOnly": "Solo esenciales",
+    "message": "Las cookies esenciales permiten que el sitio funcione. Las cookies de analítica nos ayudan a mejorarlo.",
     "learnMore": "Saber más",
     "acceptAll": "Aceptar todo",
     "customize": "Personalizar",
@@ -1059,6 +1062,9 @@
     }
   },
   "BrowsePage": {
+    "loadError": "No se pudieron cargar los proyectos",
+    "refreshError": "No se pudieron actualizar los resultados",
+    "retry": "Reintentar",
     "gameVersion": "Versión del juego",
     "gameVersions": "Versiones del juego",
     "showAllVersions": "Mostrar todas las versiones",
@@ -1451,6 +1457,7 @@
         }
       },
       "errors": {
+        "shortUrl": "La URL debe tener al menos 4 caracteres",
         "fileTooLarge": "El archivo es demasiado grande. Tamaño máximo 20 MB",
         "save": "Error al guardar los ajustes del proyecto",
         "delete": "Error al eliminar el proyecto"

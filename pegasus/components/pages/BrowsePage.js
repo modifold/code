@@ -11,7 +11,7 @@ import BrowseToolbar from "./browse/BrowseToolbar";
 import BrowseFiltersModal from "@/modal/BrowseFiltersModal";
 import "@/styles/Browse.css";
 import { useTranslations } from "next-intl";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useSearchParams, usePathname } from "next/navigation";
 import { apiClient } from "@/utils/api/client";
 import { projectQueryKeys } from "@/utils/projects/queryKeys";
 import { getCategoryLabel } from "@/utils/categoryLabels";
@@ -98,7 +98,6 @@ async function fetchBrowseProjects({ queryKey, signal }) {
 export default function BrowsePage({ projectType, initialState = null, initialData = null, initialCardView = "list", tags = [], gameVersions = [] }) {
     const t = useTranslations("BrowsePage");
     const tLabels = useTranslations("CategoryLabels");
-    const router = useRouter();
     const searchParams = useSearchParams();
     const pathname = usePathname();
     const resultsRef = useRef(null);
@@ -137,7 +136,7 @@ export default function BrowsePage({ projectType, initialState = null, initialDa
 
         requestAnimationFrame(() => {
             resultsRef.current?.scrollIntoView({
-                behavior: "smooth",
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
                 block: "start",
             });
         });
@@ -192,8 +191,8 @@ export default function BrowsePage({ projectType, initialState = null, initialDa
             return;
         }
 
-        router.replace(`${pathname}${nextQueryString ? `?${nextQueryString}` : ""}`, { scroll: false });
-    }, [nextQueryString, urlQueryString, router, pathname]);
+        window.history.replaceState(null, "", `${pathname}${nextQueryString ? `?${nextQueryString}` : ""}${window.location.hash}`);
+    }, [nextQueryString, urlQueryString, pathname]);
 
     const apiParams = useMemo(() => {
 		const effectiveGameVersions = getEffectiveBrowseGameVersions(selectedGameVersions, gameVersions, { useDefault: useDefaultGameVersions });
@@ -223,7 +222,6 @@ export default function BrowsePage({ projectType, initialState = null, initialDa
         queryKey: projectQueryKeys.browse(apiParams),
         queryFn: fetchBrowseProjects,
         staleTime: 30 * 1000,
-        placeholderData: (previousData) => previousData,
         initialData: initialData?.apiKey === apiKey ? {
             projects: initialData.projects || [],
             totalPages: initialData.totalPages || 1,
@@ -231,12 +229,6 @@ export default function BrowsePage({ projectType, initialState = null, initialDa
         } : undefined,
         initialDataUpdatedAt: initialData?.apiKey === apiKey ? initialData.timestamp : undefined,
     });
-
-    useEffect(() => {
-        if(projectsQuery.isError) {
-            console.error("Error fetching projects:", projectsQuery.error);
-        }
-    }, [projectsQuery.error, projectsQuery.isError]);
 
     const projectsData = projectsQuery.data;
     const projects = projectsData?.projects || [];
@@ -524,20 +516,31 @@ export default function BrowsePage({ projectType, initialState = null, initialDa
                             cardView === "media" ? <ProjectCardMediaSkeleton key={index} /> : <ProjectCardSkeleton key={index} />
                         ))}
                     </div>
+                ) : projectsQuery.isError && !projectsData ? (
+                    <div ref={resultsRef} className="subsite-empty-feed browse-status">
+                        <p className="subsite-empty-feed__title" role="status">{t("loadError")}</p>
+                        <button type="button" className="button button--size-m button--type-secondary" onClick={() => projectsQuery.refetch()} disabled={projectsQuery.isFetching}>{t("retry")}</button>
+                    </div>
                 ) : projects.length > 0 ? (
-                    <div ref={resultsRef} className={cardView === "media" ? "browse-project-grid" : "browse-project-list"}>
+                    <div ref={resultsRef} className={cardView === "media" ? "browse-project-grid" : "browse-project-list"} aria-busy={projectsQuery.isFetching}>
                         {projects.map((project) => (
                             cardView === "media" ? <ProjectCardMedia key={project.id} project={project} relativeTimeBase={relativeTimeBase} /> : <ProjectCard key={project.id} project={project} relativeTimeBase={relativeTimeBase} />
                         ))}
                     </div>
                 ) : (
                     <div ref={resultsRef} className="subsite-empty-feed">
-                        <img src="/images/kweebec.png" style={{ width: "200px" }} />
+                        <img src="/images/kweebec.png" alt="" style={{ width: "200px" }} />
 
                         <p className="subsite-empty-feed__title">{t("noProjects")}</p>
                     </div>
                 )}
 
+                {projectsQuery.isError && projectsData && (
+                    <div className="browse-status">
+                        <p role="status">{t("refreshError")}</p>
+                        <button type="button" className="button button--size-m button--type-secondary" onClick={() => projectsQuery.refetch()} disabled={projectsQuery.isFetching}>{t("retry")}</button>
+                    </div>
+                )}
                 {renderPaginationControls({ shouldScrollToResults: true })}
             </div>
 

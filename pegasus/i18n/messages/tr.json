@@ -7,6 +7,8 @@
     "prefabs": "Prefablar - Modifold"
   },
   "Common": {
+    "close": "Kapat",
+    "discardDraft": {"title": "Değişiklikler silinsin mi?", "continue": "Düzenlemeye devam et", "discard": "Değişiklikleri sil"},
 	"nameEmoji": "Adlarda emoji kullanılamaz.",
     "downloadsTooltip": "{count, plural, one {# indirme} other {# indirme}}"
   },
@@ -337,7 +339,8 @@
     }
   },
   "CookieBanner": {
-    "message": "Deneyiminizi geliştirmek için çerezleri kullanıyoruz. Gerekli çerezler sitenin çalışması için zorunludur; analiz çerezleri ise siteyi nasıl kullandığınızı anlamamıza yardımcı olur.",
+    "essentialOnly": "Yalnızca gerekli",
+    "message": "Gerekli çerezler sitenin çalışmasını sağlar. Analiz çerezleri siteyi geliştirmemize yardımcı olur.",
     "learnMore": "Daha fazla bilgi",
     "acceptAll": "Hepsini kabul et",
     "customize": "Özelleştir",
@@ -1059,6 +1062,9 @@
     }
   },
   "BrowsePage": {
+    "loadError": "Projeler yüklenemedi",
+    "refreshError": "Sonuçlar güncellenemedi",
+    "retry": "Tekrar dene",
     "gameVersion": "Oyun sürümü",
     "gameVersions": "Oyun sürümleri",
     "showAllVersions": "Tüm sürümleri göster",
@@ -1451,6 +1457,7 @@
         }
       },
       "errors": {
+        "shortUrl": "URL en az 4 karakter olmalıdır",
         "fileTooLarge": "Dosya çok büyük. Maksimum boyut 20 MB",
         "save": "Proje ayarları kaydedilemedi",
         "delete": "Proje silinemedi"
