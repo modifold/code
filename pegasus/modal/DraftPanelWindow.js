@@ -16,7 +16,7 @@ export default class DraftPanelWindow extends Component {
 
 	getSnapshotBeforeUpdate(previousProps) {
 		const element = this.windowRef.current;
-		if(previousProps.isConfirmingDiscard === this.props.isConfirmingDiscard || this.reducedMotion.matches || !element?.animate) {
+		if((previousProps.motionKey ?? previousProps.isConfirmingDiscard) === (this.props.motionKey ?? this.props.isConfirmingDiscard) || this.reducedMotion.matches || !element?.animate) {
 			return null;
 		}
 
@@ -31,7 +31,7 @@ export default class DraftPanelWindow extends Component {
 		this.cancelAnimations();
 		const element = this.windowRef.current;
 		const nextHeight = element.offsetHeight;
-		const offset = this.props.isConfirmingDiscard ? 14 : -14;
+		const offset = this.props.motionKey !== undefined ? (this.props.direction || 1) * 14 : this.props.isConfirmingDiscard ? 14 : -14;
 
 		if(previousHeight !== nextHeight) {
 			this.animate(element, [
@@ -42,8 +42,8 @@ export default class DraftPanelWindow extends Component {
 
 		for(const part of element.querySelectorAll(panelParts)) {
 			this.animate(part, [
-				{ transform: `translateX(${offset}px)`, opacity: .5 },
-				{ transform: "translateX(0)", opacity: 1 },
+				{ transform: `translateX(${offset}px)`, opacity: .5, filter: "blur(2px)" },
+				{ transform: "translateX(0)", opacity: 1, filter: "blur(0)" },
 			], 200);
 		}
 	}

@@ -3,7 +3,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import Modal from "react-modal";
 import { EmailAuthField, PasswordField } from "@/components/auth/EmailAuthFields";
-import PasswordRecoveryModal from "./PasswordRecoveryModal";
+import { PasswordRecoveryContent } from "./PasswordRecoveryModal";
+import DraftPanelWindow from "./DraftPanelWindow";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 import { useAuth } from "../components/providers/AuthProvider";
@@ -99,7 +100,7 @@ function VerificationCodeInput({ codeSlots, inputRefs, onChange, onKeyDown, onPa
     );
 }
 
-export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "" }) {
+export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "", embedded = false, onPageChange }) {
 	const recoveryT = useTranslations("PasswordRecovery");
 	const [recoveryOpen, setRecoveryOpen] = useState(false);
     const t = useTranslations("LoginModal.emailAuth");
@@ -113,11 +114,11 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "" }) {
 	const [loginError, setLoginError] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
-    const [isModeTransitioning, setIsModeTransitioning] = useState(false);
+
     const captchaRef = useRef(null);
     const captchaWidgetRef = useRef(null);
     const codeInputRefs = useRef([]);
-    const transitionTimeoutRef = useRef(null);
+
     const captchaSiteKey = process.env.NEXT_PUBLIC_HCAPTCHA_SITE_KEY;
     const verificationCode = codeSlots.join("");
     const maskedEmail = maskEmail(form.email);
@@ -230,25 +231,11 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "" }) {
     };
 
     const switchMode = (nextMode, afterSwitch) => {
-        if(nextMode === mode || isModeTransitioning) {
-            return;
-        }
-
-		setLoginError("");
-        window.clearTimeout(transitionTimeoutRef.current);
-		if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-			setMode(nextMode);
-			afterSwitch?.();
-			return;
-		}
-        setIsModeTransitioning(true);
-        transitionTimeoutRef.current = window.setTimeout(() => {
-            setMode(nextMode);
-            afterSwitch?.();
-            requestAnimationFrame(() => {
-                setIsModeTransitioning(false);
-            });
-        }, 150);
+        if(nextMode === mode) return;
+        setLoginError("");
+        setMode(nextMode);
+        onPageChange?.(nextMode, nextMode === "login" ? -1 : 1);
+        afterSwitch?.();
     };
 
     const openRegister = () => {
@@ -266,26 +253,22 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "" }) {
     };
 
     const handleClose = () => {
-        window.clearTimeout(transitionTimeoutRef.current);
         setMode("login");
         setStatusMessage("");
 		setLoginError("");
         setIsSubmitting(false);
         setShowPassword(false);
-        setIsModeTransitioning(false);
         resetVerificationCode();
         resetCaptcha();
         onClose();
     };
 
     const handleBack = () => {
-        window.clearTimeout(transitionTimeoutRef.current);
         setMode("login");
         setStatusMessage("");
 		setLoginError("");
         setIsSubmitting(false);
         setShowPassword(false);
-        setIsModeTransitioning(false);
         resetVerificationCode();
         resetCaptcha();
         onBack();
@@ -446,12 +429,6 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "" }) {
     }, [mode]);
 
     useEffect(() => {
-        return () => {
-            window.clearTimeout(transitionTimeoutRef.current);
-        };
-    }, []);
-
-    useEffect(() => {
         if(!isOpen || mode !== "verify") {
             return;
         }
@@ -459,12 +436,9 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "" }) {
         requestAnimationFrame(() => focusCodeInput(0));
     }, [isOpen, mode]);
 
-    return (
-        <>
-            <PasswordRecoveryModal key={form.email} isOpen={isOpen && recoveryOpen} initialEmail={form.email} onClose={() => setRecoveryOpen(false)} />
-            
-            <Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} contentLabel={mode === "login" ? t("loginTitle") : mode === "register" ? t("registerTitle") : t("verifyTitle")} closeTimeoutMS={150} isOpen={isOpen && !recoveryOpen} onRequestClose={handleClose} className="modal active" overlayClassName="modal-overlay">
-                <div className="modal-window">
+    const content = recoveryOpen ? (
+        <PasswordRecoveryContent initialEmail={form.email} onClose={handleClose} onBack={() => { setRecoveryOpen(false); onPageChange?.(mode, -1); }} />
+    ) : (<>
                     <div className="modal-window__header">
                         <button className="icon-button modal-window__back" type="button" onClick={handleBack} aria-label={t("back")} style={{ marginLeft: "-14px", marginRight: "16px" }}>
                             <svg xmlns="http://www.w3.org/2000/svg" className="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ fill: "none" }}>
@@ -480,7 +454,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "" }) {
                     </div>
 
                     <div className="modal-window__content">
-                        <div className={`auth email-auth ${isModeTransitioning ? "email-auth--transitioning" : ""}`}>
+                        <div className="auth email-auth">
                             <h2 className="email-auth__title">{mode === "login" ? t("loginTitle") : mode === "register" ? t("registerTitle") : t("verifyTitle")}</h2>
 
                             {mode === "login" && (
@@ -538,7 +512,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "" }) {
                             )}
 
                             <div className="auth__footer email-auth__footer">
-                                {mode === "login" && <button className="link-button link-button--default" type="button" onClick={() => setRecoveryOpen(true)}>{recoveryT("title")}</button>}
+                                {mode === "login" && <button className="link-button link-button--default" type="button" onClick={() => { setRecoveryOpen(true); onPageChange?.("recovery", 1); }}>{recoveryT("title")}</button>}
                                 
                                 {mode === "login" ? (
                                     <button className="link-button link-button--default" type="button" onClick={openRegister}>
@@ -552,20 +526,38 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "" }) {
                             </div>
                         </div>
                     </div>
-                </div>
-            </Modal>
-		</>
+    </>);
+
+    if(embedded) return content;
+    return (
+        <Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} contentLabel={recoveryOpen ? recoveryT("title") : mode === "login" ? t("loginTitle") : mode === "register" ? t("registerTitle") : t("verifyTitle")} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={handleClose} className="modal active" overlayClassName="modal-overlay">
+            <DraftPanelWindow motionKey={recoveryOpen ? "recovery" : mode} direction={mode === "login" && !recoveryOpen ? -1 : 1}>{content}</DraftPanelWindow>
+        </Modal>
     );
 }
 
 export default function LoginModal({ isOpen, onClose }) {
     const t = useTranslations("LoginModal");
+	const recoveryT = useTranslations("PasswordRecovery");
 
     useEffect(() => {
         Modal.setAppElement("#app");
     }, []);
 
     const [isDataModalOpen, setIsDataModalOpen] = useState(false);
+    const [authPage, setAuthPage] = useState("providers");
+    const [direction, setDirection] = useState(1);
+    const goToPage = (page, nextDirection = 1) => { setDirection(nextDirection); setAuthPage(page); };
+	const pageTitle = authPage === "data" ? t("dataModal.title") : authPage === "recovery" ? recoveryT("title") : ["login", "register", "verify"].includes(authPage) ? t(`emailAuth.${authPage === "login" ? "loginTitle" : authPage === "register" ? "registerTitle" : "verifyTitle"}`) : t("title");
+
+	useEffect(() => {
+		if(!isOpen || authPage === "providers" || authPage === "verify") return;
+		const heading = document.querySelector(".auth-flow-modal .modal-window h2");
+		if(heading) {
+			heading.tabIndex = -1;
+			heading.focus({ preventScroll: true });
+		}
+	}, [isOpen, authPage]);
     const [isEmailAuthOpen, setIsEmailAuthOpen] = useState(false);
     const [lastSignInProvider, setLastSignInProviderState] = useState("");
 
@@ -611,14 +603,17 @@ export default function LoginModal({ isOpen, onClose }) {
 
     const openDataModal = () => {
         setIsDataModalOpen(true);
+        goToPage("data");
     };
 
     const closeDataModal = () => {
         setIsDataModalOpen(false);
+        goToPage("providers", -1);
     };
 
     const openEmailAuth = () => {
         setIsEmailAuthOpen(true);
+        goToPage("login");
     };
 
     const closeEmailAuth = () => {
@@ -630,6 +625,7 @@ export default function LoginModal({ isOpen, onClose }) {
         if(!isOpen) {
             setIsEmailAuthOpen(false);
             setIsDataModalOpen(false);
+            setAuthPage("providers");
             return;
         }
 
@@ -650,9 +646,9 @@ export default function LoginModal({ isOpen, onClose }) {
 
     return (
         <>
-            <Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} contentLabel={t("title")} closeTimeoutMS={150} isOpen={isOpen && !isEmailAuthOpen && !isDataModalOpen} onRequestClose={onClose} className="modal active" overlayClassName="modal-overlay">
-                <div className="modal-window">
-                    <div className="modal-window__header">
+            <Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} contentLabel={pageTitle} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onClose} className="modal active auth-flow-modal" overlayClassName="modal-overlay">
+                <DraftPanelWindow motionKey={authPage} direction={direction}>
+                    {!isEmailAuthOpen && !isDataModalOpen && <><div className="modal-window__header">
                         <button className="icon-button modal-window__close" type="button" onClick={onClose} aria-label={t("close")}>
                             <svg className="icon icon--cross" height="24" width="24">
                                 <path fillRule="evenodd" clipRule="evenodd" d="M5.293 5.293a1 1 0 0 1 1.414 0L12 10.586l5.293-5.293a1 1 0 0 1 1.414 1.414L13.414 12l5.293 5.293a1 1 0 0 1-1.414 1.414L12 13.414l-5.293 5.293a1 1 0 0 1-1.414-1.414L10.586 12 5.293 6.707a1 1 0 0 1 0-1.414Z"></path>
@@ -752,17 +748,12 @@ export default function LoginModal({ isOpen, onClose }) {
                             </div>
                         </div>
                     </div>
-                </div>
-            </Modal>
-
-            <EmailLoginAuth isOpen={isOpen && isEmailAuthOpen} onBack={() => setIsEmailAuthOpen(false)} onClose={closeEmailAuth} />
-
-            <Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} contentLabel={t("dataModal.title")} closeTimeoutMS={150} isOpen={isDataModalOpen} onRequestClose={closeDataModal} className="modal active" overlayClassName="modal-overlay">
-                <div className="modal-window">
-                    <div className="modal-window__header">
-                        <h2>{t("dataModal.title")}</h2>
+                    </>}
+                    {isEmailAuthOpen && <EmailLoginAuth embedded isOpen={isOpen} onPageChange={goToPage} onBack={() => { setIsEmailAuthOpen(false); goToPage("providers", -1); }} onClose={closeEmailAuth} />}
+                    {isDataModalOpen && <>                    <div className="modal-window__header">
+                        <button type="button" className="icon-button modal-window__back" onClick={closeDataModal} aria-label={t("emailAuth.back")}><svg className="icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg></button><h2>{t("dataModal.title")}</h2>
                         
-                        <button className="icon-button modal-window__close" type="button" onClick={closeDataModal} aria-label={t("close")}>
+                        <button className="icon-button modal-window__close" type="button" onClick={onClose} aria-label={t("close")}>
                             <svg className="icon icon--cross" height="24" width="24">
                                 <path fillRule="evenodd" clipRule="evenodd" d="M5.293 5.293a1 1 0 0 1 1.414 0L12 10.586l5.293-5.293a1 1 0 0 1 1.414 1.414L13.414 12l5.293 5.293a1 1 0 0 1-1.414 1.414L12 13.414l-5.293 5.293a1 1 0 0 1-1.414-1.414L10.586 12 5.293 6.707a1 1 0 0 1 0-1.414Z"></path>
                             </svg>
@@ -779,7 +770,8 @@ export default function LoginModal({ isOpen, onClose }) {
 
                         <p>{t("dataModal.outro")}</p>
                     </div>
-                </div>
+</>}
+                </DraftPanelWindow>
             </Modal>
         </>
     );

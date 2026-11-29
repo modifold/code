@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { EmailAuthField } from "@/components/auth/EmailAuthFields";
 import { passwordRecoveryRequest } from "@/utils/auth/passwordRecovery";
 
-export default function PasswordRecoveryModal({ isOpen, onClose, onBack = onClose, initialEmail = "" }) {
+export function PasswordRecoveryContent({ onClose, onBack = onClose, initialEmail = "" }) {
 	const t = useTranslations("PasswordRecovery");
 	const authT = useTranslations("LoginModal.emailAuth");
 	const locale = useLocale();
@@ -39,8 +39,7 @@ export default function PasswordRecoveryModal({ isOpen, onClose, onBack = onClos
 	};
 
 	return (
-		<Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} isOpen={isOpen} onRequestClose={onClose} className="modal active" overlayClassName="modal-overlay" contentLabel={t("title")}>
-			<div className="modal-window">
+		<>
 				<div className="modal-window__header">
 					<button className="icon-button modal-window__close" type="button" onClick={onClose} aria-label={authT("close")}>
 						<svg className="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
@@ -75,7 +74,15 @@ export default function PasswordRecoveryModal({ isOpen, onClose, onBack = onClos
 						</div>
 					</div>
 				</div>
-			</div>
+		</>
+	);
+}
+
+export default function PasswordRecoveryModal({ isOpen, onClose, onBack = onClose, initialEmail = "" }) {
+	const t = useTranslations("PasswordRecovery");
+	return (
+		<Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} isOpen={isOpen} onRequestClose={onClose} className="modal active" overlayClassName="modal-overlay" contentLabel={t("title")}>
+			<div className="modal-window"><PasswordRecoveryContent initialEmail={initialEmail} onClose={onClose} onBack={onBack} /></div>
 		</Modal>
 	);
 }
