@@ -118,7 +118,7 @@ export default function ProjectCardMedia({ project, actions = null, showFollower
 
     return (
         <div className="media-project-card" id={project.slug}>
-            <Link prefetch={false} className="media-project-card__overlay" href={getProjectPath(project)} aria-label={project.title} />
+            <Link prefetch={false} className="media-project-card__overlay" skullet-ignore="" href={getProjectPath(project)} aria-label={project.title} />
 
             <div className={`media-project-cover ${!coverUrl ? "media-project-cover--fallback" : ""}`} style={fallbackCoverStyle}>
                 {coverUrl && (

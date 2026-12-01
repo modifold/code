@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { SkeletonBox } from "skullet/react";
+
 import React, { useState } from "react";
 import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, Legend } from "recharts";
 import { useLocale, useTranslations } from "next-intl";
@@ -77,13 +79,11 @@ const OnlineChart = ({ data, locale, tSettings, t, available, loading }) => {
 	return (
 		<div className="content content--padding moderation-chart-card moderation-statistics__online">
 			<h3>
-				<span className={loading ? "skeleton skeleton-bar moderation-statistics__skeleton-text" : undefined} aria-hidden={loading || undefined}>
-					{tSettings("analytics.online.title")}
-				</span>
+				{loading ? <SkeletonBox width="100%" height="1em" /> : <span>{tSettings("analytics.online.title")}</span>}
 			</h3>
 
 			{loading ? (
-				<div className="skeleton skeleton-bar moderation-statistics__chart-skeleton moderation-statistics__chart-skeleton--online" aria-hidden="true" />
+				<SkeletonBox className="moderation-statistics__chart-skeleton moderation-statistics__chart-skeleton--online" style={{ width: "", height: "" }} />
 			) : !available ? (
 				<p className="moderation-statistics__hint">{t("statistics.unavailable")}</p>
 			) : !data.length ? (
@@ -192,13 +192,11 @@ export default function StatisticsModerationPage({ initialAnalytics, authToken }
 				{statisticsCards.map(({ key, value }) => (
 					<div key={key} className="content content--padding moderation-statistics__metric">
 						<h3>
-							<span className={isLoading ? "skeleton skeleton-bar moderation-statistics__skeleton-text" : undefined} aria-hidden={isLoading || undefined}>
-								{t(`stats.${key}`)}
-							</span>
+							{isLoading ? <SkeletonBox width="100%" height="1em" /> : <span>{t(`stats.${key}`)}</span>}
 						</h3>
 
-						<p className={`moderation-statistics__value${isLoading ? " skeleton skeleton-bar moderation-statistics__skeleton-value" : ""}`} aria-hidden={isLoading || undefined}>
-							{isLoading ? "00" : value ?? "—"}
+						<p className="moderation-statistics__value">
+							{isLoading ? <SkeletonBox width={72} height="1em" /> : value ?? "—"}
 						</p>
 					</div>
 				))}
@@ -221,13 +219,11 @@ export default function StatisticsModerationPage({ initialAnalytics, authToken }
 			<div className="moderation-statistics__charts">
 				<div className="content content--padding moderation-chart-card">
 					<h3>
-						<span className={isLoading ? "skeleton skeleton-bar moderation-statistics__skeleton-text" : undefined} aria-hidden={isLoading || undefined}>
-							{t("charts.approvedProjects")}
-						</span>
+						{isLoading ? <SkeletonBox width="100%" height="1em" /> : <span>{t("charts.approvedProjects")}</span>}
 					</h3>
 
 					{isLoading ? (
-						<div className="skeleton skeleton-bar moderation-statistics__chart-skeleton" aria-hidden="true" />
+						<SkeletonBox className="moderation-statistics__chart-skeleton" style={{ width: "", height: "" }} />
 					) : (
 						<ResponsiveContainer width="100%" height={300}>
 							<AreaChart data={analytics?.approvedProjects || []}>
@@ -249,13 +245,11 @@ export default function StatisticsModerationPage({ initialAnalytics, authToken }
 
 				<div className="content content--padding moderation-chart-card">
 					<h3>
-						<span className={isLoading ? "skeleton skeleton-bar moderation-statistics__skeleton-text" : undefined} aria-hidden={isLoading || undefined}>
-							{t("charts.userRegistrations")}
-						</span>
+						{isLoading ? <SkeletonBox width="100%" height="1em" /> : <span>{t("charts.userRegistrations")}</span>}
 					</h3>
 
 					{isLoading ? (
-						<div className="skeleton skeleton-bar moderation-statistics__chart-skeleton" aria-hidden="true" />
+						<SkeletonBox className="moderation-statistics__chart-skeleton" style={{ width: "", height: "" }} />
 					) : (
 						<ResponsiveContainer width="100%" height={300}>
 							<AreaChart data={analytics?.userRegistrations || []}>

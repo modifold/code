@@ -1,5 +1,7 @@
 "use client";
 
+import { SkeletonBox } from "skullet/react";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -67,12 +69,10 @@ function ReportSkeleton({ t }) {
 				{["downloads", "views", "newVersions", "updated"].map((key) => (
 					<div key={key} className="content content--padding moderation-statistics__metric">
 						<span>
-							<span className="skeleton skeleton-bar moderation-statistics__skeleton-text">{t(key)}</span>
+							<SkeletonBox width="100%" height="1em" />
 						</span>
 
-						<p className="moderation-statistics__value skeleton skeleton-bar moderation-statistics__skeleton-value">
-							00
-						</p>
+						<p className="moderation-statistics__value"><SkeletonBox width={72} height="1em" /></p>
 					</div>
 				))}
 			</div>
@@ -81,10 +81,10 @@ function ReportSkeleton({ t }) {
 				{["downloads", "views"].map((key) => (
 					<div key={key} className="content content--padding moderation-chart-card">
 						<h3>
-							<span className="skeleton skeleton-bar moderation-statistics__skeleton-text">{t(key)}</span>
+							<SkeletonBox width="100%" height="1em" />
 						</h3>
 
-						<div className="skeleton skeleton-bar moderation-statistics__chart-skeleton" />
+						<SkeletonBox className="moderation-statistics__chart-skeleton" style={{ width: "", height: "" }} />
 					</div>
 				))}
 			</div>
@@ -92,24 +92,20 @@ function ReportSkeleton({ t }) {
 			<div className="moderation-statistics__charts" aria-hidden="true">
 				<div className="content content--padding">
 					<h3>
-						<span className="skeleton skeleton-bar moderation-statistics__skeleton-text">
-							{t("countries")}
-						</span>
+						<SkeletonBox width="100%" height="1em" />
 					</h3>
 
 					{[0, 1, 2].map((index) => (
 						<div key={index} className="moderation-downloads__row">
-							<span className="skeleton skeleton-bar moderation-downloads__skeleton-name" />
-							<span className="skeleton skeleton-bar moderation-downloads__skeleton-count" />
+							<SkeletonBox className="moderation-downloads__skeleton-name" style={{ width: "", height: "" }} />
+							<SkeletonBox className="moderation-downloads__skeleton-count" style={{ width: "", height: "" }} />
 						</div>
 					))}
 				</div>
 
 				<div className="content content--padding">
 					<h3>
-						<span className="skeleton skeleton-bar moderation-statistics__skeleton-text">
-							{t("versions")}
-						</span>
+						<SkeletonBox width="100%" height="1em" />
 					</h3>
 
 					<table className="moderation-project-analytics__versions">
@@ -117,9 +113,7 @@ function ReportSkeleton({ t }) {
 							<tr>
 								{["version", "uploaded", "downloads"].map((key) => (
 									<th key={key} scope="col">
-										<span className="skeleton skeleton-bar moderation-statistics__skeleton-text">
-											{t(key)}
-										</span>
+										<SkeletonBox width="100%" height="1em" />
 									</th>
 								))}
 							</tr>
@@ -130,9 +124,7 @@ function ReportSkeleton({ t }) {
 								<tr key={index}>
 									{[0, 1, 2].map((column) => (
 										<td key={column}>
-											<span className="skeleton skeleton-bar moderation-statistics__skeleton-text">
-												00
-											</span>
+											<SkeletonBox width="100%" height="1em" />
 										</td>
 									))}
 								</tr>
@@ -282,15 +274,15 @@ export default function ProjectAnalyticsModerationPage({ authToken, initialRange
 
 			{project && query.isPending ? (
 				<div className="content content--padding moderation-project-analytics__project" aria-hidden="true">
-					<span className="skeleton skeleton-square moderation-project-analytics__icon-skeleton" />
+					<SkeletonBox className="moderation-project-analytics__icon-skeleton" style={{ width: "", height: "" }} />
 					
 					<div className="moderation-project-analytics__identity-skeleton">
 						<h3>
-							<span className="skeleton skeleton-bar moderation-statistics__skeleton-text">&nbsp;</span>
+							<SkeletonBox width="100%" height="1em" />
 						</h3>
 
 						<div className="moderation-project-analytics__metadata">
-							<span className="skeleton skeleton-bar moderation-statistics__skeleton-text">&nbsp;</span>
+							<SkeletonBox width="100%" height="1em" />
 						</div>
 					</div>
 				</div>

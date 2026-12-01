@@ -4,10 +4,9 @@ import PaginationPages from "@/components/ui/PaginationPages";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Skeleton } from "skullet/react";
 import ProjectCard from "../project/ProjectCard";
 import ProjectCardMedia from "../project/ProjectCardMedia";
-import ProjectCardSkeleton from "../ui/ProjectCardSkeleton";
-import ProjectCardMediaSkeleton from "../ui/ProjectCardMediaSkeleton";
 import BrowseFiltersSidebar from "./browse/BrowseFiltersSidebar";
 import BrowseToolbar from "./browse/BrowseToolbar";
 import BrowseFiltersModal from "@/modal/BrowseFiltersModal";
@@ -20,6 +19,12 @@ import { getCategoryLabel } from "@/utils/categoryLabels";
 import { getBrowseGameVersionGroups, getEffectiveBrowseGameVersions, normalizeGameVersionBranches } from "@/utils/gameVersions";
 
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+const skeletonProject = {
+    slug: "loading", title: "Project name", summary: "A short description of this project and its features.",
+    owner: { username: "Creator", slug: "creator" }, tags: ["adventure", "magic"],
+    downloads: 1000, followers: 100, updated_at: "2026-01-01T00:00:00Z",
+};
 
 function parseQueryString(queryString, projectType) {
     const params = new URLSearchParams(queryString || "");
@@ -229,6 +234,13 @@ export default function BrowsePage({ projectType, initialState = null, initialDa
         queryKey: projectQueryKeys.browse(apiParams),
         queryFn: fetchBrowseProjects,
         staleTime: 30 * 1000,
+        placeholderData: (previousData, previousQuery) => {
+            const previousParams = previousQuery?.queryKey?.[2];
+            if(!previousParams) return undefined;
+            const { page: previousPage, ...previousFilters } = previousParams;
+            const { page, ...currentFilters } = apiParams;
+            return JSON.stringify(previousFilters) === JSON.stringify(currentFilters) ? previousData : undefined;
+        },
         initialData: initialData?.apiKey === apiKey ? {
             projects: initialData.projects || [],
             totalPages: initialData.totalPages || 1,
@@ -507,7 +519,9 @@ export default function BrowsePage({ projectType, initialState = null, initialDa
                 {loading ? (
                     <div ref={resultsRef} className={cardView === "media" ? "browse-project-grid" : "browse-project-list"} aria-label={t("loading")} aria-busy="true">
                         {Array.from({ length: 10 }).map((_, index) => (
-                            cardView === "media" ? <ProjectCardMediaSkeleton key={index} /> : <ProjectCardSkeleton key={index} />
+                            <Skeleton key={index} loading remember={false}>
+                                {cardView === "media" ? <ProjectCardMedia project={skeletonProject} /> : <ProjectCard project={skeletonProject} />}
+                            </Skeleton>
                         ))}
                     </div>
                 ) : projectsQuery.isError && !projectsData ? (

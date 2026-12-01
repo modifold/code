@@ -1,3 +1,11 @@
+.browse-content [skullet-loading] {
+	background: var(--theme-color-background-content);
+	border-radius: var(--layout-island-border-radius);
+}
+.browse-content [skullet-ghost] .new-project-card,
+.browse-content [skullet-ghost] .media-project-card {
+	background: transparent;
+}
 .browse-mobile-filters,
 .browse-selected-filters--mobile {
 	display: none;

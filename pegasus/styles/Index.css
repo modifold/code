@@ -5805,6 +5805,9 @@ button.context-list-option {
     margin-top: 15px;
     gap: 8px;
 }
+.pagination-button.button--type-primary {
+    box-shadow: var(--theme-color-button-secondary-shadow);
+}
 .pagination-ellipsis {
     align-self: center;
     color: var(--theme-color-text-secondary);
