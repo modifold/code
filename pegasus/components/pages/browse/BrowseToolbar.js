@@ -114,7 +114,7 @@ export default function BrowseToolbar({ t, searchInput, onSearchChange, onClearS
                     )}
                 </div>
 
-                <div className="browse-view-toggle">
+                <div className={`browse-view-toggle ${cardView === "media" ? "browse-view-toggle--media" : ""}`}>
                     <button className={`browse-view-toggle__item ${cardView === "list" ? "is-active" : ""}`} onClick={() => cardView !== "list" && onToggleCardView()} aria-label={t("view.list")} aria-pressed={cardView === "list"} type="button">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24">
                             <path d="M3 14h7v7H3zM3 3h7v7H3zM14 4h7M14 9h7M14 15h7M14 20h7"></path>
