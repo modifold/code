@@ -135,7 +135,12 @@ export default function BrowsePage({ projectType, initialState = null, initialDa
 		}
 
         requestAnimationFrame(() => {
-            resultsRef.current?.scrollIntoView({
+            const results = resultsRef.current;
+            if(!results || (!force && results.getBoundingClientRect().top >= 0)) {
+                return;
+            }
+
+            results.scrollIntoView({
                 behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
                 block: "start",
             });
