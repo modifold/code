@@ -5704,17 +5704,15 @@ button.context-list-option {
 	color: var(--theme-color-text-secondary);
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
-	padding: 8px 14px;
+	justify-content: center;
+	padding: 0;
 	border-radius: 9px;
-    min-height: 34px;
+    min-width: 32px;
+    min-height: 32px;
 	font-weight: 500;
 	line-height: 1;
 	cursor: pointer;
 	transition: color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
-}
-.browse-view-toggle__item span {
-	font-size: 15px;
 }
 .browse-view-toggle__item svg {
 	width: 16px;
@@ -7309,9 +7307,6 @@ body.dark .home-api-code__token--string {
     .sidebar--browse {
         width: 100% !important;
         max-width: none !important;
-    }
-    .browse-view-toggle__item span {
-        display: none;
     }
     .category-list {
         max-height: min(42vh, 320px);
