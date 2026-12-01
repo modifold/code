@@ -1,5 +1,7 @@
 "use client";
 
+import PaginationPages from "@/components/ui/PaginationPages";
+
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -54,19 +56,7 @@ export default function IssuesPage({ project, initialIssues, templates = [] }) {
     const pagination = useMemo(() => {
         const currentPage = Number(initialIssues.page || 1);
         const totalPages = Number(initialIssues.totalPages || 1);
-        const buttons = [];
-        const maxButtons = 8;
-        let start = Math.max(1, currentPage - Math.floor(maxButtons / 2));
-        let end = Math.min(totalPages, start + maxButtons - 1);
-        if(end - start + 1 < maxButtons) {
-            start = Math.max(1, end - maxButtons + 1);
-        }
-
-        for(let i = start; i <= end; i++) {
-            buttons.push(i);
-        }
-
-        return { currentPage, totalPages, buttons };
+        return { currentPage, totalPages };
     }, [initialIssues]);
 
     const openPicker = () => {
@@ -437,11 +427,11 @@ export default function IssuesPage({ project, initialIssues, templates = [] }) {
                                 {t("pagination.prev")}
                             </Link>
 
-                            {pagination.buttons.map((page) => (
-                                <Link prefetch={false} key={page} href={buildUrl({ page: String(page) })} className={`button button--size-m pagination-button ${pagination.currentPage === page ? "button--type-primary" : "button--type-secondary"}`}>
+                            <PaginationPages currentPage={pagination.currentPage} totalPages={pagination.totalPages} renderPage={(page) => (
+                                <Link prefetch={false} key={page} href={buildUrl({ page: String(page) })} className={`button button--size-m pagination-button ${pagination.currentPage === page ? "button--type-primary" : "button--type-secondary"}`} aria-current={pagination.currentPage === page ? "page" : undefined}>
                                     {page}
                                 </Link>
-                            ))}
+                            )} />
 
                             <Link prefetch={false} href={buildUrl({ page: String(Math.min(pagination.totalPages, pagination.currentPage + 1)) })} className="button button--size-m button--type-secondary">
                                 {t("pagination.next")}

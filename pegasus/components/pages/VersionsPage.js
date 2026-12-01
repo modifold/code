@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import PaginationPages from "@/components/ui/PaginationPages";
+
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { getProjectPath } from "@/utils/projectRoutes";
@@ -219,25 +221,13 @@ export default function VersionsPage({ project, authToken, gameVersions = DEFAUL
         return `${value.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
     };
 
-    const getPageButtons = () => {
-        const maxButtons = 10;
-        let startPage = Math.max(1, currentPage - Math.floor(maxButtons / 2));
-        let endPage = Math.min(totalPages, startPage + maxButtons - 1);
-        if(endPage - startPage + 1 < maxButtons) {
-            startPage = Math.max(1, endPage - maxButtons + 1);
-        }
-
-        const buttons = [];
-        for(let i = startPage; i <= endPage; i++) {
-            buttons.push(
-                <button key={i} className={`button button--size-m pagination-button ${currentPage === i ? "button--type-primary" : "button--type-secondary"}`} onClick={() => setCurrentPage(i)} aria-current={currentPage === i ? "page" : undefined}>
-                    {i}
-                </button>
-            );
-        }
-
-        return buttons;
-    };
+    const getPageButtons = () => (
+        <PaginationPages currentPage={currentPage} totalPages={totalPages} renderPage={(i) => (
+            <button key={i} className={`button button--size-m pagination-button ${currentPage === i ? "button--type-primary" : "button--type-secondary"}`} onClick={() => setCurrentPage(i)} aria-current={currentPage === i ? "page" : undefined}>
+                {i}
+            </button>
+        )} />
+    );
 
     const getVersionModerationBadge = (status) => {
         const statusKey = String(status || "").trim();

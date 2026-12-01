@@ -5805,6 +5805,24 @@ button.context-list-option {
     margin-top: 15px;
     gap: 8px;
 }
+.pagination-ellipsis {
+    align-self: center;
+    color: var(--theme-color-text-secondary);
+}
+.pagination-pages--desktop {
+    display: contents;
+}
+.pagination-pages--mobile {
+    display: none;
+}
+@media (max-width: 430px) {
+    .pagination-pages--desktop {
+        display: none;
+    }
+    .pagination-pages--mobile {
+        display: contents;
+    }
+}
 body.dark div .image-container::before {
     background: linear-gradient(to bottom, rgb(22 22 23 / 90%) 70%, rgb(22 22 23) 100%);
 }

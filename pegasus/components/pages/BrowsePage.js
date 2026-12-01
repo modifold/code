@@ -1,5 +1,7 @@
 "use client";
 
+import PaginationPages from "@/components/ui/PaginationPages";
+
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import ProjectCard from "../project/ProjectCard";
@@ -405,26 +407,13 @@ export default function BrowsePage({ projectType, initialState = null, initialDa
         }
     };
 
-    const getPageButtons = (shouldScrollToResults) => {
-        const maxButtons = 10;
-        let startPage = Math.max(1, currentPage - Math.floor(maxButtons / 2));
-        let endPage = Math.min(totalPages, startPage + maxButtons - 1);
-
-        if(endPage - startPage + 1 < maxButtons) {
-            startPage = Math.max(1, endPage - maxButtons + 1);
-        }
-
-        const buttons = [];
-        for(let i = startPage; i <= endPage; i++) {
-            buttons.push(
-                <button key={i} className={`button button--size-m pagination-button ${currentPage === i ? "button--type-primary" : "button--type-secondary"}`} onClick={() => handlePageChange(i, shouldScrollToResults)} aria-current={currentPage === i ? "page" : undefined}>
-                    {i}
-                </button>
-            );
-        }
-
-        return buttons;
-    };
+    const getPageButtons = (shouldScrollToResults) => (
+        <PaginationPages currentPage={currentPage} totalPages={totalPages} renderPage={(i) => (
+            <button key={i} className={`button button--size-m pagination-button ${currentPage === i ? "button--type-primary" : "button--type-secondary"}`} onClick={() => handlePageChange(i, shouldScrollToResults)} aria-current={currentPage === i ? "page" : undefined}>
+                {i}
+            </button>
+        )} />
+    );
 
     const renderPaginationControls = ({ style, shouldScrollToResults = false } = {}) => {
         if(totalPages <= 1) {
