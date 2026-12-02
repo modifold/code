@@ -123,5 +123,5 @@ export default async function WorldsPage({ searchParams }) {
         console.error("Failed to fetch world tags:", error);
     }
 
-    return <BrowsePage projectType="world" initialState={initialState} initialData={initialData} initialCardView={initialCardView} tags={initialTags} gameVersions={gameVersions} />;
+    return <BrowsePage projectType="world" initialData={initialData} initialCardView={initialCardView} tags={initialTags} gameVersions={gameVersions} />;
 }

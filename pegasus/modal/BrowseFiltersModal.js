@@ -115,10 +115,12 @@ export default function BrowseFiltersModal({ isOpen, onClose, onApply, t, filter
 			element.inert = true;
 		});
 		desktop.addEventListener("change", handleResize);
+		window.addEventListener("popstate", onClose);
 
 		return () => {
 			siblings.forEach((element, index) => { element.inert = previous[index]; });
 			desktop.removeEventListener("change", handleResize);
+			window.removeEventListener("popstate", onClose);
 		};
 	}, [isOpen, onClose]);
 

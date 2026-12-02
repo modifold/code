@@ -124,5 +124,5 @@ export default async function ModpacksPage({ searchParams }) {
         console.error("Failed to fetch modpack tags:", error);
     }
 
-    return <BrowsePage projectType="modpack" initialState={initialState} initialData={initialData} initialCardView={initialCardView} tags={initialTags} gameVersions={gameVersions} />;
+    return <BrowsePage projectType="modpack" initialData={initialData} initialCardView={initialCardView} tags={initialTags} gameVersions={gameVersions} />;
 }

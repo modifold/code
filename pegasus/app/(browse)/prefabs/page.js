@@ -130,5 +130,5 @@ export default async function PrefabsPage({ searchParams }) {
 
 	const initialTags = await initialTagsPromise;
 
-	return <BrowsePage projectType="prefab" initialState={initialState} initialData={initialData} initialCardView={initialCardView} tags={initialTags} gameVersions={gameVersions} />;
+	return <BrowsePage projectType="prefab" initialData={initialData} initialCardView={initialCardView} tags={initialTags} gameVersions={gameVersions} />;
 }

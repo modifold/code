@@ -138,5 +138,5 @@ export default async function ModsPage({ searchParams }) {
         console.error("Failed to fetch mod tags:", error);
     }
 
-    return <BrowsePage projectType="mod" initialState={initialState} initialData={initialData} initialCardView={initialCardView} tags={initialTags} gameVersions={gameVersions} />;
+    return <BrowsePage projectType="mod" initialData={initialData} initialCardView={initialCardView} tags={initialTags} gameVersions={gameVersions} />;
 }
