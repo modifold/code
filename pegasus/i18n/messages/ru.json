@@ -720,7 +720,7 @@
     "created": "Создан",
     "updated": "Обновлён",
     "playersLast14dTooltip": "С этим модом за последние 14 дней сыграло {count} игроков",
-    "id": "ID:",
+    "id": "ID",
     "notFound": "Проект не найден",
     "metadata": {
       "title": "{title} {titlePrefix} — Modifold",
@@ -755,7 +755,6 @@
     "errorOccurred": "Произошла ошибка. Попробуйте ещё раз.",
     "detailsTitle": "Сведения",
     "licenseTitle": "Лицензия",
-    "licensedAs": "Лицензия {license}",
     "download": "Скачать",
     "featuredVersionsTitle": "Избранные версии",
     "showAllVersions": "Все",

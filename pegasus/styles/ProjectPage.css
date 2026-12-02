@@ -2018,6 +2018,53 @@ body.prefab-preview-fullscreen-open .header-mobile {
     flex-direction: column;
     gap: 12px;
 }
+.project-details-list {
+	display: grid;
+	gap: 12px;
+	margin: 0;
+	font-size: 15px;
+	line-height: 20px;
+	overflow-wrap: anywhere;
+}
+.project-details-list > div {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	align-items: center;
+	gap: 12px;
+}
+.project-details-list dt {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--theme-color-text-secondary);
+}
+.project-details-list dt svg {
+	flex: none;
+	fill: none;
+}
+.project-details-list dd {
+	margin: 0;
+	font-weight: 500;
+	text-align: end;
+}
+.project-details-list__license {
+	font: inherit;
+	color: var(--theme-color-link);
+	text-align: inherit;
+	overflow-wrap: inherit;
+	cursor: pointer;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.project-details-list__license {
+		transition: color 120ms ease-out;
+	}
+}
+@media (hover: hover) {
+	.project-details-list__license:hover {
+		color: var(--theme-color-link-hover);
+		text-decoration: underline;
+	}
+}
 .project__general--wiki {
     display: block;
 }

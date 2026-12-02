@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import LicenseModal from "../../modal/LicenseModal";
 import ModJamVoteButton from "@/components/mod-jams/ModJamVoteButton";
 import UserName from "../ui/UserName";
+import Tooltip from "../ui/Tooltip";
 import { useAuth } from "../providers/AuthProvider";
 import { formatDownloads } from "@/utils/formatDownloads";
 import { getProjectPath } from "@/utils/projectRoutes";
@@ -224,28 +225,34 @@ function ProjectCreatorCard({ creator, authToken, t, locale, compact = false }) 
 	);
 }
 
+function ProjectDetailDate({ timestamp, locale }) {
+    if(!Number.isFinite(timestamp)) {
+        return "—";
+    }
+
+    const date = new Date(timestamp);
+
+    return (
+        <Tooltip content={date.toLocaleString(locale, { dateStyle: "long", timeStyle: "short" })}>
+            <time dateTime={date.toISOString()} tabIndex={0}>
+                {date.toLocaleDateString(locale, { day: "numeric", month: "short" })}
+            </time>
+        </Tooltip>
+    );
+}
+
 export default function ProjectSidebar({ project, authToken, showLicense = true, showLinks = true }) {
     const t = useTranslations("ProjectPage");
     const tLicense = useTranslations("LicenseModal");
     const locale = useLocale();
     const [showLicenseModal, setShowLicenseModal] = useState(false);
-    const licenseToken = "__LICENSE__";
     const licenseName = getLicenseDisplayName(project?.license, tLicense("unknown"));
-    const licensedAs = t("licensedAs", { license: licenseToken });
-    const [licensedAsBefore, licensedAsAfter = ""] = licensedAs.split(licenseToken);
-    const licensedHasToken = licensedAs.includes(licenseToken);
-
-    const formatDate = (dateString) => {
-        const date = new Date(dateString);
-        return date.toLocaleDateString(locale, { day: "numeric", month: "short" });
-    };
 
     const createdAtTime = project?.created_at ? new Date(project.created_at).getTime() : null;
     const updatedAtTime = project?.updated_at ? new Date(project.updated_at).getTime() : null;
     const hasValidDates = Number.isFinite(createdAtTime) && Number.isFinite(updatedAtTime);
     const isSameCreatedUpdated = hasValidDates ? createdAtTime === updatedAtTime : project?.created_at === project?.updated_at;
     const showUpdatedAt = Boolean(project?.updated_at) && !isSameCreatedUpdated;
-    const projectPath = getProjectPath(project);
 	const hasOrganizationOwner = project?.owner?.type === "organization";
 	const showPrimaryCreator = hasOrganizationOwner || Boolean(project?.show_owner_as_author);
 	const showOriginalAuthor = hasOrganizationOwner && Boolean(project?.show_owner_as_author) && project?.original_author;
@@ -367,69 +374,65 @@ export default function ProjectSidebar({ project, authToken, showLicense = true,
             <div className="content content--padding">
                 <h2>{t("detailsTitle")}</h2>
 
-                <div className="details-list">
+                <dl className="project-details-list">
                     {showLicense && project?.license?.id && (
-                        <div className="license">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-copyright-icon lucide-copyright">
-                                <circle cx="12" cy="12" r="10"/>
-                                <path d="M14.83 14.83a4 4 0 1 1 0-5.66"/>
-                            </svg>
+                        <div>
+                            <dt>
+                                <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="10" />
+                                    <path d="M14.83 14.83a4 4 0 1 1 0-5.66" />
+                                </svg>
 
-                            <span>
-                                {licensedHasToken ? (
-                                    <>
-                                        {licensedAsBefore}
-                                        <span style={{ color: "#1f68c0", cursor: "pointer" }} onClick={() => setShowLicenseModal(true)}>
-                                            {licenseName}
-                                        </span>
-                                        {licensedAsAfter}
-                                    </>
-                                ) : (
-                                    <>
-                                        {licensedAs}{" "}
-                                        <span style={{ color: "#1f68c0", cursor: "pointer" }} onClick={() => setShowLicenseModal(true)}>
-                                            {licenseName}
-                                        </span>
-                                    </>
-                                )}
-                            </span>
+                                {t("licenseTitle")}
+                            </dt>
+
+                            <dd>
+                                <button type="button" className="project-details-list__license" onClick={() => setShowLicenseModal(true)} aria-haspopup="dialog">
+                                    {licenseName}
+                                </button>
+                            </dd>
                         </div>
                     )}
 
-                    <div className="license">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-calendar-icon lucide-calendar">
-                            <path d="M8 2v4"/>
-                            <path d="M16 2v4"/>
-                            <rect width="18" height="18" x="3" y="4" rx="2"/>
-                            <path d="M3 10h18"/>
-                        </svg>
+                    <div>
+                        <dt>
+                            <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M8 2v4m8-4v4M3 10h18" />
+                                <rect width="18" height="18" x="3" y="4" rx="2" />
+                            </svg>
 
-                        <span>{t("created")} {formatDate(project.created_at)}</span>
+                            {t("created")}
+                        </dt>
+
+                        <dd><ProjectDetailDate timestamp={createdAtTime} locale={locale} /></dd>
                     </div>
 
                     {showUpdatedAt && (
-                        <div className="license">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" className="lucide lucide-heart-icon lucide-update">
-                                <path d="M3 3v5h5"/>
-                                <path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/>
-                                <path d="M12 7v5l4 2"/>
-                            </svg>
+                        <div>
+                            <dt>
+                                <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M3 3v5h5m-4.95 5a9 9 0 1 0 2.95-7.7M12 7v5l4 2" />
+                                </svg>
 
-                            <span>{t("updated")} {formatDate(project.updated_at)}</span>
+                                {t("updated")}
+                            </dt>
+
+                            <dd><ProjectDetailDate timestamp={updatedAtTime} locale={locale} /></dd>
                         </div>
                     )}
 
-                    <div className="license">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-hash-icon lucide-hash">
-                            <line x1="4" x2="20" y1="9" y2="9"/>
-                            <line x1="4" x2="20" y1="15" y2="15"/>
-                            <line x1="10" x2="8" y1="3" y2="21"/>
-                            <line x1="16" x2="14" y1="3" y2="21"/>
-                        </svg>
+                    <div>
+                        <dt>
+                            <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M4 9h16M4 15h16M10 3 8 21m8-18-2 18" />
+                            </svg>
 
-                        <span>{t("id")} {project.id}</span>
+                            {t("id")}
+                        </dt>
+
+                        <dd>{project.id}</dd>
                     </div>
-                </div>
+                </dl>
             </div>
 
             {showLicense && project?.license?.id && (

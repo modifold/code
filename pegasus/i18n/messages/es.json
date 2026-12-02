@@ -633,7 +633,7 @@
     "created": "Creado",
     "updated": "Actualizado",
     "playersLast14dTooltip": "{count} jugadores usaron este mod en los ultimos 14 dias",
-    "id": "ID:",
+    "id": "ID",
     "notFound": "Proyecto no encontrado",
     "metadata": {
       "title": "{title} {titlePrefix} — Modifold",
@@ -668,7 +668,6 @@
     "errorOccurred": "Ocurrió un error. Inténtalo de nuevo.",
     "detailsTitle": "Detalles",
     "licenseTitle": "Licencia",
-    "licensedAs": "Con licencia {license}",
     "download": "Descargar",
     "featuredVersionsTitle": "Versiones destacadas",
     "showAllVersions": "Ver todo",

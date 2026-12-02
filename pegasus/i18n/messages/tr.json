@@ -633,7 +633,7 @@
     "created": "Oluşturulma",
     "updated": "Güncellendi",
     "playersLast14dTooltip": "Son 14 gunde bu modu {count} oyuncu kullandi",
-    "id": "ID:",
+    "id": "ID",
     "notFound": "Proje bulunamadı",
     "metadata": {
       "title": "{title} {titlePrefix} - Modifold",
@@ -668,7 +668,6 @@
     "errorOccurred": "Bir hata oluştu. Lütfen tekrar deneyin.",
     "detailsTitle": "Detaylar",
     "licenseTitle": "Lisans",
-    "licensedAs": "{license} ile lisanslandı",
     "download": "İndir",
     "featuredVersionsTitle": "Öne çıkan sürümler",
     "showAllVersions": "Tümü",
