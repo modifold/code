@@ -4477,6 +4477,8 @@ button.context-list-option {
 	position: relative;
 }
 .browse-dependency-filter__field {
+	--radius: 100px;
+	--paddingLeft: 16px;
 	position: relative;
 }
 .browse-dependency-filter__projects-popover,
