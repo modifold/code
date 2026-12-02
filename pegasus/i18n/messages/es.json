@@ -763,6 +763,8 @@
       "loadersAria": "Filtrar por loaders"
     },
     "gallery": {
+      "thumbnails": "Miniaturas de la galería",
+      "thumbnail": "Imagen {number}",
       "updateSuccess": "Imagen actualizada",
       "updateError": "Error al actualizar la imagen",
       "deleteConfirm": "¿Seguro que quieres eliminar esta imagen?",

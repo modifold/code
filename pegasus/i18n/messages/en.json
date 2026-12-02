@@ -850,6 +850,8 @@
       "loadersAria": "Filter by loaders"
     },
     "gallery": {
+      "thumbnails": "Gallery thumbnails",
+      "thumbnail": "Image {number}",
       "updateSuccess": "Image updated",
       "updateError": "Error updating image",
       "deleteConfirm": "Are you sure you want to delete this image?",

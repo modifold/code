@@ -57,7 +57,7 @@ export default function ProjectPage({ project, authToken, showInlineGallery = fa
                     ) : null}
 
                     {showInlineGallery ? (
-                        <ProjectInlineGallerySlider media={project?.gallery || []} projectTitle={project?.title || ""} prefabPreview={prefabPreview} />
+                        <ProjectInlineGallerySlider key={project.id || project.slug} media={project?.gallery || []} projectTitle={project?.title || ""} prefabPreview={prefabPreview} />
                     ) : null}
 
                     <div className="content content--padding markdown-body">

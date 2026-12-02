@@ -763,6 +763,8 @@
       "loadersAria": "Yükleyicilere göre filtrele"
     },
     "gallery": {
+      "thumbnails": "Galeri küçük resimleri",
+      "thumbnail": "{number}. görsel",
       "updateSuccess": "Görsel güncellendi",
       "updateError": "Görsel güncellenirken hata oluştu",
       "deleteConfirm": "Bu görseli silmek istediğinize emin misiniz?",

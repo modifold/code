@@ -850,6 +850,8 @@
       "loadersAria": "Фильтр по загрузчикам"
     },
     "gallery": {
+      "thumbnails": "Миниатюры галереи",
+      "thumbnail": "Изображение {number}",
       "updateSuccess": "Изображение обновлено",
       "updateError": "Не удалось обновить изображение",
       "deleteConfirm": "Удалить это изображение?",
