@@ -6,6 +6,10 @@
 .browse-content [skullet-ghost] .media-project-card {
 	background: transparent;
 }
+.browse-page .sort-controls > .field--large {
+	--radius: 100px;
+	--paddingLeft: 16px;
+}
 .browse-mobile-filters,
 .browse-selected-filters--mobile {
 	display: none;
