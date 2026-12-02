@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import React from "react";
-import ReactMarkdown from "react-markdown";
+import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import { useAuth } from "../providers/AuthProvider";
@@ -62,9 +62,9 @@ export default function ProjectPage({ project, authToken, showInlineGallery = fa
 
                     <div className="content content--padding markdown-body">
                         {hasDescription ? (
-                            <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]} components={projectDescriptionMarkdownComponents}>
+                            <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]} components={projectDescriptionMarkdownComponents}>
                                 {safeDescription}
-                            </ReactMarkdown>
+                            </Markdown>
                         ) : (
                             <div className="subsite-empty-feed">
                                 <img src="/images/kweebec.png" style={{ width: "200px" }} alt="" />

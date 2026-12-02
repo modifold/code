@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
+import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import { useRouter } from "next/navigation";
@@ -281,7 +281,7 @@ export default function ModJamMarkdownSettings({ authToken, jam, field, title, h
 									{isPreviewVisible && (
 										<div className="markdown-editor__preview markdown-editor__panel markdown-body">
 											<div className="markdown-editor__preview-scroll" style={{ maxHeight: "fit-content" }}>
-												<ReactMarkdown
+												<Markdown
 													remarkPlugins={[remarkGfm]}
 													rehypePlugins={[rehypeRaw]}
 													components={{
@@ -309,7 +309,7 @@ export default function ModJamMarkdownSettings({ authToken, jam, field, title, h
 													}}
 												>
 													{previewValue}
-												</ReactMarkdown>
+												</Markdown>
 											</div>
 										</div>
 									)}

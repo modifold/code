@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import ContentTable from "@/components/ui/ContentTable";
 import { useState, useEffect } from "react";
 import { useAuth } from "../providers/AuthProvider";
 import axios from "axios";
@@ -168,7 +169,7 @@ export default function SettingsAPIPage({ initialUser = null, initialTokens = nu
                     ) : tokens.length === 0 ? (
                         <p>{t("noTokens")}</p>
                     ) : (
-                        <table className="tokens-table">
+                        <ContentTable className="tokens-table" viewportProps={{ role: "region", "aria-label": t("tokensTitle") }}>
                             <thead>
                                 <tr>
                                     <th>{t("table.name")}</th>
@@ -198,7 +199,7 @@ export default function SettingsAPIPage({ initialUser = null, initialTokens = nu
                                     </tr>
                                 ))}
                             </tbody>
-                        </table>
+                        </ContentTable>
                     )}
                 </div>
             </div>

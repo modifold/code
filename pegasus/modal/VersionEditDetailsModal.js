@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Modal from "react-modal";
-import ReactMarkdown from "react-markdown";
+import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import { getSafeMarkdownHref, getSafeMarkdownImageSrc } from "@/utils/projectDescriptionContent";
@@ -220,7 +220,7 @@ export default function VersionEditDetailsModal({ isOpen, onRequestClose, editLo
                             {isPreviewVisible && (
                                 <div className="markdown-editor__preview markdown-editor__panel markdown-body">
                                     <div className="markdown-editor__preview-scroll">
-                                        <ReactMarkdown
+                                        <Markdown
                                             remarkPlugins={[remarkGfm]}
                                             rehypePlugins={[rehypeRaw]}
                                             components={{
@@ -248,7 +248,7 @@ export default function VersionEditDetailsModal({ isOpen, onRequestClose, editLo
                                             }}
                                         >
                                             {changelog}
-                                        </ReactMarkdown>
+                                        </Markdown>
                                     </div>
                                 </div>
                             )}

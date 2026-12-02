@@ -5,7 +5,7 @@
 .markdown-body ol,
 .markdown-body p,
 .markdown-body pre,
-.markdown-body table,
+.markdown-body .content-table-scroll,
 .markdown-body ul {
     margin-bottom: 16px;
     margin-top: 0;
@@ -122,11 +122,6 @@ strong {
     .markdown-body pre {
         font-size: 0.75rem;
         overflow-x: auto;
-    }
-    .markdown-body table {
-        display: block;
-        overflow-x: auto;
-        white-space: nowrap;
     }
 }
 .textarea__input {
@@ -652,37 +647,4 @@ body.dark .markdown-body .markdown-code-block {
 }
 .news .markdown-body code {
     background-color: var(--theme-color-background-content);
-}
-.markdown-body table thead {
-    font-size: 16px;
-    border-bottom: 0;
-}
-.markdown-body table tbody {
-    font-size: 14px;
-}
-.markdown-body table thead tr th {
-    font-weight: 500;
-    padding-top: 0;
-}
-.markdown-body table {
-    width: 100%;
-    border-collapse: collapse;
-    border-spacing: 0;
-    background: transparent;
-}
-.markdown-body table th,
-.markdown-body table td {
-    padding: 10px 10px;
-    text-align: left;
-    vertical-align: top;
-    border-bottom: 1px solid var(--theme-color-background);
-    line-height: 1.45;
-    overflow-wrap: anywhere;
-    word-break: break-word;
-}
-.markdown-body table th {
-    font-weight: 500;
-}
-.markdown-body table tbody tr:last-child td {
-    border-bottom: 0;
 }

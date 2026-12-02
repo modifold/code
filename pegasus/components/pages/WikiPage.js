@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import ReactMarkdown from "react-markdown";
+import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import { useLocale, useTranslations } from "next-intl";
@@ -106,13 +106,13 @@ export default function WikiPage({ project, authToken, wikiData, wikiError }) {
                                 {wikiError ? (
                                     <p>{wikiError}</p>
                                 ) : (
-                                    <ReactMarkdown
+                                    <Markdown
                                         remarkPlugins={[remarkGfm]}
                                         rehypePlugins={[rehypeRaw]}
                                         components={wikiMarkdownComponents}
                                     >
                                         {wikiData?.page?.content || ""}
-                                    </ReactMarkdown>
+                                    </Markdown>
                                 )}
                             </div>
 

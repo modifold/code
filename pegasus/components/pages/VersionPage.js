@@ -9,7 +9,7 @@ import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import axios from "axios";
 import VersionDisplay from "../VersionDisplay";
-import ReactMarkdown from "react-markdown";
+import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import ProjectSidebar from "../project/ProjectSidebar";
@@ -882,13 +882,13 @@ export default function VersionPage({ project, version, authToken, gameVersions 
 										autoFocus
 									/>
 								) : hasChangelog ? (
-                                    <ReactMarkdown
+                                    <Markdown
                                         remarkPlugins={[remarkGfm]}
 										rehypePlugins={[rehypeRaw]}
 										components={projectDescriptionMarkdownComponents}
                                     >
                                         {prepareProjectDescriptionMarkdown(currentVersion.changelog)}
-                                    </ReactMarkdown>
+                                    </Markdown>
                                 ) : (
                                     <p>{t("noChanges")}</p>
                                 )}

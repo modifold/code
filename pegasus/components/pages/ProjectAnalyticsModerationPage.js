@@ -1,5 +1,6 @@
 "use client";
 
+import ContentTable from "@/components/ui/ContentTable";
 import { SkeletonBox } from "skullet/react";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -108,7 +109,7 @@ function ReportSkeleton({ t }) {
 						<SkeletonBox width="100%" height="1em" />
 					</h3>
 
-					<table className="moderation-project-analytics__versions">
+					<ContentTable className="moderation-project-analytics__versions" viewportProps={{ tabIndex: undefined }}>
 						<thead>
 							<tr>
 								{["version", "uploaded", "downloads"].map((key) => (
@@ -130,7 +131,7 @@ function ReportSkeleton({ t }) {
 								</tr>
 							))}
 						</tbody>
-					</table>
+					</ContentTable>
 				</div>
 			</div>
 		</div>

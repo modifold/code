@@ -1,6 +1,6 @@
 "use client";
 
-import ReactMarkdown from "react-markdown";
+import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import { getSafeMarkdownHref, getSafeMarkdownImageSrc, prepareProjectDescriptionMarkdown } from "@/utils/projectDescriptionContent";
@@ -8,7 +8,7 @@ import { getSafeMarkdownHref, getSafeMarkdownImageSrc, prepareProjectDescription
 export default function ModJamMarkdownBlock({ children }) {
 	return (
 		<div className="markdown-body">
-			<ReactMarkdown
+			<Markdown
 				remarkPlugins={[remarkGfm]}
 				rehypePlugins={[rehypeRaw]}
 				components={{
@@ -28,7 +28,7 @@ export default function ModJamMarkdownBlock({ children }) {
 				}}
 			>
 				{prepareProjectDescriptionMarkdown(children || "")}
-			</ReactMarkdown>
+			</Markdown>
 		</div>
 	);
 }

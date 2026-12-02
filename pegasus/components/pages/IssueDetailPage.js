@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import ReactMarkdown from "react-markdown";
+import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import { useTranslations, useLocale } from "next-intl";
@@ -402,13 +402,13 @@ export default function IssueDetailPage({ project, authToken, initialIssue, init
     };
 
 	const renderMarkdown = (value) => (
-		<ReactMarkdown
+		<Markdown
 			remarkPlugins={[remarkGfm]}
 			rehypePlugins={[rehypeRaw]}
 			components={projectDescriptionMarkdownComponents}
 		>
 			{prepareProjectDescriptionMarkdown(value)}
-		</ReactMarkdown>
+		</Markdown>
 	);
 
     const renderComment = (comment, depth = 0) => {

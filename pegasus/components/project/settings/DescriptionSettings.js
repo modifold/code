@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
+import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import { toast } from "react-toastify";
@@ -340,13 +340,13 @@ export function DescriptionMarkdownEditor({ project, authToken, value: descripti
 				{isPreviewVisible && (
 					<div className="markdown-editor__preview markdown-editor__panel markdown-body">
 						<div className="markdown-editor__preview-scroll" style={{ maxHeight: "fit-content" }}>
-							<ReactMarkdown
+							<Markdown
 								remarkPlugins={[remarkGfm]}
 								rehypePlugins={[rehypeRaw]}
 								components={projectDescriptionMarkdownComponents}
 							>
 								{prepareProjectDescriptionMarkdown(description)}
-							</ReactMarkdown>
+							</Markdown>
 						</div>
 					</div>
 				)}

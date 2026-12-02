@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import ReactMarkdown from "react-markdown";
+import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -292,7 +292,7 @@ export default function ContentRules() {
                         </button>
                     </div>
 
-                    <ReactMarkdown
+                    <Markdown
                         remarkPlugins={[remarkGfm]}
                         components={{
                             h2: ({ children }) => {
@@ -315,7 +315,7 @@ export default function ContentRules() {
                         }}
                     >
                         {content}
-                    </ReactMarkdown>
+                    </Markdown>
                 </div>
             </div>
         </div>

@@ -2,7 +2,7 @@ import { serverApiFetch } from "@/utils/api/server";
 const serverApiBase = process.env.API_BASE || process.env.NEXT_PUBLIC_API_BASE;
 
 import { getLocale, getTranslations } from "next-intl/server";
-import ReactMarkdown from "react-markdown";
+import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import Link from "next/link";
@@ -191,7 +191,7 @@ export default async function NewsArticle({ params }) {
                             </div>
                         )}
 
-                        <ReactMarkdown
+                        <Markdown
                             remarkPlugins={[remarkGfm]}
                             rehypePlugins={[rehypeRaw]}
                             components={{
@@ -225,7 +225,7 @@ export default async function NewsArticle({ params }) {
                             }}
                         >
                             {content}
-                        </ReactMarkdown>
+                        </Markdown>
                     </div>
                 </section>
             </div>

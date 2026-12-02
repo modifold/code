@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
+import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
 import { useTranslations } from "next-intl";
@@ -292,7 +292,7 @@ export default function IssueTemplateEditorPage({ project, authToken, labels = [
                                 {isPreviewVisible && (
                                     <div className="markdown-editor__preview markdown-editor__panel markdown-body">
                                         <div className="markdown-editor__preview-scroll" style={{ maxHeight: "fit-content" }}>
-                                            <ReactMarkdown
+                                            <Markdown
                                                 remarkPlugins={[remarkGfm]}
                                                 rehypePlugins={[rehypeRaw]}
                                                 components={{
@@ -320,7 +320,7 @@ export default function IssueTemplateEditorPage({ project, authToken, labels = [
                                                 }}
                                             >
                                                 {prepareProjectDescriptionMarkdown(content)}
-                                            </ReactMarkdown>
+                                            </Markdown>
                                         </div>
                                     </div>
                                 )}
