@@ -3,14 +3,41 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Checkbox from "@/components/ui/Checkbox";
-import CategoryIcon from "@/utils/CategoryIcon";
+import Tooltip from "@/components/ui/Tooltip";
 import { getBrowseGameVersionGroups, normalizeGameVersionItemsPayload } from "@/utils/gameVersions";
 import { apiClient } from "@/utils/api/client";
-import { isBuildContentProjectType } from "@/utils/projectRoutes";
 
 const normalizeTags = (tags) => tags.map((tag) => (typeof tag === "string" ? { name: tag } : tag)).filter((tag) => tag && typeof tag.name === "string");
 const DEPENDENCY_PROJECT_SEARCH_DEBOUNCE_MS = 350;
 const DEPENDENCY_TYPES = ["required", "optional", "embedded"];
+const VISIBLE_CATEGORY_COUNT = 8;
+const FILTER_EXIT_DURATION_MS = 240;
+
+function useAnimatedFilterItems(open) {
+	const [retained, setRetained] = useState(open);
+
+	useEffect(() => {
+		if(open) {
+			setRetained(true);
+			return;
+		}
+
+		if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+			setRetained(false);
+			return;
+		}
+
+		const timer = setTimeout(() => setRetained(false), FILTER_EXIT_DURATION_MS);
+		return () => clearTimeout(timer);
+	}, [open]);
+
+	return open || retained;
+}
+
+function getRevealDelays(position, count) {
+	const step = 80 / Math.max(count - 1, 4);
+	return { "--reveal-delay": `${position * step}ms`, "--hide-delay": `${(count - 1 - position) * step}ms` };
+}
 
 function useDebouncedValue(value, delay) {
 	const [debouncedValue, setDebouncedValue] = useState(value);
@@ -94,14 +121,14 @@ function DependencyFilter({ t, selectedProjectId, dependencyType, onSelectProjec
 	const selectedDependencyType = DEPENDENCY_TYPES.includes(dependencyType) ? dependencyType : "required";
 
 	return (
-		<div className="content content--padding browse-dependency-filter" style={{ padding: "14px 20px 20px 20px" }} onKeyDown={(event) => {
+		<div className="browse-filter-section browse-dependency-filter" onKeyDown={(event) => {
 			if(event.key === "Escape" && (isProjectPopoverOpen || isDependencyTypePopoverOpen)) {
 				event.stopPropagation();
 				setIsProjectPopoverOpen(false);
 				setIsDependencyTypePopoverOpen(false);
 			}
 		}}>
-			<h2 className="browse-dependency-filter__title">{t("dependencies.title")}</h2>
+			<h2>{t("dependencies.title")}</h2>
 
 			{selectedProjectId ? (
 				<div className="browse-dependency-filter__selected">
@@ -190,40 +217,24 @@ export default function BrowseFiltersSidebar({ t, projectType, tags = [], select
     const normalizedTags = normalizeTags(tags);
     const normalizedGameVersions = useMemo(() => normalizeGameVersionItemsPayload({ game_versions: gameVersions }), [gameVersions]);
 	const gameVersionGroups = useMemo(() => getBrowseGameVersionGroups(normalizedGameVersions), [normalizedGameVersions]);
-    const [versionSearch, setVersionSearch] = useState("");
     const [showAllVersions, setShowAllVersions] = useState(false);
+    const [showAllCategories, setShowAllCategories] = useState(false);
+	const retainPrereleases = useAnimatedFilterItems(showAllVersions);
+	const retainCategories = useAnimatedFilterItems(showAllCategories);
     const versionListRef = useRef(null);
-    const hasSelectedFilters = selectedTags.length > 0 || selectedGameVersions.length > 0 || Boolean(selectedDependencyProjectId);
-	const isBuildContentProject = isBuildContentProjectType(projectType);
+    const hasSelectedFilters = selectedTags.length > 0 || selectedGameVersions.length > 0 || useDefaultGameVersions || Boolean(selectedDependencyProjectId);
+	const visibleTags = normalizedTags.filter((tag, index) => index < VISIBLE_CATEGORY_COUNT || selectedTags.includes(tag.name) || retainCategories);
+	const extraTags = normalizedTags.slice(VISIBLE_CATEGORY_COUNT).filter((tag) => !selectedTags.includes(tag.name));
+	const extraTagPositions = new Map(extraTags.map((tag, index) => [tag.name, index]));
 	const selectedGameVersionSet = useMemo(() => new Set(selectedGameVersions), [selectedGameVersions]);
 	const groupedVersionSet = useMemo(() => new Set(gameVersionGroups.flatMap((group) => group.versions)), [gameVersionGroups]);
-	const filteredGameVersionGroups = useMemo(() => {
-		const query = versionSearch.trim().toLowerCase();
-
-		if(!query) {
-			return gameVersionGroups;
-		}
-
-		return gameVersionGroups.filter((group) => (
-			group.label.toLowerCase().includes(query) ||
-			group.range_label.toLowerCase().includes(query) ||
-			group.versions.some((version) => version.toLowerCase().includes(query))
-		));
-	}, [gameVersionGroups, versionSearch]);
-    const filteredGameVersions = useMemo(() => {
-        const query = versionSearch.trim().toLowerCase();
-        const visibleVersions = normalizedGameVersions.filter((item) => (
+    const visibleGameVersions = useMemo(() => normalizedGameVersions.filter((item) => (
 			item.is_browse_visible !== false &&
 			!groupedVersionSet.has(item.version) &&
-			(showAllVersions || item.version_type === "release")
-		));
-
-        if(!query) {
-            return visibleVersions;
-        }
-
-		return visibleVersions.filter((item) => item.version.toLowerCase().includes(query) || item.label.toLowerCase().includes(query));
-    }, [groupedVersionSet, normalizedGameVersions, showAllVersions, versionSearch]);
+			(retainPrereleases || item.version_type === "release")
+		)), [groupedVersionSet, normalizedGameVersions, retainPrereleases]);
+	const prereleaseVersions = visibleGameVersions.filter((item) => item.version_type !== "release");
+	const prereleasePositions = new Map(prereleaseVersions.map((item, index) => [item.version, index]));
     const updateVersionListFade = useCallback(() => {
         const list = versionListRef.current;
         if(!list) {
@@ -239,122 +250,100 @@ export default function BrowseFiltersSidebar({ t, projectType, tags = [], select
 
     useEffect(() => {
         updateVersionListFade();
-    }, [filteredGameVersionGroups, filteredGameVersions, updateVersionListFade]);
+    }, [gameVersionGroups, visibleGameVersions, updateVersionListFade]);
 
     const gameVersionsSection = normalizedGameVersions.length > 0 ? (
-        <div className="content content--padding" style={{ padding: "14px 20px 20px 20px" }}>
-            <h2 style={{ fontSize: "18px", marginBottom: "10px", fontWeight: "600" }}>{t("gameVersions")}</h2>
-
-			<div className="field field--default browse-dependency-filter__field">
-				<label className="field__wrapper">
-					<div className="field__wrapper-body">
-						<svg className="icon field__icon field__icon--left" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-							<circle cx="11" cy="11" r="8"/>
-							<path d="m21 21-4.3-4.3"/>
-						</svg>
-
-						<input type="text" className="text-input" value={versionSearch} onChange={(event) => setVersionSearch(event.target.value)} placeholder={t("placeholders.versionSearch")} aria-label={t("gameVersions")} autoComplete="off" />
-					</div>
-				</label>
-			</div>
+        <div className="browse-filter-section">
+            <h2>{t("gameVersions")}</h2>
 
             <ul ref={versionListRef} className="category-list browse-version-list" role="list" onScroll={updateVersionListFade}>
-				{filteredGameVersionGroups.map((group) => {
+				{gameVersionGroups.map((group) => {
 					const isExplicitlySelected = group.versions.length > 0 && group.versions.every((version) => selectedGameVersionSet.has(version));
 					const isSelected = isExplicitlySelected || (useDefaultGameVersions && group.is_browse_default);
 
 					return (
 						<li key={group.key} className="category-list__item">
-							<button className={`category-option browse-version-option browse-version-group ${isSelected ? "category-option--active" : ""}`} type="button" onClick={() => onSelectGameVersionGroup?.(group.versions, { isDefault: group.is_browse_default })} aria-pressed={isSelected}>
+							<Checkbox className="browse-filter-choice" checked={isSelected} onChange={() => onSelectGameVersionGroup?.(group.versions, { isDefault: group.is_browse_default })}>
 								<span className="browse-version-group__text">
-									<span className="category-option__label">{group.label}</span>
+									<span>{group.label}</span>
 
 									{group.range_label && (
 										<span className="browse-version-group__range">({group.range_label})</span>
 									)}
 								</span>
 
-								{isSelected && (
-									<svg className="category-option__check" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-										<path d="M20 6 9 17l-5-5"/>
-									</svg>
-								)}
-							</button>
+							</Checkbox>
 						</li>
 					);
 				})}
 
-                {filteredGameVersions.map((item) => {
+                {visibleGameVersions.map((item) => {
                     const isSelected = selectedGameVersions.includes(item.version);
+					const isPrerelease = item.version_type !== "release";
+					const position = prereleasePositions.get(item.version);
 
                     return (
-                        <li key={item.version} className="category-list__item">
-                            <button className={`category-option browse-version-option ${isSelected ? "category-option--active" : ""}`} type="button" onClick={() => onToggleGameVersion(item.version)} aria-pressed={isSelected}>
-                                <span className="category-option__label">{item.label}</span>
-
-                                {isSelected && (
-                                    <svg className="category-option__check" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="M20 6 9 17l-5-5"/>
-                                    </svg>
-                                )}
-                            </button>
+                        <li key={item.version} className={`category-list__item${isPrerelease ? ` browse-filter-reveal${showAllVersions ? " browse-filter-reveal--open" : ""}` : ""}`} style={isPrerelease ? getRevealDelays(position, prereleaseVersions.length) : undefined} aria-hidden={isPrerelease && !showAllVersions ? true : undefined} inert={isPrerelease && !showAllVersions} onTransitionEnd={isPrerelease ? updateVersionListFade : undefined}>
+                            {isPrerelease ? <div className="browse-filter-reveal__content"><Checkbox className="browse-filter-choice" checked={isSelected} onChange={() => onToggleGameVersion(item.version)}>{item.label}</Checkbox></div> : (
+                            <Checkbox className="browse-filter-choice" checked={isSelected} onChange={() => onToggleGameVersion(item.version)}>{item.label}</Checkbox>
+							)}
                         </li>
                     );
                 })}
             </ul>
 
-            <Checkbox className="browse-version-checkbox" checked={showAllVersions} onChange={setShowAllVersions} ariaLabel={t("showAllVersions")}>
-                {t("showAllVersions")}
+            <Checkbox className="browse-version-checkbox" checked={showAllVersions} onChange={setShowAllVersions}>
+                {t("showPrereleases")}
             </Checkbox>
         </div>
     ) : null;
 
     const categoriesSection = (
-        <div className="content content--padding" style={{ padding: "14px 20px 20px 20px" }}>
-            <h2 style={{ fontSize: "18px", marginBottom: "6px", fontWeight: "600" }}>{t("categories")}</h2>
+        <div className="browse-filter-section">
+            <h2>{t("categories")}</h2>
 
             <ul className="category-list" role="list">
-                {normalizedTags.map((tag) => (
-                    <li key={tag.name} className="category-list__item">
-                        <button className={`category-option ${selectedTags.includes(tag.name) ? "category-option--active" : ""}`} onClick={() => onToggleTag(tag.name)} aria-pressed={selectedTags.includes(tag.name)}>
-                            <span className="category-option__left">
-                                <span className="category-option__icon">
-                                    {tag.icon ? (
-                                        <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: tag.icon }} />
-                                    ) : (
-                                        <CategoryIcon category={tag.name} />
-                                    )}
-                                </span>
-
-                                <span className="category-option__label">{getCategoryLabel(tag.name)}</span>
-                            </span>
-
-                            {selectedTags.includes(tag.name) && (
-                                <svg className="category-option__check" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M20 6 9 17l-5-5"/>
-                                </svg>
-                            )}
-                        </button>
+                {visibleTags.map((tag, index) => {
+					const isExtra = index >= VISIBLE_CATEGORY_COUNT && !selectedTags.includes(tag.name);
+					const position = extraTagPositions.get(tag.name);
+					return <li key={tag.name} className={`category-list__item${isExtra ? ` browse-filter-reveal${showAllCategories ? " browse-filter-reveal--open" : ""}` : ""}`} style={isExtra ? getRevealDelays(position, extraTags.length) : undefined} aria-hidden={isExtra && !showAllCategories ? true : undefined} inert={isExtra && !showAllCategories}>
+						{isExtra ? <div className="browse-filter-reveal__content"><Checkbox className="browse-filter-choice" checked={false} onChange={() => onToggleTag(tag.name)}>{getCategoryLabel(tag.name)}</Checkbox></div> : (
+                        <Checkbox className="browse-filter-choice" checked={selectedTags.includes(tag.name)} onChange={() => onToggleTag(tag.name)}>{getCategoryLabel(tag.name)}</Checkbox>
+						)}
                     </li>
-                ))}
+				})}
             </ul>
 
-            {!hideClearButton && <button className={`button button--size-m button--type-minimal button--with-icon ${!hasSelectedFilters ? "disabled" : ""}`} onClick={onClearFilters} style={{ width: "100%", marginTop: "12px", pointerEvents: "auto" }} disabled={!hasSelectedFilters}>
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ margin: "0 6px 0 0" }}>
-                    <path d="M18 6 6 18"/>
-                    <path d="m6 6 12 12"/>
-                </svg>
-
-                {t("clearFilters")}
-            </button>}
+            {normalizedTags.length > VISIBLE_CATEGORY_COUNT && (
+				<button className="browse-categories-toggle" type="button" aria-expanded={showAllCategories} onClick={() => setShowAllCategories((previous) => !previous)}>
+					{t(showAllCategories ? "showLessCategories" : "showMoreCategories")}
+				</button>
+			)}
         </div>
     );
 
     return (
         <div className="sidebar--browse">
-			{isBuildContentProject ? categoriesSection : gameVersionsSection}
-            
-			{isBuildContentProject ? gameVersionsSection : categoriesSection}
+			<div className="browse-sidebar-header">
+			<h2 className="browse-sidebar-title">
+				<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+					<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6" transform="rotate(90 12 12)" />
+				</svg>
+
+				{t("mobileFilters.title")}
+			</h2>
+			{!hideClearButton && (
+				<div className={`browse-reset-visibility${hasSelectedFilters ? " browse-reset-visibility--visible" : ""}`} aria-hidden={!hasSelectedFilters} inert={!hasSelectedFilters}>
+				<Tooltip content={hasSelectedFilters ? t("clearFilters") : ""}>
+					<button type="button" className="button button--size-m button--type-secondary button--icon-only browse-reset-button" onClick={onClearFilters} aria-label={t("clearFilters")}>
+						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+					</button>
+				</Tooltip>
+				</div>
+			)}
+			</div>
+			{categoriesSection}
+			{gameVersionsSection}
 
 			{projectType === "mod" && (
 				<DependencyFilter t={t} selectedProjectId={selectedDependencyProjectId} dependencyType={dependencyType} onSelectProject={onSelectDependencyProject} onSelectDependencyType={onSelectDependencyType} onClear={onClearDependency} />
