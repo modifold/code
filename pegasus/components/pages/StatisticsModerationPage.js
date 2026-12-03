@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { formatAnalyticsDate } from "@/utils/date/analytics";
+
 import { SkeletonBox } from "skullet/react";
 
 import React, { useState } from "react";
@@ -8,20 +10,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useModerationStatistics } from "@/utils/moderation/hooks";
 import ModerationDownloadsChart from "@/components/moderation/ModerationDownloadsChart";
 
-const formatDate = (isoDate, locale) => {
-	const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(isoDate) ? `${isoDate}T00:00:00` : isoDate);
-	return date.toLocaleDateString(locale, { day: "numeric", month: "short" });
-};
-
-const formatDateTime = (isoDate, locale) => {
-	const date = new Date(isoDate);
-	return date.toLocaleString(locale, {
-		day: "numeric",
-		month: "short",
-		hour: "2-digit",
-		minute: "2-digit",
-	});
-};
+const formatDate = (date, locale) => formatAnalyticsDate(date, locale);
+const formatDateTime = (date, locale) => formatAnalyticsDate(date, locale, { includeTime: true, utcDateOnly: true });
 
 const CustomTooltip = ({ active, payload, chartType, locale, t }) => {
 	if(active && payload && payload.length) {

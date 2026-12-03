@@ -22,9 +22,9 @@ export default function ModJamCatalogHero({ t, onCreate }) {
 				</div>
 			</div>
 
-			<img src="/images/modjam-golem.webp" className="mod-jams-catalog-hero__golem" />
+			<img alt="" src="/images/modjam-golem.webp" className="mod-jams-catalog-hero__golem" />
 
-			<img src="/images/modjam-background.svg" className="mod-jams-background" />
+			<img alt="" src="/images/modjam-background.svg" className="mod-jams-background" />
 		</section>
 	);
 }

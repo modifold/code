@@ -1,11 +1,6 @@
-"use client";
-
-import Link from "next/link";
-import { useState } from "react";
+import Link from "@/components/ui/AppLink";
 import { useLocale, useTranslations } from "next-intl";
-import LoginModal from "@/modal/LoginModal";
-import ProjectCreationModal from "@/modal/ProjectCreationModal";
-import { useAuth } from "@/components/providers/AuthProvider";
+import { HomeAuthActions, HomeAccountAction } from "./HomeAuthActions";
 import HomeAnalyticsSection from "@/components/ui/HomeAnalyticsSection";
 import DiscoverProjectRail from "@/components/pages/discover/DiscoverProjectRail";
 import PopularCategories from "@/components/pages/discover/PopularCategories";
@@ -48,11 +43,8 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 	const t = useTranslations("HomePage");
 	const tDiscover = useTranslations("DiscoverPage");
 	const tCategoryLabels = useTranslations("CategoryLabels");
-	const { isLoggedIn } = useAuth();
 	const activeLocale = useLocale();
 	const currentLocale = activeLocale || locale || "en";
-	const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
-	const [isProjectCreationModalOpen, setIsProjectCreationModalOpen] = useState(false);
 	const weeklyPopular = discoverData?.weeklyPopular || [];
 	const recentlyUpdated = discoverData?.recentlyUpdated || [];
 	const popularCategories = discoverData?.popularCategories || [];
@@ -62,23 +54,9 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 	const [heroTitleBefore, heroTitleAfter] = heroTitle.split(hytaleToken);
 	const heroHasToken = heroTitle.includes(hytaleToken);
 
-	const handlePublishProject = () => {
-		if(isLoggedIn) {
-			setIsLoginModalOpen(false);
-			setIsProjectCreationModalOpen(true);
-			return;
-		}
-
-		setIsProjectCreationModalOpen(false);
-		setIsLoginModalOpen(true);
-	};
-	const closeModals = () => {
-		setIsLoginModalOpen(false);
-		setIsProjectCreationModalOpen(false);
-	};
 
 	return (
-		<>
+		<HomeAuthActions authToken={authToken}>
 			<img src="/images/background-home.webp?v=1" className="fixed-background-teleport fixed-background-teleport--home" alt="" />
 
 			<main className="layout home-page">
@@ -111,27 +89,7 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 									{t("exploreMods")}
 								</Link>
 
-								{isLoggedIn ? (
-									<Link prefetch={false} href="/dashboard" className="button button--size-xl button--type-secondary button--with-icon button--active-transform">
-										<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-											<rect width="7" height="18" x="3" y="3" rx="1"/>
-											<rect width="7" height="7" x="14" y="3" rx="1"/>
-											<rect width="7" height="7" x="14" y="14" rx="1"/>
-										</svg>
-
-										{t("dashboardCta")}
-									</Link>
-								) : (
-									<button className="button button--size-xl button--type-secondary button--with-icon button--active-transform" type="button" onClick={() => setIsLoginModalOpen(true)}>
-										<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-											<path d="m10 17 5-5-5-5"/>
-											<path d="M15 12H3"/>
-											<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
-										</svg>
-
-										{t("loginCta")}
-									</button>
-								)}
+								<HomeAccountAction />
 							</div>
 						</div>
 					</div>
@@ -147,8 +105,8 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 					</div>
 
 					<div className="home-discovery-section__content">
-						<DiscoverProjectRail title={t("discovery.popularTitle")} titleIcon={<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg>} projects={weeklyPopular.slice(0, 10)} t={tDiscover} tCategoryLabels={tCategoryLabels} viewAllHref="/discover" />
-						<DiscoverProjectRail title={t("discovery.updatedTitle")} titleIcon={<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/></svg>} projects={recentlyUpdated.slice(0, 10)} t={tDiscover} tCategoryLabels={tCategoryLabels} viewAllHref="/discover" />
+						<DiscoverProjectRail title={t("discovery.popularTitle")} titleIcon={<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg>} projects={weeklyPopular.slice(0, 10)} viewAllHref="/discover" />
+						<DiscoverProjectRail title={t("discovery.updatedTitle")} titleIcon={<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/></svg>} projects={recentlyUpdated.slice(0, 10)} viewAllHref="/discover" />
 						<PopularCategories categories={popularCategories.slice(0, 6)} tCategoryLabels={tCategoryLabels} t={tDiscover} />
 					</div>
 				</section>
@@ -311,7 +269,7 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 					</div>
 				</section>
 
-				<HomeAnalyticsSection t={t} onPublish={handlePublishProject}/>
+				<HomeAnalyticsSection t={t} />
 
 				<section className="home-open-source-section">
 					<div className="home-api-showcase" role="region" aria-label={t("openSource.codeLabel")}>
@@ -326,8 +284,8 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 
 							<pre><code>
 								<span className="home-api-code__line"><span className="home-api-code__token--keyword">const</span>{" response = "}<span className="home-api-code__token--keyword">await</span>{" "}<span className="home-api-code__token--function">fetch</span>{"("}</span>
-								<span className="home-api-code__line">{"  "}<span className="home-api-code__token--string">"https://api.modifold.com/v1/projects/mermaids"</span>{","}</span>
-								<span className="home-api-code__line">{"  { "}<span className="home-api-code__token--property">method</span>{": "}<span className="home-api-code__token--string">"GET"</span>{" }"}</span>
+								<span className="home-api-code__line">{"  "}<span className="home-api-code__token--string">{"\"https://api.modifold.com/v1/projects/mermaids\""}</span>{","}</span>
+								<span className="home-api-code__line">{"  { "}<span className="home-api-code__token--property">method</span>{": "}<span className="home-api-code__token--string">{"\"GET\""}</span>{" }"}</span>
 								<span className="home-api-code__line">{");"}</span>
 								<span className="home-api-code__line" aria-hidden="true">&nbsp;</span>
 								<span className="home-api-code__line"><span className="home-api-code__token--keyword">const</span>{" json = "}<span className="home-api-code__token--keyword">await</span>{" response."}<span className="home-api-code__token--function">json</span>{"();"}</span>
@@ -400,8 +358,6 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 				</section>
 			</main>
 
-			<LoginModal isOpen={isLoginModalOpen} onClose={closeModals}/>
-			<ProjectCreationModal isOpen={isProjectCreationModalOpen} authToken={authToken} onRequestClose={closeModals}/>
-		</>
+		</HomeAuthActions>
 	);
 }

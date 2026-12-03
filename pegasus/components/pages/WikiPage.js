@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
-import rehypeRaw from "rehype-raw";
+import { userMarkdownPlugins } from "@/utils/markdown/userContent";
 import { useLocale, useTranslations } from "next-intl";
 import MermaidDiagram from "@/utils/MermaidDiagram";
 import MarkdownCodeBlock from "@/components/markdown/MarkdownCodeBlock";
@@ -108,7 +108,7 @@ export default function WikiPage({ project, authToken, wikiData, wikiError }) {
                                 ) : (
                                     <Markdown
                                         remarkPlugins={[remarkGfm]}
-                                        rehypePlugins={[rehypeRaw]}
+                                        rehypePlugins={userMarkdownPlugins}
                                         components={wikiMarkdownComponents}
                                     >
                                         {wikiData?.page?.content || ""}

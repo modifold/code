@@ -1,8 +1,7 @@
+import { requireModerationSession } from "@/utils/moderation/server";
 import { serverApiFetch } from "@/utils/api/server";
 const serverApiBase = process.env.API_BASE || process.env.NEXT_PUBLIC_API_BASE;
 
-import { cookies } from "next/headers";
-import { redirect, forbidden, unstable_rethrow } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import UsersModerationPage from "@/components/pages/UsersModerationPage";
 
@@ -35,38 +34,10 @@ async function fetchUsers(authToken) {
 }
 
 export default async function UsersModerationServer() {
-    const cookieStore = await cookies();
-    const authToken = cookieStore.get("authToken")?.value;
-    let canEdit = false;
-
-    if(!authToken) {
-        forbidden();
-    }
-
-    try {
-        const response = await serverApiFetch(`${serverApiBase}/auth/user`, {
-            headers: { Authorization: `Bearer ${authToken}` },
-            cache: "no-store",
-        });
-
-        if(!response.ok) {
-            redirect("/");
-        }
-
-        const data = await response.json().catch(() => ({}));
-        const role = data?.user?.isRole;
-        canEdit = role === "admin";
-
-        if(role !== "admin" && role !== "moderator") {
-            forbidden();
-        }
-    } catch (error) {
-		unstable_rethrow(error);
-        console.error("Error checking moderation access:", error);
-        redirect("/");
-    }
+    const { authToken, user } = await requireModerationSession();
+    const canEdit = user.isRole === "admin";
 
     const initialData = await fetchUsers(authToken);
 
-    return <UsersModerationPage authToken={authToken} initialData={initialData} canEdit={canEdit} />;
+    return <UsersModerationPage authToken={Boolean(authToken)} initialData={initialData} canEdit={canEdit} />;
 }

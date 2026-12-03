@@ -376,8 +376,14 @@ function GalleryThumbnails({ media, index, select }) {
 					drag.current = null;
 				}
 			}}
-			onLostPointerCapture={(event) => { delete event.currentTarget.dataset.dragging; }}
-			onPointerCancel={() => { drag.current = null; }}
+			onLostPointerCapture={(event) => {
+				drag.current = null;
+				delete event.currentTarget.dataset.dragging;
+			}}
+			onPointerCancel={(event) => {
+				drag.current = null;
+				delete event.currentTarget.dataset.dragging;
+			}}
 			onClickCapture={(event) => {
 				if(drag.current?.moved && event.detail > 0) {
 					event.stopPropagation();

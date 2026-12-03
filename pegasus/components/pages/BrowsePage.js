@@ -11,9 +11,10 @@ import BrowseFiltersSidebar from "./browse/BrowseFiltersSidebar";
 import BrowseToolbar from "./browse/BrowseToolbar";
 import BrowseFiltersModal from "@/modal/BrowseFiltersModal";
 import "@/styles/Browse.css";
-import { useTranslations } from "next-intl";
+import { useNow, useTranslations } from "next-intl";
 import { useSearchParams, usePathname } from "next/navigation";
 import { apiClient } from "@/utils/api/client";
+import { parseQueryString, buildQueryString, getBrowseApiParams } from "@/utils/projects/browse";
 import { projectQueryKeys } from "@/utils/projects/queryKeys";
 import { getCategoryLabel } from "@/utils/categoryLabels";
 import { getBrowseGameVersionGroups, getEffectiveBrowseGameVersions, normalizeGameVersionBranches } from "@/utils/gameVersions";
@@ -23,53 +24,6 @@ const skeletonProject = {
     owner: { username: "Creator", slug: "creator" }, tags: ["adventure", "magic"],
     downloads: 1000, followers: 100, updated_at: "2026-01-01T00:00:00Z",
 };
-
-function parseQueryString(queryString, projectType) {
-    const params = new URLSearchParams(queryString || "");
-    const rawSort = params.get("sort");
-    const rawPage = Number.parseInt(params.get("page"), 10);
-    const gameVersions = normalizeGameVersionBranches(params.getAll("v"));
-
-    return {
-        tags: params.getAll("c"),
-        gameVersions,
-		useDefaultGameVersions: projectType !== "world" && projectType !== "prefab" && gameVersions.length === 0 && params.get("versions") !== "all",
-        sort: ["downloads", "recent", "updated"].includes(rawSort) ? rawSort : "downloads",
-        search: params.get("q") || "",
-		dependencyProjectId: params.get("dependency") || "",
-		dependencyType: ["required", "optional", "embedded"].includes(params.get("dependency_type")) ? params.get("dependency_type") : "required",
-        page: Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1,
-    };
-}
-
-function buildQueryString({ sort, search, tags, gameVersions, useDefaultGameVersions, dependencyProjectId, dependencyType, page }, projectType) {
-    const params = new URLSearchParams();
-
-    if(search) {
-        params.set("q", search);
-    }
-
-    if(sort && sort !== "downloads") {
-        params.set("sort", sort);
-    }
-
-    if(page > 1) {
-        params.set("page", String(page));
-    }
-
-    [...tags].sort().forEach((tag) => params.append("c", tag));
-    [...gameVersions].sort().forEach((version) => params.append("v", version));
-	if(projectType !== "world" && projectType !== "prefab" && !useDefaultGameVersions && gameVersions.length === 0) {
-        params.set("versions", "all");
-    }
-
-	if(dependencyProjectId) {
-		params.set("dependency", dependencyProjectId);
-		params.set("dependency_type", dependencyType);
-	}
-
-    return params.toString();
-}
 
 async function fetchBrowseProjects({ queryKey, signal }) {
     const [, , apiParams] = queryKey;
@@ -212,29 +166,12 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
         };
     }, [search, searchDraft, scrollToResults, updateBrowseState]);
 
-    const apiParams = useMemo(() => {
-		const effectiveGameVersions = getEffectiveBrowseGameVersions(selectedGameVersions, gameVersions, { useDefault: useDefaultGameVersions });
-		const nextApiParams = {
-			type: projectType,
-			sort,
-			search,
-			tags: [...selectedTags].sort().join(","),
-			page: currentPage,
-			limit: 20,
-		};
+    const apiParams = useMemo(() => getBrowseApiParams({
+        sort, search, tags: selectedTags, gameVersions: selectedGameVersions,
+        useDefaultGameVersions, dependencyProjectId, dependencyType, page: currentPage,
+    }, projectType, gameVersions), [projectType, sort, search, selectedTags, selectedGameVersions, useDefaultGameVersions, gameVersions, dependencyProjectId, dependencyType, currentPage]);
 
-		if(effectiveGameVersions.length > 0) {
-			nextApiParams.game_versions = [...effectiveGameVersions].sort().join(",");
-		}
-
-		if(dependencyProjectId) {
-			nextApiParams.dependency_project = dependencyProjectId;
-			nextApiParams.dependency_type = dependencyType;
-		}
-
-		return nextApiParams;
-	}, [projectType, sort, search, selectedTags, selectedGameVersions, useDefaultGameVersions, gameVersions, dependencyProjectId, dependencyType, currentPage]);
-
+    const now = useNow();
     const apiKey = useMemo(() => JSON.stringify(apiParams), [apiParams]);
     const projectsQuery = useQuery({
         queryKey: projectQueryKeys.browse(apiParams),
@@ -250,7 +187,7 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
         initialData: initialData?.apiKey === apiKey ? {
             projects: initialData.projects || [],
             totalPages: initialData.totalPages || 1,
-            timestamp: initialData.timestamp || Date.now(),
+            timestamp: initialData.timestamp,
         } : undefined,
         initialDataUpdatedAt: initialData?.apiKey === apiKey ? initialData.timestamp : undefined,
     });
@@ -258,7 +195,7 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
     const projectsData = projectsQuery.data;
     const projects = projectsData?.projects || [];
     const totalPages = projectsData?.totalPages || 1;
-    const relativeTimeBase = projectsData?.timestamp || Date.now();
+    const relativeTimeBase = projectsData?.timestamp ?? now;
     const loading = projectsQuery.isPending;
 
     const toggleCardView = () => {

@@ -42,25 +42,45 @@ const createFadedGrid = (size, divisions) => {
 	return grid;
 };
 
-const fetchPrefab = (url) => {
-	if(prefabRequestCache.has(url)) {
-		return prefabRequestCache.get(url);
+const acquirePrefab = (url) => {
+	let entry = prefabRequestCache.get(url);
+	if(!entry) {
+		const controller = new AbortController();
+		entry = { controller, users: 0, pending: true, request: null };
+		const owned = entry;
+		entry.request = fetch(url, { signal: controller.signal }).then((response) => {
+			if(!response.ok) throw new Error("preview_unavailable");
+			return response.json();
+		}).then((prefab) => {
+			owned.pending = false;
+			if(prefabRequestCache.get(url) !== owned) return prefab;
+			for(const [key, record] of prefabRequestCache) {
+				if(key !== url && !record.pending && record.users === 0) {
+					clearTimeout(record.expiry);
+					prefabRequestCache.delete(key);
+				}
+			}
+			owned.expiry = setTimeout(() => {
+				if(prefabRequestCache.get(url) === owned) prefabRequestCache.delete(url);
+			}, 30_000);
+			return prefab;
+		}).catch((error) => {
+			if(prefabRequestCache.get(url) === owned) prefabRequestCache.delete(url);
+			throw error;
+		});
+		prefabRequestCache.set(url, entry);
 	}
-	
-	const request = fetch(url).then((response) => {
-		if(!response.ok) {
-			throw new Error("preview_unavailable");
-		}
 
-		return response.json();
-	}).catch((error) => {
-		prefabRequestCache.delete(url);
-		throw error;
-	});
-
-	prefabRequestCache.set(url, request);
-	window.setTimeout(() => prefabRequestCache.delete(url), 30_000);
-	return request;
+	entry.users++;
+	return {
+		request: entry.request,
+		release() {
+			if(--entry.users === 0 && entry.pending) {
+				if(prefabRequestCache.get(url) === entry) prefabRequestCache.delete(url);
+				entry.controller.abort();
+			}
+		},
+	};
 };
 
 const isRenderableBlock = (block) => {
@@ -126,7 +146,13 @@ export default function PrefabPreviewCanvas({ prefabUrl, active = true }) {
 		let cameraTransition = null;
 		let userInteracted = false;
 		const container = containerRef.current;
-		const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+		let renderer;
+		try {
+			renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+		} catch {
+			setStatus("error");
+			return;
+		}
 		const scene = new THREE.Scene();
 		const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 1_200);
 		const controls = new OrbitControls(camera, renderer.domElement);
@@ -485,6 +511,7 @@ export default function PrefabPreviewCanvas({ prefabUrl, active = true }) {
 		window.addEventListener("resize", resize);
 		resize();
 
+		const prefabResource = acquirePrefab(`${apiBase}${prefabUrl}`);
 		const load = async () => {
 			try {
 				setStatus("loading");
@@ -493,7 +520,7 @@ export default function PrefabPreviewCanvas({ prefabUrl, active = true }) {
 				setCutawayHeight(0);
 				setProgress(null);
 				const [prefab] = await Promise.all([
-					fetchPrefab(`${apiBase}${prefabUrl}`),
+					prefabResource.request,
 					loadCatalogs("https://cdn.modifold.com/hytale-assets"),
 				]);
 
@@ -569,6 +596,7 @@ export default function PrefabPreviewCanvas({ prefabUrl, active = true }) {
 
 		return () => {
 			disposed = true;
+			prefabResource.release();
 			cutawayRef.current = null;
 			window.clearTimeout(autoRotateTimer);
 			window.cancelAnimationFrame(frameId);
@@ -608,6 +636,7 @@ export default function PrefabPreviewCanvas({ prefabUrl, active = true }) {
 			});
 
 			renderer.dispose();
+			renderer.forceContextLoss();
 			renderer.domElement.remove();
 		};
 	}, [active, apiBase, prefabUrl]);

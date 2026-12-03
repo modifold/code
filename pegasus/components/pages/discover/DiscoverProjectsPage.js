@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useTranslations } from "next-intl";
 import FeaturedHero from "./FeaturedHero";
 import DiscoverProjectRail from "./DiscoverProjectRail";
@@ -19,20 +17,20 @@ export default function DiscoverProjectsPage({ data }) {
 
 	return (
 		<div className="discover-page">
-			<FeaturedHero projects={featured} t={t} />
+			<FeaturedHero projects={featured} />
 
 			<DiscoverProjectRail title={t("weeklyPopular")} titleIcon={(
 				<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-trending-up-icon lucide-trending-up">
 					<path d="M16 7h6v6"/>
 					<path d="m22 7-8.5 8.5-5-5L2 17"/>
 				</svg>
-			)} projects={weeklyPopular} t={t} tCategoryLabels={tCategoryLabels} />
+			)} projects={weeklyPopular} />
 
 			<DiscoverProjectRail title={t("weeklyNewPopular")} titleIcon={(
 				<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-flame-icon lucide-flame">
 					<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>
 				</svg>
-			)} projects={weeklyNewPopular} t={t} tCategoryLabels={tCategoryLabels} />
+			)} projects={weeklyNewPopular} />
 
 			<DiscoverProjectRail title={t("recentlyUpdated")} titleIcon={(
 				<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-refresh-cw-icon lucide-refresh-cw">
@@ -41,11 +39,11 @@ export default function DiscoverProjectsPage({ data }) {
 					<path d="M21 12a9 9 0 0 1-15 6.7L3 16"/>
 					<path d="M8 16H3v5"/>
 				</svg>
-			)} projects={recentlyUpdated} t={t} tCategoryLabels={tCategoryLabels} />
+			)} projects={recentlyUpdated} />
 
 			<PopularCategories categories={popularCategories} tCategoryLabels={tCategoryLabels} t={t} />
 
-			<LatestProjects projects={recentlyPublished} t={t} />
+			<LatestProjects projects={recentlyPublished} />
 
 			<section className="discover-more">
 				<div>

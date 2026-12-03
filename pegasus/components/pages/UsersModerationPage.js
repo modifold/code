@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useTranslations } from "next-intl";
 import UserName from "../ui/UserName";
 import UserModerationMenu from "../moderation/UserModerationMenu";

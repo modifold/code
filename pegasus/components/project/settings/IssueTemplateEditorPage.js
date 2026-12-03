@@ -1,15 +1,17 @@
 "use client";
+import { apiFetch } from "@/utils/api/client";
 
 import React, { useRef, useState } from "react";
 import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
-import rehypeRaw from "rehype-raw";
+import { userMarkdownPlugins } from "@/utils/markdown/userContent";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { getSafeMarkdownHref, getSafeMarkdownImageSrc, prepareProjectDescriptionMarkdown } from "@/utils/projectDescriptionContent";
 import { insertMarkdownLink } from "@/utils/markdown/editor";
+import useMarkdownTextarea from "@/components/markdown/useMarkdownTextarea";
 import { getProjectPath } from "@/utils/projectRoutes";
 import { MarkdownEditorToolbar } from "@/components/project/settings/DescriptionSettings";
 
@@ -28,31 +30,7 @@ export default function IssueTemplateEditorPage({ project, authToken, labels = [
     const [selectedLabels, setSelectedLabels] = useState(Array.isArray(template?.default_labels) ? template.default_labels : []);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const resizeTextarea = () => {
-        const textarea = textareaRef.current;
-        if(!textarea) {
-            return;
-        }
-
-        textarea.style.height = "auto";
-        textarea.style.height = `${Math.max(textarea.scrollHeight, 260)}px`;
-    };
-
-    const updateTextareaValue = (nextValue, selectionStart, selectionEnd) => {
-        setContent(nextValue);
-
-        requestAnimationFrame(() => {
-            if(!textareaRef.current) {
-                return;
-            }
-
-            resizeTextarea();
-			textareaRef.current.focus({ preventScroll: true });
-            if(typeof selectionStart === "number" && typeof selectionEnd === "number") {
-                textareaRef.current.setSelectionRange(selectionStart, selectionEnd);
-            }
-        });
-    };
+    const { updateTextareaValue, resizeTextarea } = useMarkdownTextarea({ textareaRef, value: content, setValue: setContent, isPreviewVisible });
 
     const wrapSelection = (prefix, suffix = prefix) => {
         const textarea = textareaRef.current;
@@ -134,16 +112,15 @@ export default function IssueTemplateEditorPage({ project, authToken, labels = [
 
     const handleSubmit = async (event) => {
         event.preventDefault();
-        const url = isEdit ? `${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/issues/templates/${template.id}` : `${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/issues/templates`;
+        const url = isEdit ? `/projects/${project.slug}/issues/templates/${template.id}` : `/projects/${project.slug}/issues/templates`;
 
         try {
             setIsSubmitting(true);
 
-            const res = await fetch(url, {
+            const res = await apiFetch(url, {
                 method: isEdit ? "PATCH" : "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: `Bearer ${authToken}`,
                 },
                 body: JSON.stringify({
                     id: template?.id || null,
@@ -169,15 +146,7 @@ export default function IssueTemplateEditorPage({ project, authToken, labels = [
         }
     };
 
-    React.useEffect(() => {
-        if(isPreviewVisible) {
-            return;
-        }
 
-        requestAnimationFrame(() => {
-            resizeTextarea();
-        });
-    }, [content, isPreviewVisible]);
 
     return (
         <div className="settings-wrapper settings-wrapper--narrow">
@@ -294,7 +263,7 @@ export default function IssueTemplateEditorPage({ project, authToken, labels = [
                                         <div className="markdown-editor__preview-scroll" style={{ maxHeight: "fit-content" }}>
                                             <Markdown
                                                 remarkPlugins={[remarkGfm]}
-                                                rehypePlugins={[rehypeRaw]}
+                                                rehypePlugins={userMarkdownPlugins}
                                                 components={{
                                                     a: ({ href, children }) => {
                                                         const safeHref = getSafeMarkdownHref(href);

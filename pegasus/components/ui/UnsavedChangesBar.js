@@ -11,6 +11,7 @@ export default function UnsavedChangesBar({ isDirty, onSave, onReset, isSaving =
 	const [transitionState, setTransitionState] = useState(isDirty ? "enter-from" : "hidden");
 	const [pendingNavigation, setPendingNavigation] = useState(null);
 	const bypassNavigationRef = useRef(false);
+	const barRef = useRef(null);
 
 	useEffect(() => {
 		if(!isDirty) {
@@ -100,6 +101,22 @@ export default function UnsavedChangesBar({ isDirty, onSave, onReset, isSaving =
 	}, [isDirty]);
 
 	useEffect(() => {
+		if(transitionState !== "entering" && transitionState !== "leave-to") return;
+
+		const element = barRef.current;
+		const duration = element?.getAnimations?.().find((animation) => animation.transitionProperty === "opacity");
+		const fallback = transitionState === "entering" ? "visible" : "hidden";
+		let active = true;
+		if(duration) duration.finished.catch(() => undefined).then(() => active && setTransitionState(fallback));
+		const timeout = setTimeout(() => setTransitionState(fallback), duration ? 600 : 150);
+
+		return () => {
+			active = false;
+			clearTimeout(timeout);
+		};
+	}, [transitionState]);
+
+	useEffect(() => {
 		if(transitionState === "enter-from") {
 			let nextFrame;
 			const initialFrame = window.requestAnimationFrame(() => {
@@ -159,7 +176,7 @@ export default function UnsavedChangesBar({ isDirty, onSave, onReset, isSaving =
 					<div aria-hidden="true" className="unsaved-changes-bar__spacer"></div>
 
 					<div className="unsaved-changes-bar__wrap" role="status" aria-live="polite">
-						<div className={transitionClasses.join(" ")} onTransitionEnd={handleTransitionEnd}>
+						<div ref={barRef} className={transitionClasses.join(" ")} onTransitionEnd={handleTransitionEnd}>
 							<p className="unsaved-changes-bar__message">{error || message}</p>
 
 							<div className="unsaved-changes-bar__actions">

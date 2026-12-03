@@ -58,6 +58,7 @@ jobs:
           bun-version: 1.4.5
 
       - run: bun install --frozen-lockfile
+      - run: bun run lint
       - run: bun run build
         env:
           NEXT_PUBLIC_API_BASE: https://api.modifold.com

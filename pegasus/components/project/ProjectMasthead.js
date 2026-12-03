@@ -1,9 +1,12 @@
 "use client";
+import { apiClient, apiFetch } from "@/utils/api/client";
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import axios from "axios";
+import { useQueryClient } from "@tanstack/react-query";
+import { projectQueryKeys } from "@/utils/projects/queryKeys";
+import { shouldOptimizeProjectImage } from "@/utils/projects/optimizedImages";
+import Link from "@/components/ui/AppLink";
 import { toast } from "react-toastify";
 import { useAuth } from "../providers/AuthProvider";
 import { useLocale, useTranslations } from "next-intl";
@@ -20,6 +23,7 @@ export default function ProjectMasthead({ project, authToken }) {
     const cardT = useTranslations("ProjectCard");
     const locale = useLocale();
     const { isLoggedIn, user } = useAuth();
+    const queryClient = useQueryClient();
     const [isLiked, setIsLiked] = useState(project.is_liked || false);
     const [isActionsOpen, setIsActionsOpen] = useState(false);
     const [isReportModalOpen, setIsReportModalOpen] = useState(false);
@@ -115,9 +119,9 @@ export default function ProjectMasthead({ project, authToken }) {
         const fetchReportStatus = async () => {
             try {
                 setReportStatus((prev) => ({ ...prev, loading: true }));
-                const response = await axios.get(
-                    `${process.env.NEXT_PUBLIC_API_BASE}/reports/projects/${project.slug}/my-status`,
-                    { headers: { Authorization: `Bearer ${authToken}` } }
+                const response = await apiClient.get(
+                    `/reports/projects/${project.slug}/my-status`,
+                    {}
                 );
 
                 if(cancelled) {
@@ -151,10 +155,9 @@ export default function ProjectMasthead({ project, authToken }) {
 
         try {
             const method = isLiked ? "DELETE" : "POST";
-            const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/like`, {
+            const response = await apiFetch(`/projects/${project.slug}/like`, {
                 method,
                 headers: {
-                    Authorization: `Bearer ${authToken}`,
                     "Content-Type": "application/json",
                 },
             });
@@ -162,12 +165,7 @@ export default function ProjectMasthead({ project, authToken }) {
             const data = await response.json();
             if(response.ok) {
                 setIsLiked(data.is_liked);
-                window.dispatchEvent(new CustomEvent("likes:changed", {
-                    detail: {
-                        projectSlug: project.slug,
-                        isLiked: data.is_liked,
-                    },
-                }));
+                queryClient.invalidateQueries({ queryKey: projectQueryKeys.likedLists(user?.id) });
             } else {
                 throw new Error(data.message || "Failed to toggle like");
             }
@@ -232,7 +230,7 @@ export default function ProjectMasthead({ project, authToken }) {
         <>
             <section className="new-project-card project-page-card" id={project.slug}>
                 <div className={`project-page-card__main ${hasTags ? "project-page-card__main--with-tags" : ""}`}>
-                    <Image src={project.icon_url || "/images/no-project-icon.svg"} className="new-project-icon" alt={cardT("projectIconAlt", { title: project.title })} width={100} height={100} priority />
+                    <Image src={project.icon_url || "/images/no-project-icon.svg"} className="new-project-icon" alt={cardT("projectIconAlt", { title: project.title })} width={100} height={100} preload unoptimized={project.icon_url ? !shouldOptimizeProjectImage(project.icon_url) : false} />
 
                     <div className="new-project-info">
                         <div className="new-project-header project-page-card__header">

@@ -3,7 +3,7 @@
 import PaginationPages from "@/components/ui/PaginationPages";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 

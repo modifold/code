@@ -1,4 +1,5 @@
 {
+  "AppError": {"title": "Не вдалося завантажити сторінку", "retry": "Спробувати ще раз"},
   "pageTitle": {
     "discover": "Огляд контенту — Modifold",
     "mods": "Моди — Modifold",

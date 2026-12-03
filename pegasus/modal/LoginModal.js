@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { EmailAuthField, PasswordField } from "@/components/auth/EmailAuthFields";
 import { PasswordRecoveryContent } from "./PasswordRecoveryModal";
 import DraftPanelWindow from "./DraftPanelWindow";
@@ -9,6 +9,8 @@ import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 import { useAuth } from "../components/providers/AuthProvider";
 import { getLastSignInProvider, setLastSignInProvider, setPendingSignInProvider } from "../utils/authSignInProvider";
+import { createSignInState } from "@/utils/auth/signInState";
+import { getSafeReturnPath } from "@/utils/auth/returnPath";
 import { containsEmoji } from "@/utils/slug";
 
 function getReturnPath() {
@@ -17,7 +19,7 @@ function getReturnPath() {
     }
 
     const path = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    return path.startsWith("/") ? path : "/";
+    return getSafeReturnPath(path);
 }
 
 function redirectTo(url, onClose) {
@@ -299,7 +301,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "", emb
                 setPendingSignInProvider("email");
                 const nextPath = getReturnPath();
                 const hash = new URLSearchParams({ token: data.twoFactorToken, next: nextPath }).toString();
-                window.location.assign(`/auth/two-factor#${hash}`);
+                window.location.assign(new URL(`/auth/two-factor#${hash}`, window.location.origin));
                 return;
             }
 
@@ -530,7 +532,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "", emb
 
     if(embedded) return content;
     return (
-        <Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} contentLabel={recoveryOpen ? recoveryT("title") : mode === "login" ? t("loginTitle") : mode === "register" ? t("registerTitle") : t("verifyTitle")} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={handleClose} className="modal active" overlayClassName="modal-overlay">
+        <Modal aria={{ modal: true }} contentLabel={recoveryOpen ? recoveryT("title") : mode === "login" ? t("loginTitle") : mode === "register" ? t("registerTitle") : t("verifyTitle")} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={handleClose} className="modal active" overlayClassName="modal-overlay">
             <DraftPanelWindow motionKey={recoveryOpen ? "recovery" : mode} direction={mode === "login" && !recoveryOpen ? -1 : 1}>{content}</DraftPanelWindow>
         </Modal>
     );
@@ -540,9 +542,6 @@ export default function LoginModal({ isOpen, onClose }) {
     const t = useTranslations("LoginModal");
 	const recoveryT = useTranslations("PasswordRecovery");
 
-    useEffect(() => {
-        Modal.setAppElement("#app");
-    }, []);
 
     const [isDataModalOpen, setIsDataModalOpen] = useState(false);
     const [authPage, setAuthPage] = useState("providers");
@@ -564,8 +563,7 @@ export default function LoginModal({ isOpen, onClose }) {
     const handleTelegramClick = () => {
         const botName = "8388910351";
         const callbackUrl = new URL(`${process.env.NEXT_PUBLIC_API_BASE}/auth/telegram-callback`);
-        callbackUrl.searchParams.set("next", getReturnPath());
-        sessionStorage.setItem("telegramAuthReturnPath", getReturnPath());
+        callbackUrl.searchParams.set("next", createSignInState("telegram", getReturnPath()));
         setPendingSignInProvider("telegram");
 
         const url = `https://oauth.telegram.org/auth?bot_id=${botName}&origin=${encodeURIComponent(window.location.origin)}&return_to=${encodeURIComponent(callbackUrl.toString())}`;
@@ -576,7 +574,7 @@ export default function LoginModal({ isOpen, onClose }) {
         const clientId = process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID;
         const redirectUri = encodeURIComponent(`${process.env.NEXT_PUBLIC_API_BASE}/auth/github-callback`);
         const scope = "user:email";
-        const state = encodeURIComponent(getReturnPath());
+        const state = encodeURIComponent(createSignInState("github", getReturnPath()));
         const url = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&scope=${scope}&state=${state}`;
         setPendingSignInProvider("github");
 
@@ -587,7 +585,7 @@ export default function LoginModal({ isOpen, onClose }) {
         const clientId = process.env.NEXT_PUBLIC_DISCORD_CLIENT_ID;
         const redirectUri = encodeURIComponent(`${process.env.NEXT_PUBLIC_API_BASE}/auth/discord-callback`);
         const scope = encodeURIComponent("identify email");
-        const state = encodeURIComponent(getReturnPath());
+        const state = encodeURIComponent(createSignInState("discord", getReturnPath()));
         const url = `https://discord.com/api/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=${scope}&state=${state}`;
         setPendingSignInProvider("discord");
 
@@ -595,7 +593,7 @@ export default function LoginModal({ isOpen, onClose }) {
     };
 
     const handleHytaleClick = () => {
-        const url = `${process.env.NEXT_PUBLIC_API_BASE}/auth/hytale-start?next=${encodeURIComponent(getReturnPath())}`;
+        const url = `${process.env.NEXT_PUBLIC_API_BASE}/auth/hytale-start?next=${encodeURIComponent(createSignInState("hytale", getReturnPath()))}`;
         setPendingSignInProvider("hytale");
 
         redirectTo(url, onClose);
@@ -646,7 +644,7 @@ export default function LoginModal({ isOpen, onClose }) {
 
     return (
         <>
-            <Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} contentLabel={pageTitle} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onClose} className="modal active auth-flow-modal" overlayClassName="modal-overlay">
+            <Modal aria={{ modal: true }} contentLabel={pageTitle} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onClose} className="modal active auth-flow-modal" overlayClassName="modal-overlay">
                 <DraftPanelWindow motionKey={authPage} direction={direction}>
                     {!isEmailAuthOpen && !isDataModalOpen && <><div className="modal-window__header">
                         <button className="icon-button modal-window__close" type="button" onClick={onClose} aria-label={t("close")}>

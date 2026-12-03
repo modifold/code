@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { useTranslations } from "next-intl";
 import GameVersionPopover from "@/components/GameVersionPopover";
 
@@ -53,7 +53,7 @@ export default function CreateApiTokenModal({ isOpen, onRequestClose, form, onIn
     };
 
     return (
-        <Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} contentLabel={t("createToken")} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={handleClose} className="modal active version-game-versions-modal token-duration-popover" overlayClassName="modal-overlay">
+        <Modal aria={{ modal: true }} contentLabel={t("createToken")} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={handleClose} className="modal active version-game-versions-modal token-duration-popover" overlayClassName="modal-overlay">
             <div className="modal-window version-upload-modal" onKeyDownCapture={handleKeyDown}>
                 <div className="modal-window__header">
                     <span style={{ fontSize: "18px", fontWeight: "500" }}>{t("createToken")}</span>

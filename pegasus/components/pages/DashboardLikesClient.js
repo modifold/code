@@ -1,130 +1,43 @@
 "use client";
+import { apiClient } from "@/utils/api/client";
+import { useQuery } from "@tanstack/react-query";
 
 import PaginationPages from "@/components/ui/PaginationPages";
 
-import { useEffect, useMemo, useState } from "react";
-import axios from "axios";
+import { useEffect, useState } from "react";
 import { useAuth } from "../providers/AuthProvider";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import ProjectCard from "@/components/project/ProjectCard";
 import UserSettingsSidebar from "@/components/ui/UserSettingsSidebar";
-import { clearLikesDashboardCache, getLikesDashboardCache, isLikesDashboardCacheFresh, setLikesDashboardCache } from "@/utils/likesDashboardCache";
+import { projectQueryKeys } from "@/utils/projects/queryKeys";
 
-export default function DashboardLikesClient({ initialProjects, initialTotalPages, initialPage, authToken }) {
+export default function DashboardLikesClient({ initialProjects, initialTotalPages, initialPage, initialViewerId }) {
 	const t = useTranslations("LikesDashboardClient");
 	const tSidebar = useTranslations("SettingsBlogPage.sidebar");
 	const router = useRouter();
 	const { isLoggedIn, user } = useAuth();
-	const [projects, setProjects] = useState(initialProjects || []);
-	const [loading, setLoading] = useState(false);
+	const { id: viewerId } = user || {};
 	const [currentPage, setCurrentPage] = useState(initialPage || 1);
-	const [totalPages, setTotalPages] = useState(initialTotalPages || 1);
-	const pageLimit = 20;
-
-	const currentCacheEntry = useMemo(() => getLikesDashboardCache(currentPage, pageLimit), [currentPage, pageLimit]);
-
-	useEffect(() => {
-		if(initialPage === currentPage && initialProjects?.length >= 0) {
-			setLikesDashboardCache(initialPage, pageLimit, {
-				projects: initialProjects || [],
-				totalPages: initialTotalPages || 1,
-			});
-		}
-	}, [initialPage, initialProjects, initialTotalPages, currentPage, pageLimit]);
-
-	useEffect(() => {
-		if(!isLoggedIn) {
-			router.push("/");
-			return;
-		}
-
-		const fetchLikes = async ({ force = false } = {}) => {
-			const cached = getLikesDashboardCache(currentPage, pageLimit);
-
-			if(cached && !force) {
-				setProjects(cached.projects || []);
-				setTotalPages(cached.totalPages || 1);
-			}
-
-			if(cached && !force && isLikesDashboardCacheFresh(cached)) {
-				return;
-			}
-
-			try {
-				setLoading(true);
-
-				const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE}/users/me/likes`, {
-					headers: {
-						Authorization: `Bearer ${authToken}`,
-					},
-					params: {
-						page: currentPage,
-						limit: pageLimit,
-					},
-				});
-
-				const nextProjects = res.data?.projects || [];
-				const nextTotalPages = res.data?.totalPages || 1;
-
-				setProjects(nextProjects);
-				setTotalPages(nextTotalPages);
-				setLikesDashboardCache(currentPage, pageLimit, {
-					projects: nextProjects,
-					totalPages: nextTotalPages,
-				});
-			} catch (err) {
-				console.error("Error fetching liked projects:", err);
-			} finally {
-				setLoading(false);
-			}
-		};
-
-		fetchLikes();
-	}, [currentPage, authToken, isLoggedIn, router, pageLimit, currentCacheEntry]);
+	const initialData = viewerId && viewerId === initialViewerId && currentPage === initialPage
+		? { projects: initialProjects, totalPages: initialTotalPages }
+		: undefined;
+	const likedProjects = useQuery({
+		queryKey: projectQueryKeys.liked(viewerId, currentPage),
+		queryFn: async ({ signal }) => {
+			const { data } = await apiClient.get("/users/me/likes", { params: { page: currentPage, limit: 20 }, signal });
+			return { projects: data?.projects || [], totalPages: data?.totalPages || 1 };
+		},
+		initialData,
+		enabled: Boolean(viewerId),
+	});
+	const projects = likedProjects.data?.projects || [];
+	const totalPages = likedProjects.data?.totalPages || 1;
+	const loading = likedProjects.isPending;
 
 	useEffect(() => {
-		const handleLikesChanged = async (event) => {
-			const changedSlug = event?.detail?.projectSlug;
-			const nextIsLiked = event?.detail?.isLiked;
-
-			clearLikesDashboardCache();
-
-			if(changedSlug && nextIsLiked === false) {
-				setProjects((prev) => prev.filter((project) => project.slug !== changedSlug));
-			}
-
-			try {
-				setLoading(true);
-				const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE}/users/me/likes`, {
-					headers: {
-						Authorization: `Bearer ${authToken}`,
-					},
-					params: {
-						page: currentPage,
-						limit: pageLimit,
-					},
-				});
-
-				const nextProjects = res.data?.projects || [];
-				const nextTotalPages = res.data?.totalPages || 1;
-
-				setProjects(nextProjects);
-				setTotalPages(nextTotalPages);
-				setLikesDashboardCache(currentPage, pageLimit, {
-					projects: nextProjects,
-					totalPages: nextTotalPages,
-				});
-			} catch (err) {
-				console.error("Error refreshing liked projects cache:", err);
-			} finally {
-				setLoading(false);
-			}
-		};
-
-		window.addEventListener("likes:changed", handleLikesChanged);
-		return () => window.removeEventListener("likes:changed", handleLikesChanged);
-	}, [authToken, currentPage, pageLimit]);
+		if(!isLoggedIn) router.push("/");
+	}, [isLoggedIn, router]);
 
 	const getPageButtons = () => (
         <PaginationPages currentPage={currentPage} totalPages={totalPages} renderPage={(i) => (

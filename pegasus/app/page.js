@@ -1,10 +1,9 @@
+import { getRequestSessionToken } from "@/utils/auth/requestSession";
 import { serverApiFetch } from "@/utils/api/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
 import HomePage from "@/components/pages/HomePage";
-import fs from "fs/promises";
-import path from "path";
-import matter from "gray-matter";
+import { getNewsIndex } from "@/utils/news/server";
 
 export const revalidate = 60;
 
@@ -18,46 +17,6 @@ export async function generateMetadata() {
         title: t("title"),
         description: t("description"),
     };
-}
-
-async function loadNews(locale) {
-	const newsDir = path.join(process.cwd(), "data", "news");
-	const files = await fs.readdir(newsDir);
-	const entries = await Promise.all(files.filter((file) => file.endsWith(".md")).map(async (file) => {
-		const fileContent = await fs.readFile(path.join(newsDir, file), "utf-8");
-		const { data } = matter(fileContent);
-		return { file, data };
-	}));
-	const newsBySlug = new Map();
-
-	entries.forEach((entry) => {
-		const slugEntries = newsBySlug.get(entry.data.slug) || [];
-		slugEntries.push(entry);
-		newsBySlug.set(entry.data.slug, slugEntries);
-	});
-
-	return Array.from(newsBySlug.values()).map((candidates) => {
-		let fileData = candidates.find((candidate) => candidate.file.endsWith(`-${locale}.md`));
-		if(!fileData && locale !== "en") {
-			fileData = candidates.find((candidate) => candidate.file.endsWith("-en.md"));
-		}
-
-		if(!fileData) {
-			return null;
-		}
-
-		const { data } = fileData;
-		return {
-			title: data.title,
-			description: data.description,
-			date: data.date,
-			author: data.author,
-			slug: data.slug,
-			image: data.image,
-			featured: data.featured || false,
-			hiddenFromFeed: data.hiddenFromFeed === true || data.hiddenFromFeed === "true",
-		};
-	}).filter((item) => item && item.hiddenFromFeed !== true).sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 3);
 }
 
 async function fetchDiscoverData() {
@@ -85,11 +44,11 @@ async function fetchDiscoverData() {
 export default async function Page() {
 	const resolvedLocale = await getLocale();
 	const [news, discoverData, cookieStore] = await Promise.all([
-		loadNews(resolvedLocale),
+		getNewsIndex(resolvedLocale).then(({ articles }) => articles.slice(0, 3)),
 		fetchDiscoverData(),
 		cookies(),
 	]);
-	const authToken = cookieStore.get("authToken")?.value || null;
+	const authToken = (await getRequestSessionToken(cookieStore)) || null;
 
-	return <HomePage news={news} locale={resolvedLocale} discoverData={discoverData} authToken={authToken} />;
+	return <HomePage news={news} locale={resolvedLocale} discoverData={discoverData} authToken={Boolean(authToken)} />;
 }

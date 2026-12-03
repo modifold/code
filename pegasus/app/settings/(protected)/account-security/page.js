@@ -1,5 +1,5 @@
+import { getRequestSessionToken } from "@/utils/auth/requestSession";
 import { serverApiFetch } from "@/utils/api/server";
-import { cookies } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import SettingsAccountSecurityPage from "@/components/pages/SettingsAccountSecurityPage";
 
@@ -15,8 +15,7 @@ export async function generateMetadata() {
 }
 
 export default async function Page() {
-    const cookieStore = await cookies();
-    const authToken = cookieStore.get("authToken")?.value;
+    const authToken = await getRequestSessionToken();
 
     let initialTwoFactor = null;
     let initialPassword = null;
@@ -56,5 +55,5 @@ export default async function Page() {
         console.error("Failed to preload user settings:", error);
     }
 
-	return <SettingsAccountSecurityPage initialTwoFactor={initialTwoFactor} initialPassword={initialPassword} initialProviders={initialProviders} authToken={authToken} />;
+	return <SettingsAccountSecurityPage initialTwoFactor={initialTwoFactor} initialPassword={initialPassword} initialProviders={initialProviders} authToken={Boolean(authToken)} />;
 }

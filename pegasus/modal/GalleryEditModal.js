@@ -1,10 +1,6 @@
 "use client";
 
-import Modal from "react-modal";
-
-if(typeof window !== "undefined") {
-    Modal.setAppElement("body");
-}
+import Modal from "@/components/ui/AppModal";
 
 export default function GalleryEditModal({ isOpen, onRequestClose, editLoading, editStep, editSteps, editSelectedFile, isEditDragActive, editFileRef, openEditFilePicker, handleEditDragOver, handleEditDragLeave, handleEditDrop, handleEditFileChange, formatFileSize, goToEditFilesStep, goToEditMetadataStep, handleUpdate, handleDelete, editFormData, handleEditInputChange, toggleEditFeatured, t, tProject }) {
     const isFilesStep = editStep === editSteps.FILES;

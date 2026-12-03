@@ -1,19 +1,18 @@
 ﻿"use client";
+import { apiClient } from "@/utils/api/client";
+import { useModerationQueue } from "@/utils/moderation/hooks";
 
 import React, { useState, useEffect, useRef } from "react";
-import axios from "axios";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useLocale, useTranslations } from "next-intl";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { getProjectPath } from "@/utils/projectRoutes";
 import { formatRelativeTime } from "@/utils/date/relativeTime";
 
-export default function ModerationPage({ authToken, initialProjects, initialTotalPages }) {
+export default function ModerationPage({ initialViewerId, initialProjects, initialTotalPages }) {
     const t = useTranslations("ModerationPage");
 	const locale = useLocale();
-    const [projects, setProjects] = useState(initialProjects || []);
-    const [totalPages, setTotalPages] = useState(initialTotalPages || 1);
     const [search, setSearch] = useState("");
     const [searchInput, setSearchInput] = useState("");
     const [projectType, setProjectType] = useState("all");
@@ -28,9 +27,6 @@ export default function ModerationPage({ authToken, initialProjects, initialTota
     const typePopoverRef = useRef(null);
     const sortPopoverRef = useRef(null);
 
-	useEffect(() => {
-		Modal.setAppElement("body");
-	}, []);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -47,40 +43,25 @@ export default function ModerationPage({ authToken, initialProjects, initialTota
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
+    const { rows: projects, totalPages, updateRows: setProjects, error: queueError } = useModerationQueue({
+        endpoint: "projects", collection: "projects",
+        params: { search: search || undefined, type: projectType === "all" ? undefined : projectType, sort, page, limit: 20 },
+        initialViewerId, initialRows: initialProjects, initialTotalPages,
+        useInitialData: page === 1 && !search && projectType === "all" && sort === "oldest",
+    });
     useEffect(() => {
-        const fetchProjects = async () => {
-            try {
-                const params = {
-                    search: search || undefined,
-                    type: projectType === "all" ? undefined : projectType,
-                    sort,
-                    page,
-                    limit: 20,
-                };
-
-                const response = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE}/moderation`, {
-                    headers: { Authorization: `Bearer ${authToken}` },
-                    params,
-                });
-
-                setProjects(response.data.projects);
-                setTotalPages(response.data.totalPages);
-            } catch (err) {
-                toast.error(t("errors.fetchProjects"));
-            }
-        };
-
-        fetchProjects();
-    }, [authToken, search, projectType, sort, page, t]);
+        if(queueError) toast.error(t("errors.fetchProjects"));
+    }, [queueError, t]);
 
     const handleApprove = async (projectId, sendDiscordNotification) => {
+		if(isSubmittingModeration) return;
 		setIsSubmittingModeration(true);
 
         try {
-            await axios.post(
-                `${process.env.NEXT_PUBLIC_API_BASE}/moderation/${projectId}/moderate`,
+            await apiClient.post(
+                `/moderation/${projectId}/moderate`,
                 { status: "approved", reason: "Approved by moderator", sendDiscordNotification },
-                { headers: { Authorization: `Bearer ${authToken}` } }
+                {}
             );
 
             toast.success(t("success.approved"));
@@ -94,13 +75,14 @@ export default function ModerationPage({ authToken, initialProjects, initialTota
     };
 
     const handleReject = async (projectId, reason) => {
+		if(isSubmittingModeration) return;
 		setIsSubmittingModeration(true);
 
         try {
-            await axios.post(
-                `${process.env.NEXT_PUBLIC_API_BASE}/moderation/${projectId}/moderate`,
+            await apiClient.post(
+                `/moderation/${projectId}/moderate`,
                 { status: "rejected", reason },
-                { headers: { Authorization: `Bearer ${authToken}` } }
+                {}
             );
 
             toast.success(t("success.rejected"));

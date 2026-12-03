@@ -1,13 +1,10 @@
 "use client";
+import { apiFetch } from "@/utils/api/client";
 
 import { useState } from "react";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
-
-if(typeof window !== "undefined") {
-    Modal.setAppElement("body");
-}
 
 export default function TwoFactorDisableModal({ isOpen, authToken, onRequestClose, onDisabled }) {
     const t = useTranslations("SettingsBlogPage");
@@ -22,10 +19,9 @@ export default function TwoFactorDisableModal({ isOpen, authToken, onRequestClos
 
         try {
             setIsLoading(true);
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/auth/2fa/disable`, {
+            const res = await apiFetch(`/auth/2fa/disable`, {
                 method: "POST",
                 headers: {
-                    Authorization: `Bearer ${authToken}`,
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({ code: code.trim() }),

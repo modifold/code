@@ -1,11 +1,7 @@
 "use client";
 
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { useTranslations } from "next-intl";
-
-if(typeof window !== "undefined") {
-	Modal.setAppElement("body");
-}
 
 export default function AnalyticsOnlineInfoModal({ isOpen, onRequestClose }) {
 	const t = useTranslations("SettingsProjectPage.analytics.onlineInfo");

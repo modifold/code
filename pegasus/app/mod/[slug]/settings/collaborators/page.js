@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { getRequestSessionToken } from "@/utils/auth/requestSession";
 import { notFound, forbidden } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import ProjectCollaboratorsSettings from "@/components/project/settings/ProjectCollaboratorsSettings";
@@ -18,8 +18,7 @@ export async function generateMetadata({ params }) {
 
 export default async function ProjectCollaboratorsRoute({ params }) {
 	const { slug } = await params;
-	const cookieStore = await cookies();
-	const authToken = cookieStore.get("authToken")?.value;
+	const authToken = await getRequestSessionToken();
 
 	if(!authToken) {
 		forbidden();
@@ -47,8 +46,8 @@ export default async function ProjectCollaboratorsRoute({ params }) {
 
 	const data = await response.json();
 	return (
-		<ProjectCollaboratorsSettings
-			authToken={authToken}
+		<ProjectCollaboratorsSettings key={slug}
+			authToken={Boolean(authToken)}
 			project={data.project}
 			owner={data.owner || null}
 			initialCollaborators={Array.isArray(data.collaborators) ? data.collaborators : []}

@@ -1,9 +1,6 @@
-"use client";
-
 import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
-import { usePathname } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 
 const getSafeMarkdownHref = (href) => {
     if(typeof href !== "string") {
@@ -212,7 +209,7 @@ If you believe your data is being processed unlawfully, you may also contact a c
 `;
 
 export default function PrivacyPolicy() {
-    const pathname = usePathname();
+    const pathname = "/legal/privacy";
     const isActive = (href) => pathname === href;
 
     return (

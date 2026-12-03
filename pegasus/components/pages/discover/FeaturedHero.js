@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { useTranslations } from "next-intl";
+import Link from "@/components/ui/AppLink";
 import UserName from "@/components/ui/UserName";
 import { getProjectPath } from "@/utils/projectRoutes";
 import { getOwnerHref, getProjectImage, SLIDE_INTERVAL_MS } from "./discoverHelpers";
@@ -197,7 +198,8 @@ function FeaturedImageSlide({ project, position, t }) {
 	);
 }
 
-export default function FeaturedHero({ projects, t }) {
+export default function FeaturedHero({ projects }) {
+	const t = useTranslations("DiscoverPage");
 	const slides = projects.slice(0, 5);
 	const [activeIndex, selectIndex, moveIndex, timerVersion, transitionState] = useAutoSlide(slides.length);
 	const activeProject = slides[activeIndex];

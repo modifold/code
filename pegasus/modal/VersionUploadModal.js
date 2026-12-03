@@ -1,6 +1,6 @@
 "use client";
 
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { useLayoutEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import DiscardDraftPanel from "./DiscardDraftPanel";
@@ -59,7 +59,7 @@ export default function VersionUploadModal({ isOpen, onRequestClose, isConfirmin
     const dropzoneClassName = `version-upload-dropzone ${isUploadDragActive || uploadFile ? "version-upload-dropzone--active" : ""} ${uploadFile ? "version-upload-dropzone--selected" : ""}`.trim();
 
     return (
-        <Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} contentLabel={title} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={requestClose} onAfterClose={() => { previousFocus.current = null; onAfterClose(); }} className="modal active version-game-versions-modal" overlayClassName="modal-overlay">
+        <Modal aria={{ modal: true }} contentLabel={title} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={requestClose} onAfterClose={() => { previousFocus.current = null; onAfterClose(); }} className="modal active version-game-versions-modal" overlayClassName="modal-overlay">
             <DraftPanelWindow className="version-upload-modal" isConfirmingDiscard={isConfirmingDiscard} onKeyDownCapture={handleEscape}>
                 <div className="modal-window__header">
                     {isConfirmingDiscard ? <h2 className="modal-window__title">{title}</h2> : (

@@ -1,7 +1,8 @@
 "use client";
+import { apiFetch } from "@/utils/api/client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 import IssueLabelModal from "@/modal/IssueLabelModal";
@@ -55,11 +56,8 @@ export default function IssuesSettings({ project, authToken, initialTemplates = 
     const handleTemplateDelete = async (templateId) => {
         try {
             setIsDeletingItem(true);
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/issues/templates/${templateId}`, {
+            const res = await apiFetch(`/projects/${project.slug}/issues/templates/${templateId}`, {
                 method: "DELETE",
-                headers: {
-                    Authorization: `Bearer ${authToken}`,
-                },
             });
 
             if(!res.ok) {
@@ -79,15 +77,14 @@ export default function IssuesSettings({ project, authToken, initialTemplates = 
 
     const handleLabelSave = async (payload) => {
         const isEdit = Boolean(payload.id);
-        const url = isEdit ? `${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/issues/labels/${payload.id}` : `${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/issues/labels`;
+        const url = isEdit ? `/projects/${project.slug}/issues/labels/${payload.id}` : `/projects/${project.slug}/issues/labels`;
 
         try {
             setIsLabelSaving(true);
-            const res = await fetch(url, {
+            const res = await apiFetch(url, {
                 method: isEdit ? "PATCH" : "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: `Bearer ${authToken}`,
                 },
                 body: JSON.stringify(payload),
             });
@@ -116,11 +113,8 @@ export default function IssuesSettings({ project, authToken, initialTemplates = 
     const handleLabelDelete = async (labelId) => {
         try {
             setIsDeletingItem(true);
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/issues/labels/${labelId}`, {
+            const res = await apiFetch(`/projects/${project.slug}/issues/labels/${labelId}`, {
                 method: "DELETE",
-                headers: {
-                    Authorization: `Bearer ${authToken}`,
-                },
             });
 
             if(!res.ok) {

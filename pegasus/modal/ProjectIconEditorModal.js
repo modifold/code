@@ -1,17 +1,13 @@
 "use client";
+import { apiClient, apiFetch } from "@/utils/api/client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Modal from "react-modal";
-import axios from "axios";
+import Modal from "@/components/ui/AppModal";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 import ProjectIconCanvas, { getCachedProjectIconThumbnail, renderProjectIconThumbnail } from "@/components/project/ProjectIconCanvas";
 import Checkbox from "@/components/ui/Checkbox";
 import { loadCatalogs } from "@/utils/prefabViewer/BlockCatalog";
-
-if(typeof window !== "undefined") {
-	Modal.setAppElement("body");
-}
 
 const BACKGROUNDS = [
 	{ id: "sunrise", from: "#ffb02e", to: "#ffe96a" },
@@ -255,13 +251,14 @@ function AssetThumbnail({ asset, getEntryUrl, versionId, alt }) {
 		const textureRequest = asset.texture_path ? getEntryUrl(asset.texture_path) : Promise.resolve(null);
 
 		Promise.all([modelRequest, textureRequest]).then(([modelUrl, textureUrl]) => {
+			if(!active) return "";
 			return renderProjectIconThumbnail({
 				kind: asset.kind,
 				modelUrl,
 				textureUrl,
 				sourcePath: asset.model_path || asset.official_model_path || "",
 				cacheKey,
-			});
+			}, undefined, () => active);
 		}).then((url) => {
 			if(active) {
 				setSource(url);
@@ -310,7 +307,6 @@ export default function ProjectIconEditorModal({ isOpen, onRequestClose, project
 	const [saving, setSaving] = useState(false);
 	const [previewStatus, setPreviewStatus] = useState("loading");
 	const [contentScrolled, setContentScrolled] = useState(false);
-	const apiBase = String(process.env.NEXT_PUBLIC_API_BASE || "").replace(/\/$/, "");
 	const selectedAsset = useMemo(() => assets.find((asset) => asset.id === selectedAssetId) || null, [assets, selectedAssetId]);
 	const background = useMemo(() => backgroundId === CUSTOM_BACKGROUND_ID
 		? { id: CUSTOM_BACKGROUND_ID, ...customBackground }
@@ -324,7 +320,7 @@ export default function ProjectIconEditorModal({ isOpen, onRequestClose, project
 				await wait(requestAt - now);
 			}
 
-			const response = await fetch(url, options);
+			const response = await apiFetch(url, options);
 			if(response.status !== 429 || attempt >= FILE_REQUEST_MAX_RETRIES) {
 				return response;
 			}
@@ -346,9 +342,7 @@ export default function ProjectIconEditorModal({ isOpen, onRequestClose, project
 			return requestCacheRef.current.get(key);
 		}
 
-		const request = fetchEntryFile(`${apiBase}/v2/icon-editor/${encodeURIComponent(project.slug)}/file?version=${encodeURIComponent(manifest.version.id)}&path=${encodeURIComponent(entryPath)}`, {
-			headers: { Authorization: `Bearer ${localStorage.getItem("authToken")}` },
-		}).then(async (response) => {
+		const request = fetchEntryFile(`/v2/icon-editor/${encodeURIComponent(project.slug)}/file?version=${encodeURIComponent(manifest.version.id)}&path=${encodeURIComponent(entryPath)}`, {}).then(async (response) => {
 			if(!response.ok) {
 				throw new Error("asset_fetch_failed");
 			}
@@ -363,7 +357,7 @@ export default function ProjectIconEditorModal({ isOpen, onRequestClose, project
 
 		requestCacheRef.current.set(key, request);
 		return request;
-	}, [apiBase, fetchEntryFile, manifest?.version?.id, project.slug]);
+	}, [fetchEntryFile, manifest?.version?.id, project.slug]);
 
 	useEffect(() => () => {
 		for(const url of objectUrlsRef.current.values()) {
@@ -400,11 +394,8 @@ export default function ProjectIconEditorModal({ isOpen, onRequestClose, project
 		setPreviewStatus("loading");
 		setContentScrolled(false);
 
-		const authToken = localStorage.getItem("authToken");
 		Promise.all([
-			axios.get(`${apiBase}/v2/icon-editor/${encodeURIComponent(project.slug)}/assets`, {
-				headers: { Authorization: `Bearer ${authToken}` },
-			}),
+			apiClient.get(`/v2/icon-editor/${encodeURIComponent(project.slug)}/assets`, {}),
 			loadCatalogs("https://cdn.modifold.com/hytale-assets").catch(() => ({ blocks: {} })),
 		]).then(([response, catalogs]) => {
 			if(!active) {
@@ -433,7 +424,7 @@ export default function ProjectIconEditorModal({ isOpen, onRequestClose, project
 		return () => {
 			active = false;
 		};
-	}, [apiBase, isOpen, project.slug]);
+	}, [isOpen, project.slug]);
 
 	useEffect(() => {
 		if(!selectedAsset || !manifest?.version?.id) {
@@ -513,9 +504,8 @@ export default function ProjectIconEditorModal({ isOpen, onRequestClose, project
 			const file = new File([blob], `${project.slug}-icon.webp`, { type: "image/webp" });
 			const data = new FormData();
 			data.append("icon", file);
-			const response = await axios.put(`${apiBase}/projects/${encodeURIComponent(project.slug)}/icon`, data, {
+			const response = await apiClient.put(`/projects/${encodeURIComponent(project.slug)}/icon`, data, {
 				headers: {
-					Authorization: `Bearer ${localStorage.getItem("authToken")}`,
 					"Content-Type": "multipart/form-data",
 				},
 			});

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 
 const hasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
 const normalizePermissions = (permissions) => Array.from(new Set(Array.isArray(permissions) ? permissions : []));
@@ -36,7 +36,6 @@ function PermissionToggle({ active, disabled, label, onClick }) {
 export default function OrganizationProjectPermissionsModal({ isOpen, draft, projects, directProjectAccess = [], defaultPermissions, availablePermissions, canManageProjectAccess, canManageProjectPermissions, isSaving = false, onSave, onRequestClose }) {
 	const t = useTranslations("Organizations");
 	const tProject = useTranslations("ProjectCollaborators");
-	const appElement = typeof document !== "undefined" ? document.body : undefined;
 	const draftKey = JSON.stringify(draft);
 	const [page, setPage] = useState("overview");
 	const [editingProjectId, setEditingProjectId] = useState(null);
@@ -180,7 +179,7 @@ export default function OrganizationProjectPermissionsModal({ isOpen, draft, pro
 	);
 
 	return (
-		<Modal appElement={appElement} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onRequestClose} className="modal active organization-project-permissions-modal" overlayClassName="modal-overlay" contentLabel={t("settings.projectAccess.manageModalTitle")}>
+		<Modal closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onRequestClose} className="modal active organization-project-permissions-modal" overlayClassName="modal-overlay" contentLabel={t("settings.projectAccess.manageModalTitle")}>
 			<div className="modal-window">
 				<div className={`modal-window__header organization-project-permissions-modal__header ${page === "project" ? "organization-project-permissions-modal__header--back" : ""}`}>
 					{page === "project" ? (

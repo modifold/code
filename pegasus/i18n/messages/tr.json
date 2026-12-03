@@ -1,4 +1,5 @@
 {
+  "AppError": {"title": "Sayfa yüklenemedi", "retry": "Tekrar dene"},
   "pageTitle": {
     "discover": "İçeriği keşfet - Modifold",
     "mods": "Modlar - Modifold",

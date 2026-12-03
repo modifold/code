@@ -2,9 +2,8 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "../providers/AuthProvider";
-import LoginModal from "../../modal/LoginModal";
-import ProjectCreationModal from "../../modal/ProjectCreationModal";
-import Link from "next/link";
+import { DeferredLoginModal, DeferredProjectCreationModal, preloadLoginModal } from "@/components/ui/DeferredDialogs";
+import Link from "@/components/ui/AppLink";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -141,7 +140,7 @@ export default function Header({ authToken }) {
         setProjectModalOpen(false);
     };
 
-    const isStaging = process.env.NEXT_PUBLIC_API_BASE?.includes("staging");
+    const isStaging = process.env.NEXT_PUBLIC_STAGING === "true";
     const unreadLabel = unreadCount > 99 ? "99+" : String(unreadCount);
 	const isDiscoverActive = pathname === "/discover";
 	const isModsActive = pathname === "/mods" || pathname.startsWith("/mod/");
@@ -375,7 +374,7 @@ export default function Header({ authToken }) {
                             </>
                         ) : (
                             <>
-                                <button onClick={openLoginModal} className="button button--size-l button--type-primary button--rounded button--with-icon button--active-transform" type="button">
+                                <button onFocus={preloadLoginModal} onPointerEnter={preloadLoginModal} onClick={openLoginModal} className="button button--size-l button--type-primary button--rounded button--with-icon button--active-transform" type="button">
                                     <svg style={{ width: "18px", height: "18px" }}xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-log-in-icon lucide-log-in">
                                         <path d="m10 17 5-5-5-5"/>
                                         <path d="M15 12H3"/>
@@ -397,8 +396,8 @@ export default function Header({ authToken }) {
                 </div>
             </div>
 
-            <LoginModal isOpen={loginModalOpen} onClose={closeModals} />
-            <ProjectCreationModal isOpen={projectModalOpen} authToken={authToken} onRequestClose={closeModals} />
+            <DeferredLoginModal isOpen={loginModalOpen} onClose={closeModals} />
+            <DeferredProjectCreationModal isOpen={projectModalOpen} authToken={authToken} onRequestClose={closeModals} />
         </>
     );
 }

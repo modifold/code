@@ -1,9 +1,20 @@
+import { cache } from "react";
+import { getRequestSessionToken } from "@/utils/auth/requestSession";
 import { serverApiFetch } from "@/utils/api/server";
-import { cookies } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import ProfilePage from "@/components/pages/ProfilePage";
 
 const apiBase = process.env.API_BASE || process.env.NEXT_PUBLIC_API_BASE;
+
+const getPublicProfile = cache(async (username) => {
+    const response = await serverApiFetch(`${apiBase}/users/${encodeURIComponent(username)}`, { cache: "no-store" });
+    return response.ok ? response.json() : null;
+});
+
+const getProfileBan = cache(async (userId) => {
+    const response = await serverApiFetch(`${apiBase}/bans/${userId}`, { cache: "no-store" });
+    return response.ok ? response.json() : { isBanned: false };
+});
 
 const getProfileDescription = (description, fallback) => {
     const value = typeof description === "string" ? description.trim() : "";
@@ -16,23 +27,12 @@ export async function generateMetadata({ params }) {
     const resolvedLocale = await getLocale();
     const tProfile = await getTranslations({ locale: resolvedLocale, namespace: "ProfilePage" });
 
-    const res = await serverApiFetch(`${apiBase}/users/${username}`, {
-        headers: { Accept: "application/json" },
-        next: { revalidate: 60, tags: [`user:${username}`] },
-    });
-
-    if(!res.ok) {
+    const user = await getPublicProfile(username);
+    if(!user) {
         return { title: tProfile("metadata.notFound") };
     }
 
-    const user = await res.json();
-
-    const banRes = await serverApiFetch(`${apiBase}/bans/${user.id}`, {
-        headers: { Accept: "application/json" },
-        next: { revalidate: 60, tags: [`user:${username}:ban`] },
-    });
-
-    const banData = banRes.ok ? await banRes.json() : { isBanned: false };
+    const banData = await getProfileBan(user.id);
     const title = banData.isBanned ? tProfile("metadata.frozen") : tProfile("metadata.title", { username: user.username });
 
     if(banData.isBanned) {
@@ -81,19 +81,14 @@ export default async function Page({ params, searchParams }) {
     const resolvedSearchParams = await searchParams;
     const resolvedLocale = await getLocale();
     const tNotFound = await getTranslations({ locale: resolvedLocale, namespace: "NotFound" });
-    const cookieStore = await cookies();
-    const authToken = cookieStore.get("authToken")?.value;
+    const authToken = await getRequestSessionToken();
     const requestedPage = Number(resolvedSearchParams?.page);
     const currentProjectsPage = Number.isFinite(requestedPage) && requestedPage > 0 ? Math.trunc(requestedPage) : 1;
     const requestedSort = typeof resolvedSearchParams?.sort === "string" ? resolvedSearchParams.sort : "";
     const currentProjectsSort = ["downloads", "recent", "updated"].includes(requestedSort) ? requestedSort : "downloads";
 
-    const userRes = await serverApiFetch(`${apiBase}/users/${username}`, {
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-    });
-
-    if(!userRes.ok) {
+    const user = await getPublicProfile(username);
+    if(!user) {
         return (
             <div className="layout">
                 <div className="view">
@@ -103,32 +98,29 @@ export default async function Page({ params, searchParams }) {
         );
     }
 
-    const user = await userRes.json();
-
-    const banFetchOptions = {
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-    };
-
     const projectsFetchOptions = {
         headers: { Accept: "application/json" },
         cache: "no-store",
     };
 
-    const [banRes, projectsRes, organizationsRes, achievementsRes] = await Promise.all([
-        serverApiFetch(`${apiBase}/bans/${user.id}`, banFetchOptions),
-        serverApiFetch(`${apiBase}/users/${username}/projects?page=${currentProjectsPage}&limit=20&sort=${currentProjectsSort}`, projectsFetchOptions),
-        serverApiFetch(`${apiBase}/users/${username}/organizations`, {
+    const profilePath = `${apiBase}/users/${encodeURIComponent(username)}`;
+    const [banData, projectsRes, organizationsRes, achievementsRes, subRes] = await Promise.all([
+        getProfileBan(user.id),
+        serverApiFetch(`${profilePath}/projects?page=${currentProjectsPage}&limit=20&sort=${currentProjectsSort}`, projectsFetchOptions),
+        serverApiFetch(`${profilePath}/organizations`, {
             headers: { Accept: "application/json" },
             cache: "no-store",
         }),
-        serverApiFetch(`${apiBase}/users/${username}/achievements`, {
+        serverApiFetch(`${profilePath}/achievements`, {
             headers: { Accept: "application/json" },
             cache: "no-store",
         }),
+        authToken ? serverApiFetch(`${apiBase}/subscriptions/${user.id}`, {
+            headers: { Authorization: `Bearer ${authToken}` },
+            cache: "no-store",
+        }) : null,
     ]);
 
-    const banData = banRes.ok ? await banRes.json() : { isBanned: false };
     const projectsData = projectsRes.ok ? await projectsRes.json() : { projects: [], totalPages: 1, currentPage: currentProjectsPage };
     const organizationsData = organizationsRes.ok ? await organizationsRes.json() : { organizations: [] };
     const achievementsData = achievementsRes.ok ? await achievementsRes.json() : { achievements: [] };
@@ -136,20 +128,10 @@ export default async function Page({ params, searchParams }) {
     let isSubscribed = false;
     let subscriptionId = null;
 
-    if(authToken) {
-        const subRes = await serverApiFetch(`${apiBase}/subscriptions/${user.id}`, {
-            headers: {
-                Authorization: `Bearer ${authToken}`,
-                Accept: "application/json",
-            },
-            cache: "no-store",
-        });
-
-        if(subRes.ok) {
-            const subData = await subRes.json();
-            isSubscribed = subData.isSubscribed;
-            subscriptionId = subData.subscriptionId;
-        }
+    if(subRes?.ok) {
+        const subData = await subRes.json();
+        isSubscribed = subData.isSubscribed;
+        subscriptionId = subData.subscriptionId;
     }
 
     return (
@@ -158,7 +140,7 @@ export default async function Page({ params, searchParams }) {
             isBanned={banData.isBanned}
             isSubscribed={isSubscribed}
             subscriptionId={subscriptionId}
-            authToken={authToken}
+            authToken={Boolean(authToken)}
             projects={projectsData.projects || []}
             totalProjects={projectsData.totalProjects}
             totalDownloads={projectsData.totalDownloads}

@@ -1,18 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
-import rehypeRaw from "rehype-raw";
+import { userMarkdownPlugins } from "@/utils/markdown/userContent";
 import { getSafeMarkdownHref, getSafeMarkdownImageSrc } from "@/utils/projectDescriptionContent";
 import { insertMarkdownLink } from "@/utils/markdown/editor";
 import VersionDependenciesEditor from "./VersionDependenciesEditor";
 import { MarkdownEditorToolbar } from "@/components/project/settings/DescriptionSettings";
-
-if(typeof window !== "undefined") {
-    Modal.setAppElement("body");
-}
 
 export default function VersionEditDetailsModal({ isOpen, onRequestClose, editLoading, onSubmit, t, tProject, editFormData, handleEditInputChange, handleSelectEditReleaseChannel, releaseChannels, dependencyTypes, editDependencyDraft, handleEditDependencyDraftChange, handleAddEditDependency, handleRemoveEditDependency }) {
     const [isPreviewVisible, setIsPreviewVisible] = useState(false);
@@ -222,7 +218,7 @@ export default function VersionEditDetailsModal({ isOpen, onRequestClose, editLo
                                     <div className="markdown-editor__preview-scroll">
                                         <Markdown
                                             remarkPlugins={[remarkGfm]}
-                                            rehypePlugins={[rehypeRaw]}
+                                            rehypePlugins={userMarkdownPlugins}
                                             components={{
                                                 a: ({ href, children }) => {
                                                     const safeHref = getSafeMarkdownHref(href);

@@ -1,5 +1,5 @@
+import { getRequestSessionToken } from "@/utils/auth/requestSession";
 import { serverApiFetch } from "@/utils/api/server";
-import { cookies } from "next/headers";
 import { forbidden } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import OrganizationsDashboardPage from "@/components/organizations/OrganizationsDashboardPage";
@@ -16,8 +16,7 @@ export async function generateMetadata() {
 }
 
 export default async function OrganizationsDashboardRoute() {
-    const cookieStore = await cookies();
-    const authToken = cookieStore.get("authToken")?.value;
+    const authToken = await getRequestSessionToken();
 
     if(!authToken) {
         forbidden();
@@ -39,5 +38,5 @@ export default async function OrganizationsDashboardRoute() {
         }
     } catch {}
 
-    return <OrganizationsDashboardPage authToken={authToken} initialOrganizations={organizations} />;
+    return <OrganizationsDashboardPage authToken={Boolean(authToken)} initialOrganizations={organizations} />;
 }

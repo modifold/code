@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { usePathname } from "next/navigation";
 import UserName from "./UserName";
 import { getCookieValue, isDeveloperModeEnabledFromCookieValue } from "@/utils/featureFlags";
@@ -176,7 +176,7 @@ export default function UserSettingsSidebar({ user, labels, profileIconAlt, mode
                         </Link>
 
                         <Link prefetch={false} href="/settings/creator-badge" scroll={false} className={`sidebar-item ${(isActive("/settings/creator-badge") || isActive("/settings/verification")) ? "sidebar-item--active" : ""}`} data-ripple>
-                            <img src="/badges/creator.webp" style={{ width: "24px", marginRight: "12px" }} />
+                            <img alt="" src="/badges/creator.webp" style={{ width: "24px", marginRight: "12px" }} />
 
                             {labels.verification}
                         </Link>

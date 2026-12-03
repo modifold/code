@@ -5,7 +5,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
 import rehypeRaw from "rehype-raw";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import Image from "next/image";
 import ShareButtons from "@/components/ui/ShareButtons";
 import { getNewsArticle } from "@/utils/news/server";

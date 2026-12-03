@@ -1,7 +1,8 @@
 "use client";
+import { apiFetch } from "@/utils/api/client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 
@@ -16,10 +17,9 @@ export default function ModJamModerationPage({ authToken, initialJams = [] }) {
 		}
 
 		try {
-			const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/mod-jams/${jam.id}/moderate`, {
+			const response = await apiFetch(`/mod-jams/${jam.id}/moderate`, {
 				method: "POST",
 				headers: {
-					Authorization: `Bearer ${authToken}`,
 					"Content-Type": "application/json",
 				},
 				body: JSON.stringify({ status, reason }),

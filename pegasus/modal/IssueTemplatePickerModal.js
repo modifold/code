@@ -1,9 +1,8 @@
 "use client";
 
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { useTranslations } from "next-intl";
 
-Modal.setAppElement("body");
 
 export default function IssueTemplatePickerModal({ isOpen, templates = [], onSelect, onRequestClose }) {
     const t = useTranslations("Issues");

@@ -1,9 +1,9 @@
 ﻿"use client";
+import { apiClient } from "@/utils/api/client";
 
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../../providers/AuthProvider";
 import { useRouter } from "next/navigation";
-import axios from "axios";
 import { toast } from "react-toastify";
 import { useLocale, useTranslations } from "next-intl";
 import ProjectStatusBanner from "@/components/ui/ProjectStatusBanner";
@@ -56,10 +56,10 @@ export default function ModerationProjectPage({ project, authToken, initialModer
         setLoading(true);
 
         try {
-            await axios.post(
-                `${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/submit`,
+            await apiClient.post(
+                `/projects/${project.slug}/submit`,
                 { status: "queued" },
-                { headers: { Authorization: `Bearer ${authToken}` } }
+                {}
             );
 
             toast.success(t("moderation.success.submit"));
@@ -81,9 +81,7 @@ export default function ModerationProjectPage({ project, authToken, initialModer
             });
 
             try {
-                const historyRes = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/moderation-history`, {
-                    headers: { Authorization: `Bearer ${authToken}` },
-                });
+                const historyRes = await apiClient.get(`/projects/${project.slug}/moderation-history`, {});
 
                 if(Array.isArray(historyRes.data?.history)) {
                     setModerationHistory(historyRes.data.history);

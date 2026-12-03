@@ -3,7 +3,7 @@
 import { SkeletonBox } from "skullet/react";
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { getProjectPath } from "@/utils/projectRoutes";
 

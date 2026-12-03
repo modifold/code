@@ -2,11 +2,13 @@ import React from "react";
 import MarkdownCodeBlock from "@/components/markdown/MarkdownCodeBlock";
 import { getSafeMarkdownHref, getSafeMarkdownImageSizeProps, getSafeMarkdownImageSrc, getSafeMarkdownTextAlignStyle } from "@/utils/projectDescriptionContent";
 
-const renderAlignedBlock = (Tag) => ({ align, children, style }) => (
-	<Tag style={getSafeMarkdownTextAlignStyle({ align, style })}>
-		{children}
-	</Tag>
-);
+const renderAlignedBlock = (Tag) => function AlignedBlock({ align, children, style }) {
+	return (
+		<Tag style={getSafeMarkdownTextAlignStyle({ align, style })}>
+			{children}
+		</Tag>
+	);
+};
 
 export const projectDescriptionMarkdownComponents = {
 	a: ({ href, children }) => {

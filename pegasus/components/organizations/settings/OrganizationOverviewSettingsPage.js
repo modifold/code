@@ -1,8 +1,10 @@
 "use client";
 
+import useOwnedPreviewUrls from "@/components/ui/useOwnedPreviewUrls";
+import { apiClient } from "@/utils/api/client";
+
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import axios from "axios";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
 import UnsavedChangesBar from "@/components/ui/UnsavedChangesBar";
@@ -26,6 +28,7 @@ export default function OrganizationOverviewSettingsPage({ authToken, organizati
     const [savedIconUrl, setSavedIconUrl] = useState(organization?.icon_url || "/images/no-project-icon.svg");
     const [iconFile, setIconFile] = useState(null);
     const [previewIcon, setPreviewIcon] = useState(organization?.icon_url || "/images/no-project-icon.svg");
+    const ownPreviewUrl = useOwnedPreviewUrls(previewIcon, savedIconUrl);
     const [isSaving, setIsSaving] = useState(false);
     const [isDeletingOrganization, setIsDeletingOrganization] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -58,9 +61,8 @@ export default function OrganizationOverviewSettingsPage({ authToken, organizati
                 const data = new FormData();
                 data.append("icon", iconFile);
 
-                const iconResponse = await axios.put(`${process.env.NEXT_PUBLIC_API_BASE}/organizations/${organization.slug}/icon`, data, {
+                const iconResponse = await apiClient.put(`/organizations/${organization.slug}/icon`, data, {
                     headers: {
-                        Authorization: `Bearer ${authToken}`,
                         "Content-Type": "multipart/form-data",
                     },
                 });
@@ -72,15 +74,11 @@ export default function OrganizationOverviewSettingsPage({ authToken, organizati
                 }
             }
 
-            await axios.put(`${process.env.NEXT_PUBLIC_API_BASE}/organizations/${organization.slug}/settings`, {
+            await apiClient.put(`/organizations/${organization.slug}/settings`, {
                 name,
                 slug: validation.normalized,
                 summary,
-            }, {
-                headers: {
-                    Authorization: `Bearer ${authToken}`,
-                },
-            });
+            }, {});
 
             setSavedName(name);
             setSavedSlug(slug);
@@ -110,11 +108,7 @@ export default function OrganizationOverviewSettingsPage({ authToken, organizati
         setIsDeletingOrganization(true);
 
         try {
-            await axios.delete(`${process.env.NEXT_PUBLIC_API_BASE}/organizations/${organization.slug}`, {
-                headers: {
-                    Authorization: `Bearer ${authToken}`,
-                },
-            });
+            await apiClient.delete(`/organizations/${organization.slug}`, {});
 
             toast.success(t("settings.delete.success"));
             setIsDeleteModalOpen(false);
@@ -139,7 +133,7 @@ export default function OrganizationOverviewSettingsPage({ authToken, organizati
         }
 
         setIconFile(file);
-        setPreviewIcon(URL.createObjectURL(file));
+        setPreviewIcon(ownPreviewUrl(file));
     };
 
     const handleAvatarOverlayClick = () => {

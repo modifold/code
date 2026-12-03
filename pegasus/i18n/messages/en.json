@@ -1,4 +1,5 @@
 {
+  "AppError": {"title": "Something went wrong", "retry": "Try again"},
   "pageTitle": {
     "discover": "Discover content — Modifold",
     "mods": "Mods — Modifold",

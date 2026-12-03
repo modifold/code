@@ -17,17 +17,12 @@ export async function generateMetadata({ params }) {
 export default async function Page({ params }) {
     const { slug } = await params;
 
-    const h = await headers();
-    const xff = h.get("x-forwarded-for");
-    const realIp = h.get("x-real-ip");
-    const clientIp = (xff?.split(",")[0] || realIp || "").trim();
-
     const resolvedLocale = await getLocale();
 	const { project, authToken } = await getProjectForRequest(slug);
     const basePath = getProjectBasePath(project.project_type);
     const applicationCategory = getApplicationCategory(project.project_type);
 
-    recordProjectView(slug, clientIp);
+    recordProjectView(slug, await headers());
 
 	const prefabPreview = project.project_type === "prefab" ? await getPrefabPreviewBySlug(slug) : null;
 
@@ -55,7 +50,7 @@ export default async function Page({ params }) {
 
             <link rel="alternate" hrefLang="x-default" href={`https://modifold.com${basePath}/${project.slug}`} />
 
-			<ProjectPage project={project} authToken={authToken} showInlineGallery={true} prefabPreview={prefabPreview} />
+			<ProjectPage project={project} authToken={Boolean(authToken)} showInlineGallery={true} prefabPreview={prefabPreview} />
         </>
     );
 }

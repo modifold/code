@@ -59,5 +59,5 @@ export default async function Page({ params }) {
         wikiError = t("errorOccurred");
     }
 
-	return <WikiPage project={project} authToken={authToken} wikiData={wikiData} wikiError={wikiError} />;
+	return <WikiPage project={project} authToken={Boolean(authToken)} wikiData={wikiData} wikiError={wikiError} />;
 }

@@ -1,4 +1,4 @@
-import { getAuthHeaders } from "@/utils/api/client";
+import { apiFetch } from "@/utils/api/client";
 
 const MAX_PROJECT_DESCRIPTION_IMAGE_BYTES = 10 * 1024 * 1024;
 
@@ -54,10 +54,9 @@ export const uploadProjectDescriptionImage = async ({ projectId, file, authToken
 		context,
 		ext: extension,
 	});
-	const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/v2/image?${query}`, {
+	const response = await apiFetch(`/v2/image?${query}`, {
 		method: "POST",
 		headers: {
-			...getAuthHeaders(authToken),
 			"Content-Type": "application/octet-stream",
 		},
 		body: file,

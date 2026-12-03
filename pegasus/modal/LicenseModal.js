@@ -1,12 +1,11 @@
 ﻿"use client";
+import { apiClient } from "@/utils/api/client";
 
 import { useState, useEffect } from "react";
-import Modal from "react-modal";
-import axios from "axios";
+import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
 
-Modal.setAppElement("body");
 
 export default function LicenseModal({ isOpen, licenseId, onRequestClose }) {
     const t = useTranslations("LicenseModal");
@@ -34,7 +33,7 @@ export default function LicenseModal({ isOpen, licenseId, onRequestClose }) {
             setLoading(true);
 
             try {
-                const response = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE}/projects/license/${licenseId}`);
+                const response = await apiClient.get(`/projects/license/${licenseId}`);
 
                 setLicense(response.data);
             } catch (err) {

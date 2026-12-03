@@ -1,12 +1,12 @@
 ﻿"use client";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { getProjectPath } from "@/utils/projectRoutes";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { useTranslations } from "next-intl";
-import axios from "axios";
+import { useLocale, useTranslations } from "next-intl";
+import { useHydrationTimeZone } from "@/utils/date/useHydrationTimeZone";
 import VersionDisplay from "../../VersionDisplay";
 import GameVersionPopover from "../../GameVersionPopover";
 import VersionUploadModal from "../../../modal/VersionUploadModal";
@@ -16,7 +16,7 @@ import VersionEditFilesModal from "../../../modal/VersionEditFilesModal";
 import ConfirmModal from "@/modal/ConfirmModal";
 import DownloadCount from "@/components/ui/DownloadCount";
 import { DEFAULT_GAME_VERSIONS, getGameVersionLabel, normalizeGameVersionBranches, normalizeGameVersionItemsPayload, sortByKnownGameVersions } from "@/utils/gameVersions";
-import { getAuthHeaders } from "@/utils/api/client";
+import { apiClient, apiFetch } from "@/utils/api/client";
 
 const loaders = [
     "Vanilla",
@@ -58,6 +58,8 @@ const VERSION_MODERATION_STATUS_KEYS = new Set(Object.keys(VERSION_MODERATION_BA
 
 export default function VersionsSettings({ project, authToken, gameVersions = DEFAULT_GAME_VERSIONS }) {
     const t = useTranslations("SettingsProjectPage");
+    const locale = useLocale();
+    const timeZone = useHydrationTimeZone();
     const tProject = useTranslations("ProjectPage");
 	const canManageVersions = Boolean(project?.permissions?.can_manage_versions);
 	const canUploadVersions = project?.permissions?.can_upload_versions ?? canManageVersions;
@@ -257,9 +259,8 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
         }))));
 
         try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/versions`, {
+            const response = await apiFetch(`/projects/${project.slug}/versions`, {
                 method: "POST",
-                headers: { Authorization: `Bearer ${authToken}` },
                 body: formDataToSend,
             });
 
@@ -413,10 +414,9 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
         setEditModalType(modalType);
 
         try {
-            const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/version/${versionId}`, {
+            const res = await apiClient.get(`/projects/${project.slug}/version/${versionId}`, {
                 headers: {
                     Accept: "application/json",
-                    ...getAuthHeaders(authToken),
                 },
             });
 
@@ -644,9 +644,8 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
         }
 
         try {
-            await axios.put(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/versions/${editingVersionId}`, formDataToSend, {
+            await apiClient.put(`/projects/${project.slug}/versions/${editingVersionId}`, formDataToSend, {
                 headers: {
-                    Authorization: `Bearer ${authToken}`,
                     "Content-Type": "multipart/form-data",
                 },
             });
@@ -682,9 +681,7 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
         setEditLoading(true);
 
         try {
-            await axios.delete(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/versions/${pendingDeleteVersionId}`, {
-                headers: { Authorization: `Bearer ${authToken}` },
-            });
+            await apiClient.delete(`/projects/${project.slug}/versions/${pendingDeleteVersionId}`, {});
 
             toast.success(tProject("versionDeleted"));
             const deletedVersionId = pendingDeleteVersionId;
@@ -721,20 +718,33 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
         setVersions(project?.versions || []);
     }, [project?.versions]);
 
+    const refreshController = useRef(null);
+    useEffect(() => () => refreshController.current?.abort(), []);
+
     const refreshVersions = async () => {
-        const resProject = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}`, {
-            headers: {
-                Accept: "application/json",
-                Authorization: authToken ? `Bearer ${authToken}` : undefined,
-            },
-        });
+        refreshController.current?.abort();
+        const controller = new AbortController();
+        refreshController.current = controller;
 
-        if(!resProject.ok) {
-            throw new Error("Failed to refresh project versions");
+        try {
+            const resProject = await apiFetch(`/projects/${project.slug}`, {
+                signal: controller.signal,
+                headers: {
+                    Accept: "application/json",
+                },
+            });
+
+            if(!resProject.ok) {
+                throw new Error("Failed to refresh project versions");
+            }
+
+            const nextProject = await resProject.json();
+            if(!controller.signal.aborted) setVersions(nextProject?.versions || []);
+        } catch(error) {
+            if(!controller.signal.aborted) throw error;
+        } finally {
+            if(refreshController.current === controller) refreshController.current = null;
         }
-
-        const nextProject = await resProject.json();
-        setVersions(nextProject?.versions || []);
     };
 
     const getVersionModerationBadge = (status) => {
@@ -836,7 +846,7 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
 
     const formatDate = (dateString) => {
         const date = new Date(dateString);
-        return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+        return Number.isFinite(date.getTime()) ? date.toLocaleDateString(locale, { day: "numeric", month: "short", timeZone }) : "";
     };
 
     const getFileNameFromUrl = (url) => {

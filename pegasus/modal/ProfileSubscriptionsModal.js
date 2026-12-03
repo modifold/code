@@ -1,184 +1,66 @@
 "use client";
+import { apiClient } from "@/utils/api/client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import axios from "axios";
-import Modal from "react-modal";
+import { useEffect, useMemo, useRef } from "react";
+import Link from "@/components/ui/AppLink";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { useAuth } from "@/components/providers/AuthProvider";
+import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
 import UserName from "@/components/ui/UserName";
 
 const FOLLOW_LIST_LIMIT = 15;
-const followListCache = new Map();
-
-const createFollowListState = () => ({
-    users: [],
-    offset: 0,
-    hasMore: true,
-    loaded: false,
-    isInitialLoading: false,
-    isLoadingMore: false,
-    loadFailed: false,
-});
-
-const getCacheKey = (username, type) => `${username}:${type || "subscribers"}`;
-
-Modal.setAppElement("body");
 
 export default function ProfileSubscriptionsModal({ isOpen, onRequestClose, username, type }) {
     const t = useTranslations("ProfilePage");
     const scrollContainerRef = useRef(null);
     const sentinelRef = useRef(null);
-    const requestLockRef = useRef(false);
-
+    const { user } = useAuth();
     const modalType = type === "subscriptions" ? "subscriptions" : "subscribers";
-    const cacheKey = useMemo(() => getCacheKey(username, modalType), [username, modalType]);
-    const [state, setState] = useState(() => followListCache.get(cacheKey) || createFollowListState());
-
-    useEffect(() => {
-        setState(followListCache.get(cacheKey) || createFollowListState());
-        requestLockRef.current = false;
-    }, [cacheKey]);
-
-    const loadMore = async () => {
-        const currentState = followListCache.get(cacheKey) || state;
-
-        if(!username || requestLockRef.current || currentState.isInitialLoading || currentState.isLoadingMore || !currentState.hasMore || currentState.loadFailed) {
-            return;
-        }
-
-        requestLockRef.current = true;
-
-        setState((prev) => {
-            const next = {
-                ...prev,
-                ...(prev.loaded ? { isLoadingMore: true } : { isInitialLoading: true }),
-                loadFailed: false,
-            };
-
-            followListCache.set(cacheKey, next);
-            return next;
-        });
-
-        try {
-            const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE}/users/${username}/follows`, {
-                params: {
-                    type: modalType,
-                    limit: FOLLOW_LIST_LIMIT,
-                    offset: currentState.offset,
-                },
+    const { data, isPending, isFetching, isFetchingNextPage, fetchNextPage, hasNextPage, isError } = useInfiniteQuery({
+        queryKey: ["profile", "follows", username, modalType, user?.id],
+        queryFn: async ({ pageParam, signal }) => {
+            const { data } = await apiClient.get(`/users/${encodeURIComponent(username)}/follows`, {
+                params: { type: modalType, limit: FOLLOW_LIST_LIMIT, offset: pageParam },
+                signal,
             });
-
-            const newUsers = Array.isArray(res.data?.users) ? res.data.users : [];
-            const pagination = res.data?.pagination || {};
-
-            setState((prev) => {
-                const existingIds = new Set(prev.users.map((item) => item.id));
-                const mergedUsers = [...prev.users];
-
-                for(const item of newUsers) {
-                    if(!existingIds.has(item.id)) {
-                        mergedUsers.push(item);
-                        existingIds.add(item.id);
-                    }
-                }
-
-                const next = {
-                    ...prev,
-                    users: mergedUsers,
-                    offset: typeof pagination.nextOffset === "number" ? pagination.nextOffset : prev.offset + newUsers.length,
-                    hasMore: Boolean(pagination.hasMore),
-                    loaded: true,
-                    isInitialLoading: false,
-                    isLoadingMore: false,
-                    loadFailed: false,
-                };
-
-                followListCache.set(cacheKey, next);
-                return next;
-            });
-        } catch (err) {
-            setState((prev) => {
-                const next = {
-                    ...prev,
-                    isInitialLoading: false,
-                    isLoadingMore: false,
-                    loadFailed: true,
-                };
-                
-                followListCache.set(cacheKey, next);
-                return next;
-            });
-            
-            toast.error(t("errors.loadingFollowList"));
-        } finally {
-            requestLockRef.current = false;
-        }
-    };
+            return { users: Array.isArray(data?.users) ? data.users : [], pagination: data?.pagination || {} };
+        },
+        initialPageParam: 0,
+        getNextPageParam: (page, _pages, offset) => {
+            if(!page.pagination.hasMore) return undefined;
+            const next = page.pagination.nextOffset ?? offset + page.users.length;
+            return next > offset ? next : undefined;
+        },
+        enabled: Boolean(isOpen && username),
+    });
+    const users = useMemo(() => {
+        const entries = data?.pages.flatMap((page) => page.users) || [];
+        return [...new Map(entries.map((item) => [item.id, item])).values()];
+    }, [data]);
 
     useEffect(() => {
-        if(isOpen && username && !state.loaded && state.hasMore && !state.isInitialLoading && !state.isLoadingMore && !state.loadFailed) {
-            loadMore();
-        }
-    }, [isOpen, username, state.loaded, state.hasMore, state.isInitialLoading, state.isLoadingMore, state.loadFailed, cacheKey]);
+        if(isOpen && isError) toast.error(t("errors.loadingFollowList"));
+    }, [isOpen, isError, t]);
 
     useEffect(() => {
-        if(isOpen) {
-            return;
-        }
-
-        requestLockRef.current = false;
-
-        setState((prev) => {
-            if(!prev.loadFailed && !prev.isInitialLoading && !prev.isLoadingMore) {
-                return prev;
-            }
-
-            const next = {
-                ...prev,
-                isInitialLoading: false,
-                isLoadingMore: false,
-                loadFailed: false,
-            };
-
-            followListCache.set(cacheKey, next);
-            return next;
-        });
-    }, [isOpen, cacheKey]);
-
-    useEffect(() => {
-        if(!isOpen || !state.hasMore || state.isInitialLoading || state.isLoadingMore || state.loadFailed) {
-            return;
-        }
-
         const root = scrollContainerRef.current;
         const target = sentinelRef.current;
-        if(!root || !target) {
-            return;
-        }
+        if(!isOpen || !hasNextPage || isFetching || isError || !root || !target) return;
 
-        const observer = new IntersectionObserver(
-            (entries) => {
-                const entry = entries[0];
-                if(entry?.isIntersecting) {
-                    loadMore();
-                }
-            },
-            {
-                root,
-                rootMargin: "0px 0px 180px 0px",
-                threshold: 0.1,
-            }
-        );
+        const observer = new IntersectionObserver(([entry]) => {
+            if(entry?.isIntersecting) fetchNextPage({ cancelRefetch: false });
+        }, { root, rootMargin: "0px 0px 180px 0px", threshold: 0.1 });
 
         observer.observe(target);
         return () => observer.disconnect();
-    }, [isOpen, state.hasMore, state.isInitialLoading, state.isLoadingMore, state.loadFailed, state.users.length, cacheKey]);
+    }, [isOpen, hasNextPage, isFetching, isError, fetchNextPage, users.length]);
 
     const title = modalType === "subscriptions" ? t("followersModal.subscriptionsTitle") : t("followersModal.subscribersTitle");
 
     return (
-        <Modal closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onRequestClose} className="modal active" overlayClassName="modal-overlay">
+        <Modal closeTimeoutMS={150} isOpen={isOpen} contentLabel={title} onRequestClose={onRequestClose} className="modal active" overlayClassName="modal-overlay">
             <div className="modal-window">
                 <div className="modal-window__header">
                     <div className="modal-window__title">{title}</div>
@@ -193,7 +75,7 @@ export default function ProfileSubscriptionsModal({ isOpen, onRequestClose, user
                 <div ref={scrollContainerRef} className="scrollable modal-window__content">
                     <div className="subsite-list will-be-animated">
                         <div className="infinite-list">
-                            {state.users.map((item) => (
+                            {users.map((item) => (
                                 <Link key={item.id} className="subsite-list__item" href={`/user/${item.slug}`}>
                                     <div className="andropov-media andropov-media--rounded andropov-media--bordered andropov-media--has-preview andropov-image" style={{ aspectRatio: "1 / 1", width: "36px", height: "36px", maxWidth: "none" }}>
                                         <picture>
@@ -207,19 +89,19 @@ export default function ProfileSubscriptionsModal({ isOpen, onRequestClose, user
                                 </Link>
                             ))}
 
-                            {state.isInitialLoading && (
+                            {isPending && !isError && (
                                 <div className="profile-followers-modal__state">
                                     {t("followersModal.loading")}
                                 </div>
                             )}
 
-                            {!state.isInitialLoading && state.users.length === 0 && (
+                            {(!isPending || isError) && users.length === 0 && (
                                 <div className="profile-followers-modal__state">
                                     {t("followersModal.empty")}
                                 </div>
                             )}
 
-                            {!state.isInitialLoading && state.users.length > 0 && state.isLoadingMore && (
+                            {!isPending && !isError && users.length > 0 && isFetchingNextPage && (
                                 <div className="profile-followers-modal__state profile-followers-modal__state--loading-more">
                                     {t("followersModal.loadingMore")}
                                 </div>

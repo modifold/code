@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/utils/api/client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -37,11 +38,10 @@ export default function ModJamNominationsSettings({ authToken, jam, initialNomin
 		setSaving(true);
 
 		try {
-			const endpoint = isEditing ? `${process.env.NEXT_PUBLIC_API_BASE}/mod-jams/${jam.slug}/nominations/${editingId}` : `${process.env.NEXT_PUBLIC_API_BASE}/mod-jams/${jam.slug}/nominations`;
-			const response = await fetch(endpoint, {
+			const endpoint = isEditing ? `/mod-jams/${jam.slug}/nominations/${editingId}` : `/mod-jams/${jam.slug}/nominations`;
+			const response = await apiFetch(endpoint, {
 				method: isEditing ? "PUT" : "POST",
 				headers: {
-					Authorization: `Bearer ${authToken}`,
 					"Content-Type": "application/json",
 				},
 				body: JSON.stringify({
@@ -82,9 +82,8 @@ export default function ModJamNominationsSettings({ authToken, jam, initialNomin
 		setSaving(true);
 
 		try {
-			const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/mod-jams/${jam.slug}/nominations/${nomination.id}`, {
+			const response = await apiFetch(`/mod-jams/${jam.slug}/nominations/${nomination.id}`, {
 				method: "DELETE",
-				headers: { Authorization: `Bearer ${authToken}` },
 			});
 			const data = await response.json().catch(() => ({}));
 

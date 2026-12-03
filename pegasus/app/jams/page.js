@@ -1,6 +1,6 @@
+import { getRequestSessionToken } from "@/utils/auth/requestSession";
 import { serverApiFetch } from "@/utils/api/server";
 import ModJamCatalog from "@/components/mod-jams/ModJamCards";
-import { cookies } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 
 const serverApiBase = process.env.API_BASE || process.env.NEXT_PUBLIC_API_BASE;
@@ -16,8 +16,7 @@ export async function generateMetadata() {
 }
 
 export default async function ModJamsPage() {
-	const cookieStore = await cookies();
-	const authToken = cookieStore.get("authToken")?.value || "";
+	const authToken = (await getRequestSessionToken()) || "";
 	let modJams = [];
 
 	try {
@@ -37,5 +36,5 @@ export default async function ModJamsPage() {
 		console.error("Failed to fetch mod jams:", error);
 	}
 
-	return <ModJamCatalog initialJams={modJams} authToken={authToken} />;
+	return <ModJamCatalog initialJams={modJams} authToken={Boolean(authToken)} />;
 }

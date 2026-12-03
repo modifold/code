@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/utils/api/client";
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -114,7 +115,7 @@ export default function VersionDependenciesEditor({ dependencies = [], dependenc
 
 		const timeoutId = setTimeout(async () => {
 			try {
-				const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects?search=${encodeURIComponent(searchText)}&page=1&limit=8&sort=downloads`, {
+				const response = await apiFetch(`/projects?search=${encodeURIComponent(searchText)}&page=1&limit=8&sort=downloads`, {
 					signal: controller.signal,
 				});
 
@@ -166,7 +167,7 @@ export default function VersionDependenciesEditor({ dependencies = [], dependenc
 
 		const timeoutId = setTimeout(async () => {
 			try {
-				const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${encodeURIComponent(selectedProjectSlug)}`, {
+				const response = await apiFetch(`/projects/${encodeURIComponent(selectedProjectSlug)}`, {
 					signal: controller.signal,
 				});
 

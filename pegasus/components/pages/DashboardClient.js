@@ -1,10 +1,10 @@
 ﻿"use client";
+import { apiClient } from "@/utils/api/client";
 
 import PaginationPages from "@/components/ui/PaginationPages";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
-import axios from "axios";
+import Link from "@/components/ui/AppLink";
 import { useAuth } from "../providers/AuthProvider";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -41,10 +41,7 @@ export default function DashboardClient({ initialProjects, initialTotalPages, in
             try {
                 setLoading(true);
 
-                const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE}/projects/user/projects`, {
-                    headers: {
-                        Authorization: `Bearer ${authToken}`,
-                    },
+                const res = await apiClient.get(`/projects/user/projects`, {
                     params: {
                         page: currentPage,
                         limit: 20,
@@ -62,6 +59,8 @@ export default function DashboardClient({ initialProjects, initialTotalPages, in
 
         fetchUserProjects();
     }, [currentPage, authToken, initialProjects, initialTotalPages, initialPage, isLoggedIn, router]);
+
+    if(!user) return null;
 
     const getPageButtons = () => (
         <PaginationPages currentPage={currentPage} totalPages={totalPages} renderPage={(i) => (

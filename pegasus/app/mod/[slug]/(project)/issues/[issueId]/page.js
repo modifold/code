@@ -54,9 +54,9 @@ export default async function Page({ params }) {
     const issueData = await issueRes.json();
 
     return (
-        <IssueDetailPage
+        <IssueDetailPage key={`${project.slug}:${issueData.issue?.id}`}
             project={project}
-            authToken={authToken}
+            authToken={Boolean(authToken)}
             initialIssue={issueData.issue}
             initialComments={issueData.comments}
             initialEvents={issueData.events}

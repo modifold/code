@@ -1,50 +1,20 @@
 "use client";
+import { apiFetch } from "@/utils/api/client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
-import rehypeRaw from "rehype-raw";
-import { useTranslations, useLocale } from "next-intl";
+import { userMarkdownPlugins } from "@/utils/markdown/userContent";
+import { useTranslations, useLocale, useNow } from "next-intl";
 import { useAuth } from "../providers/AuthProvider";
 import { toast } from "react-toastify";
 import { prepareProjectDescriptionMarkdown } from "@/utils/projectDescriptionContent";
 import { projectDescriptionMarkdownComponents } from "@/utils/projectDescriptionMarkdownComponents";
 import { DescriptionMarkdownEditor } from "@/components/project/settings/DescriptionSettings";
 import Tooltip from "@/components/ui/Tooltip";
-
-const formatDateTime = (timestamp, locale) => {
-    if(!timestamp) {
-        return "";
-    }
-
-    const date = new Date(Number(timestamp));
-    const now = new Date();
-    const isSameYear = date.getFullYear() === now.getFullYear();
-    const options = isSameYear ? { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" };
-    return date.toLocaleString(locale, options);
-};
-
-const formatDateShort = (timestamp, locale) => {
-    if(!timestamp) {
-        return "";
-    }
-
-    const date = new Date(Number(timestamp));
-    return date.toLocaleDateString(locale, { day: "numeric", month: "short" });
-};
-
-const formatDateTimeFull = (timestamp, locale) => {
-    if(!timestamp) {
-        return "";
-    }
-
-    const date = new Date(Number(timestamp));
-    const now = new Date();
-    const isSameYear = date.getFullYear() === now.getFullYear();
-    const options = isSameYear ? { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" };
-    return date.toLocaleString(locale, options);
-};
+import { formatIssueTimestamp } from "@/utils/date/issueTimestamp";
+import { useHydrationTimeZone } from "@/utils/date/useHydrationTimeZone";
 
 const applyLabelStyle = (label) => ({
     background: `${label.color}22`,
@@ -76,6 +46,10 @@ const buildCommentTree = (comments) => {
 export default function IssueDetailPage({ project, authToken, initialIssue, initialComments, initialEvents, initialCanManage, initialAvailableLabels }) {
     const t = useTranslations("Issues");
     const locale = useLocale();
+    const now = useNow();
+    const timeZone = useHydrationTimeZone();
+    const formatDateTime = (value) => formatIssueTimestamp(value, locale, now, timeZone, true);
+    const formatDateShort = (value) => formatIssueTimestamp(value, locale, null, timeZone);
     const { isLoggedIn, user } = useAuth();
 
     const [issue, setIssue] = useState(initialIssue);
@@ -96,14 +70,12 @@ export default function IssueDetailPage({ project, authToken, initialIssue, init
     const [editingCommentText, setEditingCommentText] = useState("");
     const [isCommentSaving, setIsCommentSaving] = useState(false);
     const labelMenuRef = useRef(null);
+    const refreshController = useRef(null);
+
+    useEffect(() => () => refreshController.current?.abort(), []);
 
     const canManage = !!initialCanManage;
     const canEditIssue = canManage || (user?.id && issue?.author?.id && Number(user.id) === Number(issue.author.id));
-
-    useEffect(() => {
-        setEditIssueTitle(issue?.title || "");
-        setEditIssueBody(issue?.body || "");
-    }, [issue?.id, issue?.title, issue?.body]);
 
     const labelLookup = useMemo(() => {
         const map = new Map();
@@ -128,26 +100,32 @@ export default function IssueDetailPage({ project, authToken, initialIssue, init
     }, [events, commentTree]);
 
     const refreshIssue = async () => {
+        refreshController.current?.abort();
+        const controller = new AbortController();
+        refreshController.current = controller;
+
         try {
             setIsRefreshing(true);
 
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/issues/${issue.id}`, {
-                headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
-            });
+            const res = await apiFetch(`/projects/${project.slug}/issues/${issue.id}`, { signal: controller.signal });
 
             if(!res.ok) {
                 throw new Error("Failed");
             }
 
             const data = await res.json();
+            if(controller.signal.aborted) return;
             setIssue(data.issue);
             setComments(data.comments || []);
             setEvents(data.events || []);
             setAvailableLabels(data.availableLabels || []);
         } catch {
-            toast.error(t("errors.loadIssue"));
+            if(!controller.signal.aborted) toast.error(t("errors.loadIssue"));
         } finally {
-            setIsRefreshing(false);
+            if(refreshController.current === controller && !controller.signal.aborted) {
+                refreshController.current = null;
+                setIsRefreshing(false);
+            }
         }
     };
 
@@ -179,11 +157,10 @@ export default function IssueDetailPage({ project, authToken, initialIssue, init
         try {
             setIsPosting(true);
             
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/issues/${issue.id}/comments`, {
+            const res = await apiFetch(`/projects/${project.slug}/issues/${issue.id}/comments`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: authToken ? `Bearer ${authToken}` : `Bearer ${localStorage.getItem("authToken")}`,
                 },
                 body: JSON.stringify({ content, parent_id: parentId }),
             });
@@ -215,11 +192,10 @@ export default function IssueDetailPage({ project, authToken, initialIssue, init
         }
 
         try {
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/issues/${issue.id}`, {
+            const res = await apiFetch(`/projects/${project.slug}/issues/${issue.id}`, {
                 method: "PATCH",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: authToken ? `Bearer ${authToken}` : `Bearer ${localStorage.getItem("authToken")}`,
                 },
                 body: JSON.stringify({ action }),
             });
@@ -248,11 +224,10 @@ export default function IssueDetailPage({ project, authToken, initialIssue, init
         try {
             setIsIssueSaving(true);
 
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/issues/${issue.id}`, {
+            const res = await apiFetch(`/projects/${project.slug}/issues/${issue.id}`, {
                 method: "PATCH",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: authToken ? `Bearer ${authToken}` : `Bearer ${localStorage.getItem("authToken")}`,
                 },
                 body: JSON.stringify({ title: editIssueTitle, body: editIssueBody }),
             });
@@ -295,11 +270,10 @@ export default function IssueDetailPage({ project, authToken, initialIssue, init
         try {
             setIsCommentSaving(true);
 
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/issues/${issue.id}/comments/${commentId}`, {
+            const res = await apiFetch(`/projects/${project.slug}/issues/${issue.id}/comments/${commentId}`, {
                 method: "PATCH",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: authToken ? `Bearer ${authToken}` : `Bearer ${localStorage.getItem("authToken")}`,
                 },
                 body: JSON.stringify({ action: "edit", content: editingCommentText }),
             });
@@ -324,11 +298,10 @@ export default function IssueDetailPage({ project, authToken, initialIssue, init
         }
 
         try {
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/issues/${issue.id}/labels`, {
+            const res = await apiFetch(`/projects/${project.slug}/issues/${issue.id}/labels`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: authToken ? `Bearer ${authToken}` : `Bearer ${localStorage.getItem("authToken")}`,
                 },
                 body: JSON.stringify({ label_id: labelId, action: isActive ? "remove" : "add" }),
             });
@@ -404,7 +377,7 @@ export default function IssueDetailPage({ project, authToken, initialIssue, init
 	const renderMarkdown = (value) => (
 		<Markdown
 			remarkPlugins={[remarkGfm]}
-			rehypePlugins={[rehypeRaw]}
+			rehypePlugins={userMarkdownPlugins}
 			components={projectDescriptionMarkdownComponents}
 		>
 			{prepareProjectDescriptionMarkdown(value)}
@@ -428,10 +401,10 @@ export default function IssueDetailPage({ project, authToken, initialIssue, init
                         {comment.author?.username || t("comments.unknown")}
                     </Link>
 
-                    <span className="issue-comment__time">{formatDateTime(comment.created_at, locale)}</span>
+                    <span className="issue-comment__time">{formatDateTime(comment.created_at)}</span>
 
                     {isEdited && (
-                        <Tooltip content={formatDateTimeFull(comment.updated_at, locale)}>
+                        <Tooltip content={formatDateTime(comment.updated_at)}>
                             <span className="issue-comment__time">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                     <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>
@@ -551,7 +524,7 @@ export default function IssueDetailPage({ project, authToken, initialIssue, init
                                 </span>
                             )}
 
-                            <span>{formatDateShort(issue.created_at, locale)}</span>
+                            <span>{formatDateShort(issue.created_at)}</span>
                         </div>
                     </div>
                 </div>
@@ -610,7 +583,7 @@ export default function IssueDetailPage({ project, authToken, initialIssue, init
 
                                     <div className="issue-event__info">
                                         {renderEventMessage(event)}
-                                        <span style={{ color: "var(--theme-color-text-secondary)" }}>{formatDateTime(event.created_at, locale)}</span>
+                                        <span style={{ color: "var(--theme-color-text-secondary)" }}>{formatDateTime(event.created_at)}</span>
                                     </div>
                                 </div>
                             );
@@ -694,7 +667,11 @@ export default function IssueDetailPage({ project, authToken, initialIssue, init
                                 )}
 
                                 {canEditIssue && (
-									<button type="button" className="button button--size-m button--type-secondary button--with-icon button--active-transform" style={{ "--icon-size": "16px" }} onClick={() => setIsEditingIssue(true)}>
+									<button type="button" className="button button--size-m button--type-secondary button--with-icon button--active-transform" style={{ "--icon-size": "16px" }} onClick={() => {
+										setEditIssueTitle(issue.title || "");
+										setEditIssueBody(issue.body || "");
+										setIsEditingIssue(true);
+									}}>
                                         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                             <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>
                                             <path d="m15 5 4 4"/>
@@ -760,8 +737,8 @@ export default function IssueDetailPage({ project, authToken, initialIssue, init
                                 <path d="M3 10h18"></path>
                             </svg>
 
-                            <Tooltip content={formatDateTimeFull(issue.created_at, locale)}>
-                                <span>{t("sidebar.created")} {formatDateShort(issue.created_at, locale)}</span>
+                            <Tooltip content={formatDateTime(issue.created_at)}>
+                                <span>{t("sidebar.created")} {formatDateShort(issue.created_at)}</span>
                             </Tooltip>
                         </div>
 
@@ -773,8 +750,8 @@ export default function IssueDetailPage({ project, authToken, initialIssue, init
                                     <path d="M12 7v5l4 2"></path>
                                 </svg>
 
-                                <Tooltip content={formatDateTimeFull(issue.updated_at, locale)}>
-                                    <span>{t("sidebar.updated")} {formatDateShort(issue.updated_at, locale)}</span>
+                                <Tooltip content={formatDateTime(issue.updated_at)}>
+                                    <span>{t("sidebar.updated")} {formatDateShort(issue.updated_at)}</span>
                                 </Tooltip>
                             </div>
                         )}

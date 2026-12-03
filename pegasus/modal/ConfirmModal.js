@@ -1,15 +1,15 @@
 "use client";
 
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { useId, useRef } from "react";
 
-export default function ConfirmModal({ isOpen, title, description, messageTitle, confirmLabel, cancelLabel, isLoading = false, error, onConfirm, onRequestClose, confirmButtonClassName = "button--type-danger", appElement }) {
+export default function ConfirmModal({ isOpen, title, description, messageTitle, confirmLabel, cancelLabel, isLoading = false, error, onConfirm, onRequestClose, confirmButtonClassName = "button--type-danger" }) {
 	const hasMessage = Boolean(messageTitle);
 	const descriptionId = useId();
 	const cancelRef = useRef(null);
 
 	return (
-		<Modal appElement={appElement || (typeof document !== "undefined" ? document.getElementById("app") : undefined)} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onRequestClose} onAfterOpen={() => cancelRef.current?.focus()} shouldCloseOnEsc={!isLoading} shouldCloseOnOverlayClick={!isLoading} className={`modal active confirm-modal${hasMessage ? " confirm-modal--message" : ""}`} overlayClassName={`modal-overlay${hasMessage ? " modal-overlay--danger" : ""}`} contentLabel={title} aria={{ modal: true, describedby: hasMessage || description ? descriptionId : undefined }}>
+		<Modal closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onRequestClose} onAfterOpen={() => cancelRef.current?.focus()} shouldCloseOnEsc={!isLoading} shouldCloseOnOverlayClick={!isLoading} className={`modal active confirm-modal${hasMessage ? " confirm-modal--message" : ""}`} overlayClassName={`modal-overlay${hasMessage ? " modal-overlay--danger" : ""}`} contentLabel={title} aria={{ modal: true, describedby: hasMessage || description ? descriptionId : undefined }}>
 			<div className="modal-window">
 				<div className="modal-window__header">
 					<h2 className="modal-window__title">{title}</h2>

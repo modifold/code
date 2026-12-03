@@ -1,12 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { useTranslations } from "next-intl";
-
-if(typeof window !== "undefined") {
-    Modal.setAppElement("body");
-}
 
 export default function FooterModrinthModal() {
     const t = useTranslations("Footer.modrinthModal");

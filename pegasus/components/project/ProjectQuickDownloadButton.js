@@ -1,8 +1,9 @@
 "use client";
+import { apiFetch } from "@/utils/api/client";
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import VersionDownloadDependenciesModal from "@/modal/VersionDownloadDependenciesModal";
+import { DeferredDownloadModal, preloadDownloadModal } from "@/components/ui/DeferredDialogs";
 import { getGameVersionLabel, normalizeGameVersionBranches } from "@/utils/gameVersions";
 
 function parseGameVersions(value) {
@@ -35,7 +36,7 @@ function getLatestVersionsByGameVersion(versions, gameVersionItems = []) {
 	return Array.from(latestVersions, ([gameVersion, version]) => ({ gameVersion, gameVersionLabel: getGameVersionLabel(gameVersion, gameVersionItems), version })).sort((left, right) => right.gameVersion.localeCompare(left.gameVersion, undefined, { numeric: true, sensitivity: "base" }));
 }
 
-export default function ProjectQuickDownloadButton({ project, authToken }) {
+export default function ProjectQuickDownloadButton({ project }) {
 	const t = useTranslations("ProjectPage");
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	const [isLoading, setIsLoading] = useState(false);
@@ -57,13 +58,12 @@ export default function ProjectQuickDownloadButton({ project, authToken }) {
 		setLoadError(false);
 
 		try {
-			const gameVersionsRequest = fetch(`${process.env.NEXT_PUBLIC_API_BASE}/tags/game-versions`, { signal: controller.signal })
+			const gameVersionsRequest = apiFetch(`/tags/game-versions`, { signal: controller.signal })
 				.then((response) => response.ok ? response.json() : null)
 				.catch(() => null);
-			const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${encodeURIComponent(project.slug)}?versions_limit=100`, {
+			const response = await apiFetch(`/projects/${encodeURIComponent(project.slug)}?versions_limit=100`, {
 				headers: {
 					Accept: "application/json",
-					...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
 				},
 				signal: controller.signal,
 			});
@@ -97,7 +97,7 @@ export default function ProjectQuickDownloadButton({ project, authToken }) {
 
 	return (
 		<>
-			<button type="button" className="button button--size-l button--with-icon button--type-download button--active-transform project-quick-download__trigger" onClick={handleOpen} aria-haspopup="dialog">
+			<button type="button" className="button button--size-l button--with-icon button--type-download button--active-transform project-quick-download__trigger" onPointerEnter={preloadDownloadModal} onFocus={preloadDownloadModal} onClick={handleOpen} aria-haspopup="dialog">
 				<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
 					<path d="M12 15V3" />
 					<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -107,7 +107,7 @@ export default function ProjectQuickDownloadButton({ project, authToken }) {
 				{t("download")}
 			</button>
 
-			<VersionDownloadDependenciesModal
+			<DeferredDownloadModal
 				isOpen={isModalOpen}
 				project={project}
 				quickDownloadOptions={downloadOptions || []}

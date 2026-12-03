@@ -1,10 +1,12 @@
 ﻿"use client";
 
+import { useQueryClient } from "@tanstack/react-query";
+import { apiClient } from "@/utils/api/client";
+
 import { Fragment, useState, useRef, useEffect, useMemo } from "react";
 import { useAuth } from "../providers/AuthProvider";
-import axios from "axios";
 import { toast } from "react-toastify";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import ProjectCard from "../project/ProjectCard";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -91,6 +93,7 @@ export default function ProfilePage({ user, isBanned, isSubscribed: initialSubsc
     const t = useTranslations("ProfilePage");
     const router = useRouter();
     const { isLoggedIn, user: currentUser, setUser } = useAuth();
+    const queryClient = useQueryClient();
     const [profileUser, setProfileUser] = useState(user);
     const [isSubscribed, setIsSubscribed] = useState(initialSubscribed);
     const [subscriptionId, setSubscriptionId] = useState(initialSubId);
@@ -139,14 +142,12 @@ export default function ProfilePage({ user, isBanned, isSubscribed: initialSubsc
 
         try {
             if(isSubscribed) {
-                await axios.delete(`${process.env.NEXT_PUBLIC_API_BASE}/subscriptions/${subscriptionId}`, {
-                    headers: { Authorization: `Bearer ${authToken}` },
-                });
+                await apiClient.delete(`/subscriptions/${subscriptionId}`, {});
 
                 setIsSubscribed(false);
                 setSubscriptionId(null);
             } else {
-                const res = await axios.post(`${process.env.NEXT_PUBLIC_API_BASE}/subscriptions`, { userId: profileUser.id }, { headers: { Authorization: `Bearer ${authToken}` } });
+                const res = await apiClient.post(`/subscriptions`, { userId: profileUser.id }, {});
                 setIsSubscribed(true);
                 setSubscriptionId(res.data.subscriptionId);
             }
@@ -160,6 +161,7 @@ export default function ProfilePage({ user, isBanned, isSubscribed: initialSubsc
     };
 
     const refreshProfileData = () => {
+        queryClient.invalidateQueries({ queryKey: ["profile", "follows"] });
         router.refresh();
     };
 
@@ -195,9 +197,7 @@ export default function ProfilePage({ user, isBanned, isSubscribed: initialSubsc
 
         try {
             setUploadingProfileImage(field);
-            const res = await axios.put(`${process.env.NEXT_PUBLIC_API_BASE}/users/me`, data, {
-                headers: { Authorization: `Bearer ${authToken}` },
-            });
+            const res = await apiClient.put(`/users/me`, data, {});
             const updatedUser = res.data || {};
 
             setProfileUser((prev) => ({ ...prev, ...updatedUser }));
@@ -218,9 +218,7 @@ export default function ProfilePage({ user, isBanned, isSubscribed: initialSubsc
 
         try {
             setIsProfileBadgeSaving(true);
-            const res = await axios.put(`${process.env.NEXT_PUBLIC_API_BASE}/users/me/profile-badge`, { badge: badgeCode }, {
-                headers: { Authorization: `Bearer ${authToken}` },
-            });
+            const res = await apiClient.put(`/users/me/profile-badge`, { badge: badgeCode }, {});
             const updatedUser = res.data || {};
 
             setProfileUser((prev) => ({ ...prev, ...updatedUser }));
@@ -325,7 +323,7 @@ export default function ProfilePage({ user, isBanned, isSubscribed: initialSubsc
                         <section className="profile-hero">
                             <div className="profile-hero__cover-wrap">
                                 {authorCover ? (
-                                    <img src={authorCover} className="profile-hero__cover" aria-hidden="true" />
+                                    <img alt="" src={authorCover} className="profile-hero__cover" aria-hidden="true" />
                                 ) : (
                                     <div className="profile-hero__cover" aria-hidden="true" />
                                 )}

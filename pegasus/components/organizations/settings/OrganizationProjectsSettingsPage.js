@@ -1,9 +1,9 @@
 "use client";
+import { apiClient } from "@/utils/api/client";
 
 import { useEffect, useRef, useState } from "react";
-import axios from "axios";
 import { toast } from "react-toastify";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useTranslations } from "next-intl";
 import OrganizationSettingsSidebar from "@/components/organizations/settings/OrganizationSettingsSidebar";
 import ProjectTags from "@/components/ui/ProjectTags";
@@ -69,13 +69,9 @@ export default function OrganizationProjectsSettingsPage({ authToken, organizati
 		setOpenActionsProjectId(null);
 
 		try {
-			await axios.put(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/organization`, {
+			await apiClient.put(`/projects/${project.slug}/organization`, {
 				organization_slug: null,
-			}, {
-				headers: {
-					Authorization: `Bearer ${authToken}`,
-				},
-			});
+			}, {});
 
 			setProjectItems((current) => current.filter((item) => item.slug !== project.slug));
 			setPendingDetachProject(null);

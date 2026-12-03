@@ -1,9 +1,10 @@
 ﻿"use client";
+import { apiFetch } from "@/utils/api/client";
 
 import React, { useEffect, useRef, useState } from "react";
 import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
-import rehypeRaw from "rehype-raw";
+import { userMarkdownPlugins } from "@/utils/markdown/userContent";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useTranslations } from "next-intl";
@@ -13,6 +14,7 @@ import MarkdownImageModal from "@/modal/MarkdownImageModal";
 import { prepareProjectDescriptionMarkdown } from "@/utils/projectDescriptionContent";
 import { projectDescriptionMarkdownComponents } from "@/utils/projectDescriptionMarkdownComponents";
 import { insertMarkdownLink } from "@/utils/markdown/editor";
+import useMarkdownTextarea from "@/components/markdown/useMarkdownTextarea";
 
 function MarkdownToolbarButton({ label, onClick, disabled, children }) {
 	return (
@@ -79,31 +81,7 @@ export function DescriptionMarkdownEditor({ project, authToken, value: descripti
 	const textareaRef = useRef(null);
 	const imageInsertionSelectionRef = useRef({ start: 0, end: 0 });
 
-	const resizeTextarea = () => {
-		const textarea = textareaRef.current;
-		if(!textarea) {
-			return;
-		}
-
-		textarea.style.height = "auto";
-		textarea.style.height = `${Math.max(textarea.scrollHeight, 260)}px`;
-	};
-
-	const updateTextareaValue = (nextValue, selectionStart, selectionEnd) => {
-		setDescription(nextValue);
-
-		requestAnimationFrame(() => {
-			if(!textareaRef.current) {
-				return;
-			}
-
-			resizeTextarea();
-			textareaRef.current.focus({ preventScroll: true });
-			if(typeof selectionStart === "number" && typeof selectionEnd === "number") {
-				textareaRef.current.setSelectionRange(selectionStart, selectionEnd);
-			}
-		});
-	};
+	const { updateTextareaValue, resizeTextarea } = useMarkdownTextarea({ textareaRef, value: description, setValue: setDescription, isPreviewVisible });
 
 	const wrapSelection = (prefix, suffix = prefix) => {
 		const textarea = textareaRef.current;
@@ -251,15 +229,7 @@ export function DescriptionMarkdownEditor({ project, authToken, value: descripti
 		updateTextareaValue(nextValue, caret, caret);
 	};
 
-	useEffect(() => {
-		if(isPreviewVisible) {
-			return;
-		}
 
-		requestAnimationFrame(() => {
-			resizeTextarea();
-		});
-	}, [description, isPreviewVisible]);
 
 	return (
 		<>
@@ -342,7 +312,7 @@ export function DescriptionMarkdownEditor({ project, authToken, value: descripti
 						<div className="markdown-editor__preview-scroll" style={{ maxHeight: "fit-content" }}>
 							<Markdown
 								remarkPlugins={[remarkGfm]}
-								rehypePlugins={[rehypeRaw]}
+								rehypePlugins={userMarkdownPlugins}
 								components={projectDescriptionMarkdownComponents}
 							>
 								{prepareProjectDescriptionMarkdown(description)}
@@ -391,11 +361,10 @@ export default function DescriptionSettings({ project, authToken }) {
 		const sanitizedDescription = prepareProjectDescriptionMarkdown(description);
 
 		try {
-			const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/description`, {
+			const response = await apiFetch(`/projects/${project.slug}/description`, {
 				method: "PUT",
 				headers: {
 					"Content-Type": "application/json",
-					Authorization: `Bearer ${authToken}`,
 				},
 				body: JSON.stringify({ description: sanitizedDescription }),
 			});

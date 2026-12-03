@@ -1,9 +1,6 @@
-"use client";
-
 import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
-import { usePathname } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 
 const getSafeMarkdownHref = (href) => {
     if(typeof href !== "string") {
@@ -71,7 +68,7 @@ For copyright complaints, appeals, or questions about this policy, contact us at
 `;
 
 export default function CopyrightPolicy() {
-    const pathname = usePathname();
+    const pathname = "/legal/copyright";
     const isActive = (href) => pathname === href;
 
     return (

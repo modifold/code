@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "@/components/ui/AppLink";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useAuth } from "../providers/AuthProvider";
-import LoginModal from "../../modal/LoginModal";
+import { DeferredLoginModal, preloadLoginModal } from "@/components/ui/DeferredDialogs";
 import { useUnreadNotificationsCount } from "@/utils/notifications/hooks";
 import ProfileBadgeIcon from "@/components/ui/ProfileBadgeIcon";
 import { getProfileBadgeCode } from "@/utils/profileBadges";
@@ -37,20 +37,8 @@ export default function HeaderMobile({ authToken }) {
     };
 
     useEffect(() => {
-        const cookies = document.cookie.split("; ").reduce((acc, cookie) => {
-            const [rawName, ...rest] = cookie.split("=");
-            const name = rawName?.trim();
-            if(!name) {
-                return acc;
-            }
-
-            acc[name] = decodeURIComponent(rest.join("=") || "");
-            return acc;
-        }, {});
-
-        const themeFromDataset = document.body?.dataset?.themePreference;
-        const savedTheme = cookies.theme === "dark" || cookies.theme === "light" || cookies.theme === "system" ? cookies.theme : themeFromDataset === "dark" || themeFromDataset === "light" || themeFromDataset === "system" ? themeFromDataset : "light";
-
+        const preference = document.body.dataset.themePreference;
+        const savedTheme = ["light", "dark", "system"].includes(preference) ? preference : "light";
         setThemeState(savedTheme);
         applyTheme(savedTheme);
     }, []);
@@ -67,6 +55,11 @@ export default function HeaderMobile({ authToken }) {
         };
     }, []);
 
+    const closeAccountMenu = useCallback(() => {
+        setIsMenuOpen(false);
+        setPendingActiveItem((current) => current === "account" ? null : current);
+    }, []);
+
     useEffect(() => {
         const handleClickOutside = (event) => {
             if(isMenuOpen && menuRef.current && !menuRef.current.contains(event.target) && buttonRef.current && !buttonRef.current.contains(event.target)) {
@@ -76,7 +69,7 @@ export default function HeaderMobile({ authToken }) {
 
         document.addEventListener("mousedown", handleClickOutside);
         return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, [isMenuOpen]);
+    }, [isMenuOpen, closeAccountMenu]);
 
     useEffect(() => {
         if(pathname === "/" && pendingActiveItem === "home") {
@@ -109,13 +102,6 @@ export default function HeaderMobile({ authToken }) {
             mediaQuery.removeEventListener("change", handleChange);
         };
     }, [theme]);
-
-    const closeAccountMenu = () => {
-        setIsMenuOpen(false);
-        if(pendingActiveItem === "account") {
-            setPendingActiveItem(null);
-        }
-    };
 
     const setTheme = (newTheme) => {
         document.cookie = `theme=${newTheme}; path=/; max-age=31536000; samesite=lax`;
@@ -222,7 +208,7 @@ export default function HeaderMobile({ authToken }) {
                                 </button>
                             </>
                         ) : (
-                            <button type="button" className={`tabbar__item ${animatingItem === "login" ? "tabbar__item--animating" : ""}`} onPointerDown={() => triggerTabAnimation("login")} onClick={() => setLoginModalOpen(true)} aria-label={t("login")} data-ripple="center">
+                            <button type="button" className={`tabbar__item ${animatingItem === "login" ? "tabbar__item--animating" : ""}`} onPointerDown={() => { preloadLoginModal(); triggerTabAnimation("login"); }} onClick={() => setLoginModalOpen(true)} aria-label={t("login")} data-ripple="center">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="tabbar__icon">
                                     <path d="m10 17 5-5-5-5"/>
                                     <path d="M15 12H3"/>
@@ -377,7 +363,7 @@ export default function HeaderMobile({ authToken }) {
                 </div>
             </div>
 
-            <LoginModal isOpen={loginModalOpen} onClose={() => setLoginModalOpen(false)} />
+            <DeferredLoginModal isOpen={loginModalOpen} onClose={() => setLoginModalOpen(false)} />
         </>
     );
 }

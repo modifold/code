@@ -1,8 +1,8 @@
 ﻿"use client";
+import { apiClient } from "@/utils/api/client";
 
 import { useState, useEffect } from "react";
 import { useAuth } from "../providers/AuthProvider";
-import axios from "axios";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useTranslations } from "next-intl";
@@ -99,9 +99,7 @@ export default function SettingsBlogPage({ initialUser = null }) {
 
         try {
             setIsSaving(true);
-            const res = await axios.put(`${process.env.NEXT_PUBLIC_API_BASE}/users/me`, data, {
-                headers: { Authorization: `Bearer ${localStorage.getItem("authToken")}` },
-            });
+            const res = await apiClient.put(`/users/me`, data, {});
 
             setUser((prev) => ({ ...prev, ...res.data }));
             setSavedSettings(getSettingsSnapshot(formData));

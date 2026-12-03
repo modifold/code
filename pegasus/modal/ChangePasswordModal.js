@@ -1,13 +1,10 @@
 "use client";
+import { apiFetch } from "@/utils/api/client";
 
 import { useState } from "react";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
-
-if(typeof window !== "undefined") {
-    Modal.setAppElement("body");
-}
 
 function PasswordInput({ autoComplete, name, placeholder, value, onChange, showPassword, onToggle, labelShow, labelHide }) {
     return (
@@ -73,11 +70,10 @@ export default function ChangePasswordModal({ isOpen, authToken, onRequestClose 
         setIsSubmitting(true);
 
         try {
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/auth/password/change`, {
+            const res = await apiFetch(`/auth/password/change`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: `Bearer ${authToken}`,
                 },
                 body: JSON.stringify(form),
             });

@@ -1,52 +1,45 @@
 ﻿"use client";
+import { apiClient } from "@/utils/api/client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import ContentTable from "@/components/ui/ContentTable";
 import { useState, useEffect } from "react";
 import { useAuth } from "../providers/AuthProvider";
-import axios from "axios";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useTranslations } from "next-intl";
 import CreateApiTokenModal from "../../modal/CreateApiTokenModal";
 import ConfirmModal from "@/modal/ConfirmModal";
 
-export default function SettingsAPIPage({ initialUser = null, initialTokens = null, authToken = null }) {
+export default function SettingsAPIPage({ initialViewerId, initialTokens = null }) {
     const t = useTranslations("SettingsAPIPage");
-    const { isLoggedIn, user } = useAuth();
-    const effectiveUser = user || initialUser;
+    const { user } = useAuth();
 
-    const [tokens, setTokens] = useState(initialTokens || []);
     const [newToken, setNewToken] = useState(null);
     const [form, setForm] = useState({
         name: "",
         duration: "1m",
     });
-    const [isTokensLoading, setIsTokensLoading] = useState(initialTokens === null);
     const [isCreatingToken, setIsCreatingToken] = useState(false);
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [tokenPendingRevoke, setTokenPendingRevoke] = useState(null);
     const [isRevokingToken, setIsRevokingToken] = useState(false);
 
+    const queryClient = useQueryClient();
+    const queryKey = ["api-tokens", user?.id];
+    const { data: tokens = [], isLoading: isTokensLoading, error } = useQuery({
+        queryKey,
+        queryFn: async ({ signal }) => {
+            const response = await apiClient.get("/api-tokens", { signal });
+            return response.data.tokens || [];
+        },
+        enabled: Boolean(user?.id),
+        initialData: user?.id === initialViewerId ? initialTokens ?? undefined : undefined,
+    });
+
     useEffect(() => {
-        if(initialTokens === null) {
-            loadTokens();
-        }
-    }, [initialTokens]);
-
-    const loadTokens = async () => {
-        try {
-            setIsTokensLoading(true);
-            const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE}/api-tokens`, {
-                headers: { Authorization: `Bearer ${authToken || localStorage.getItem("authToken")}` },
-            });
-
-            setTokens(res.data.tokens || []);
-        } catch (err) {
-            toast.error(t("errors.loadTokens"));
-        } finally {
-            setIsTokensLoading(false);
-        }
-    };
+        if(error) toast.error(t("errors.loadTokens"));
+    }, [error, t]);
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;
@@ -66,15 +59,13 @@ export default function SettingsAPIPage({ initialUser = null, initialTokens = nu
 
         try {
             setIsCreatingToken(true);
-            const res = await axios.post(`${process.env.NEXT_PUBLIC_API_BASE}/api-tokens`, form, {
-                headers: { Authorization: `Bearer ${authToken || localStorage.getItem("authToken")}` },
-            });
+            const res = await apiClient.post(`/api-tokens`, form, {});
 
             setNewToken(res.data);
             toast.success(t("success.created"));
             setIsCreateModalOpen(false);
             setForm({ name: "", duration: "1m" });
-            await loadTokens();
+            await queryClient.invalidateQueries({ queryKey });
         } catch (err) {
             toast.error(err.response?.data?.message || t("errors.createToken"));
         } finally {
@@ -96,13 +87,11 @@ export default function SettingsAPIPage({ initialUser = null, initialTokens = nu
 
         try {
             setIsRevokingToken(true);
-            await axios.delete(`${process.env.NEXT_PUBLIC_API_BASE}/api-tokens/${tokenPendingRevoke.id}`, {
-                headers: { Authorization: `Bearer ${authToken || localStorage.getItem("authToken")}` },
-            });
+            await apiClient.delete(`/api-tokens/${tokenPendingRevoke.id}`, {});
 
             toast.success(t("success.revoked"));
             setTokenPendingRevoke(null);
-            await loadTokens();
+            await queryClient.invalidateQueries({ queryKey });
         } catch (err) {
             toast.error(t("errors.revokeToken"));
         } finally {
@@ -110,7 +99,7 @@ export default function SettingsAPIPage({ initialUser = null, initialTokens = nu
         }
     };
 
-    if(!isLoggedIn && !effectiveUser) {
+    if(!user) {
         return null;
     }
 

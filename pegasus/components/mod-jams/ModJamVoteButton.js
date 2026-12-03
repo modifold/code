@@ -1,12 +1,12 @@
 "use client";
+import { apiFetch } from "@/utils/api/client";
 
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 
-Modal.setAppElement("body");
 
 export default function ModJamVoteButton({ authToken, jamSlug, submissionId, nominations = [], userVotes = [], onVoted, disabled = false, selected = false, visibleWhenDisabled = false, buttonType = "minimal" }) {
 	const t = useTranslations("ModJamsPage");
@@ -32,10 +32,9 @@ export default function ModJamVoteButton({ authToken, jamSlug, submissionId, nom
 				payload.nomination_id = nominationId;
 			}
 
-			const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/mod-jams/${jamSlug}/votes`, {
+			const response = await apiFetch(`/mod-jams/${jamSlug}/votes`, {
 				method: "POST",
 				headers: {
-					Authorization: `Bearer ${authToken}`,
 					"Content-Type": "application/json",
 				},
 				body: JSON.stringify(payload),

@@ -1,8 +1,8 @@
 "use client";
+import { apiClient } from "@/utils/api/client";
 
 import { useId, useRef, useState } from "react";
-import Modal from "react-modal";
-import axios from "axios";
+import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useAuth } from "../components/providers/AuthProvider";
 import { useRouter } from "next/navigation";
@@ -79,9 +79,8 @@ export default function ProjectCreationModal({ isOpen, authToken, onRequestClose
         data.append("project_type", formData.project_type);
 
         try {
-            const res = await axios.post(`${process.env.NEXT_PUBLIC_API_BASE}/projects`, data, {
+            const res = await apiClient.post(`/projects`, data, {
                 headers: {
-                    Authorization: `Bearer ${authToken}`,
                     "Content-Type": "multipart/form-data",
                 },
             });
@@ -98,7 +97,7 @@ export default function ProjectCreationModal({ isOpen, authToken, onRequestClose
 
     return (
 		<>
-            <Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} contentLabel={title} closeTimeoutMS={150} isOpen={isOpen && !isImportOpen} onRequestClose={requestClose} onAfterClose={resetDraft} className="modal active" overlayClassName="modal-overlay">
+            <Modal aria={{ modal: true }} contentLabel={title} closeTimeoutMS={150} isOpen={isOpen && !isImportOpen} onRequestClose={requestClose} onAfterClose={resetDraft} className="modal active" overlayClassName="modal-overlay">
                 <DraftPanelWindow isConfirmingDiscard={isConfirmingDiscard}>
                     <div className="modal-window__header">
                         <h2 className="modal-window__title">{title}</h2>

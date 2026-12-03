@@ -1,6 +1,7 @@
 "use client";
+import { apiFetch } from "@/utils/api/client";
 
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "react-toastify";
@@ -49,9 +50,8 @@ export default function ModJamMasthead({ jam, permissions = {}, submissionsCount
 		setIsJoining(true);
 
 		try {
-			const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/mod-jams/${jam.slug}/participants`, {
+			const response = await apiFetch(`/mod-jams/${jam.slug}/participants`, {
 				method: "POST",
-				headers: { Authorization: `Bearer ${authToken}` },
 			});
 
 			const data = await response.json().catch(() => ({}));
@@ -159,7 +159,7 @@ export default function ModJamMasthead({ jam, permissions = {}, submissionsCount
 				</div>
 			</section>
 
-			<ModJamSubmitProjectModal isOpen={isSubmitModalOpen} jam={jam} authToken={authToken} submissions={submissions} onRequestClose={() => setIsSubmitModalOpen(false)} />
+			<ModJamSubmitProjectModal key={jam.id || jam.slug} isOpen={isSubmitModalOpen} jam={jam} authToken={authToken} submissions={submissions} onRequestClose={() => setIsSubmitModalOpen(false)} />
 		</>
 	);
 }

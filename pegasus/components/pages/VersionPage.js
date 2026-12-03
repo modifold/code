@@ -1,17 +1,17 @@
 ﻿"use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useRouter } from "next/navigation";
 import { getProjectPath } from "@/utils/projectRoutes";
-import { useTranslations, useLocale } from "next-intl";
+import { useTranslations, useLocale, useNow } from "next-intl";
+import { useHydrationTimeZone } from "@/utils/date/useHydrationTimeZone";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import axios from "axios";
 import VersionDisplay from "../VersionDisplay";
 import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
-import rehypeRaw from "rehype-raw";
+import { userMarkdownPlugins } from "@/utils/markdown/userContent";
 import ProjectSidebar from "../project/ProjectSidebar";
 import VersionDownloadButton from "../project/VersionDownloadButton";
 import Tooltip from "../ui/Tooltip";
@@ -25,9 +25,9 @@ import UnsavedChangesBar from "@/components/ui/UnsavedChangesBar";
 import { prepareProjectDescriptionMarkdown } from "@/utils/projectDescriptionContent";
 import { projectDescriptionMarkdownComponents } from "@/utils/projectDescriptionMarkdownComponents";
 import { DEFAULT_GAME_VERSIONS, normalizeGameVersionBranches, normalizeGameVersionItemsPayload } from "@/utils/gameVersions";
-import { getAuthHeaders } from "@/utils/api/client";
+import { apiClient } from "@/utils/api/client";
 import { getVersionDownloadUrl, getVersionPrimaryFile } from "@/utils/projects/downloads";
-import { getVersionDownloadEndpoint } from "@/utils/projects/downloadTracking";
+import { getVersionDownloadHref } from "@/utils/projects/downloadTracking";
 
 const loaders = [
     "Vanilla",
@@ -175,6 +175,8 @@ export default function VersionPage({ project, version, authToken, gameVersions 
     const t = useTranslations("ProjectPage");
     const tSettings = useTranslations("SettingsProjectPage");
     const locale = useLocale();
+    const now = useNow();
+    const timeZone = useHydrationTimeZone();
     const router = useRouter();
     const [currentVersion, setCurrentVersion] = useState(version);
 	const [isEditingChangelog, setIsEditingChangelog] = useState(false);
@@ -233,6 +235,7 @@ export default function VersionPage({ project, version, authToken, gameVersions 
     const formatDate = (dateString) => {
         const date = new Date(dateString);
         return date.toLocaleString(locale, {
+            timeZone,
             year: "numeric",
             month: "long",
             day: "numeric",
@@ -247,7 +250,7 @@ export default function VersionPage({ project, version, authToken, gameVersions 
             return "";
         }
 
-        const seconds = Math.round((date.getTime() - Date.now()) / 1000);
+        const seconds = Math.round((date.getTime() - now.getTime()) / 1000);
         const units = [
             ["year", 60 * 60 * 24 * 365],
             ["month", 60 * 60 * 24 * 30],
@@ -327,10 +330,11 @@ export default function VersionPage({ project, version, authToken, gameVersions 
             title: dependency.project_title || dependency.project_slug || dependency.project_id || t("versions.dependencies.unknownDependency"),
             icon: dependency.project_icon_url || "/images/no-project-icon.svg",
             href: dependencyHref,
-            downloadHref: getVersionDownloadEndpoint({
+            downloadHref: getVersionDownloadHref({
 				project: { slug: dependency.project_slug },
 				version: { id: dependency.version_id },
-			}) || getVersionDownloadUrl(dependency) || (dependencyProjectPath ? `${dependencyProjectPath}/versions` : null),
+				file: dependency,
+			}) || (dependencyProjectPath ? `${dependencyProjectPath}/versions` : null),
             downloadTooltip: getFileTooltip({
                 file: {
                     file_name: dependency.file_name,
@@ -385,9 +389,7 @@ export default function VersionPage({ project, version, authToken, gameVersions 
 		const versionId = currentVersion.id;
 		const changelog = prepareProjectDescriptionMarkdown(changelogDraft);
 		try {
-			const { data } = await axios.patch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/versions/${versionId}/changelog`, { changelog }, {
-				headers: getAuthHeaders(authToken),
-			});
+			const { data } = await apiClient.patch(`/projects/${project.slug}/versions/${versionId}/changelog`, { changelog }, {});
 			const savedChangelog = data.changelog ?? changelog;
 			setCurrentVersion((previous) => previous.id === versionId ? { ...previous, changelog: savedChangelog } : previous);
 			setChangelogDraft(savedChangelog);
@@ -403,10 +405,9 @@ export default function VersionPage({ project, version, authToken, gameVersions 
 	};
 
     const refreshVersion = async () => {
-        const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/version/${currentVersion.id}`, {
+        const res = await apiClient.get(`/projects/${project.slug}/version/${currentVersion.id}`, {
             headers: {
                 Accept: "application/json",
-                ...getAuthHeaders(authToken),
             },
         });
 
@@ -473,10 +474,9 @@ export default function VersionPage({ project, version, authToken, gameVersions 
         setEditModalType(modalType);
 
         try {
-            const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/version/${versionId}`, {
+            const res = await apiClient.get(`/projects/${project.slug}/version/${versionId}`, {
                 headers: {
                     Accept: "application/json",
-                    ...getAuthHeaders(authToken),
                 },
             });
 
@@ -593,9 +593,8 @@ export default function VersionPage({ project, version, authToken, gameVersions 
         }
 
         try {
-            await axios.put(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/versions/${editingVersionId}`, formDataToSend, {
+            await apiClient.put(`/projects/${project.slug}/versions/${editingVersionId}`, formDataToSend, {
                 headers: {
-                    Authorization: `Bearer ${authToken}`,
                     "Content-Type": "multipart/form-data",
                 },
             });
@@ -631,9 +630,7 @@ export default function VersionPage({ project, version, authToken, gameVersions 
         setEditLoading(true);
 
         try {
-            await axios.delete(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/versions/${pendingDeleteVersionId}`, {
-                headers: { Authorization: `Bearer ${authToken}` },
-            });
+            await apiClient.delete(`/projects/${project.slug}/versions/${pendingDeleteVersionId}`, {});
 
             toast.success(t("versionDeleted"));
             setPendingDeleteVersionId(null);
@@ -884,7 +881,7 @@ export default function VersionPage({ project, version, authToken, gameVersions 
 								) : hasChangelog ? (
                                     <Markdown
                                         remarkPlugins={[remarkGfm]}
-										rehypePlugins={[rehypeRaw]}
+										rehypePlugins={userMarkdownPlugins}
 										components={projectDescriptionMarkdownComponents}
                                     >
                                         {prepareProjectDescriptionMarkdown(currentVersion.changelog)}

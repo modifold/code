@@ -1,9 +1,10 @@
-﻿import Link from "next/link";
-import { useLocale, useTranslations } from "next-intl";
+﻿import Link from "@/components/ui/AppLink";
+import { useLocale, useNow, useTranslations } from "next-intl";
 import UserName from "../ui/UserName";
 import ProjectTags from "../ui/ProjectTags";
 import Tooltip from "../ui/Tooltip";
 import DownloadCount from "../ui/DownloadCount";
+import { formatProjectCardDate } from "@/utils/date/projectCardDate";
 import { getProjectPath, isBuildContentProjectType } from "@/utils/projectRoutes";
 const MAX_RGB_INT = 16777215;
 
@@ -26,44 +27,12 @@ const darkenRgb = (rgb, amount = 0.52) => ({
 export default function ProjectCardMedia({ project, actions = null, showFollowers = true, relativeTimeBase = null }) {
     const t = useTranslations("ProjectCard");
     const locale = useLocale();
-    const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
-    const relativeNow = relativeTimeBase ? new Date(relativeTimeBase) : new Date();
+    const now = useNow();
+    const updated = formatProjectCardDate(project.updated_at, locale, relativeTimeBase ?? now);
+    const updatedLabel = updated ? `${t("updated")} ${updated.absolute}` : undefined;
     const playersLast14Days = Math.max(0, Number(project?.players_last_14d) || 0);
 	const isBuildContentProject = isBuildContentProjectType(project?.project_type || project?.projectType || project?.type);
 	const showPlayersLast14Days = !isBuildContentProject && (project?.show_players_last_14d === true || project?.show_players_last_14d === 1 || project?.show_players_last_14d === "1");
-
-    const formatDate = (dateString) => {
-        const date = new Date(dateString);
-        const diffMs = date - relativeNow;
-        const seconds = Math.round(diffMs / 1000);
-        const minutes = Math.round(seconds / 60);
-        const hours = Math.round(minutes / 60);
-        const days = Math.round(hours / 24);
-        const months = Math.round(days / 30);
-        const years = Math.round(days / 365);
-
-        if(Math.abs(seconds) < 60) {
-            return rtf.format(seconds, "second");
-        }
-
-        if(Math.abs(minutes) < 60) {
-            return rtf.format(minutes, "minute");
-        }
-
-        if(Math.abs(hours) < 24) {
-            return rtf.format(hours, "hour");
-        }
-
-        if(Math.abs(days) < 30) {
-            return rtf.format(days, "day");
-        }
-
-        if(Math.abs(months) < 12) {
-            return rtf.format(months, "month");
-        }
-
-        return rtf.format(years, "year");
-    };
 
     const formatFullNumber = (num) => {
         return new Intl.NumberFormat(locale).format(Math.max(0, Number(num) || 0));
@@ -79,27 +48,6 @@ export default function ProjectCardMedia({ project, actions = null, showFollower
         }
 
         return num;
-    };
-
-    const getUpdatedTooltipDateOptions = (date) => {
-        const options = {
-            day: "numeric",
-            month: "long",
-            hour: "2-digit",
-            minute: "2-digit",
-        };
-
-        if(date.getFullYear() !== relativeNow.getFullYear()) {
-            options.year = "numeric";
-        }
-
-        return options;
-    };
-
-    const formatUpdatedTooltip = (dateString) => {
-        const date = new Date(dateString);
-
-        return `${t("updated")} ${new Intl.DateTimeFormat(locale, getUpdatedTooltipDateOptions(date)).format(date)}`;
     };
 
     const featuredImage = project?.gallery?.find((image) => image?.featured === 1) || project?.gallery?.[0] || null;
@@ -183,14 +131,14 @@ export default function ProjectCardMedia({ project, actions = null, showFollower
                         </div>
                     )}
 
-                    <div className="media-project-stat media-project-updated" title={formatUpdatedTooltip(project.updated_at)}>
+                    <div className="media-project-stat media-project-updated" title={updatedLabel}>
                         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" className="lucide lucide-heart-icon lucide-update">
                             <path d="M3 3v5h5"></path>
                             <path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"></path>
                             <path d="M12 7v5l4 2"></path>
                         </svg>
                         
-                        <span>{formatDate(project.updated_at)}</span>
+                        <span>{updated?.relative}</span>
                     </div>
                 </div>
 

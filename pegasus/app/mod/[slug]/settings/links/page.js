@@ -14,5 +14,5 @@ export default async function Page({ params }) {
     const { slug } = await params;
     const { project, authToken } = await getProjectForRequest(slug);
 
-    return <LinksSettings project={project} authToken={authToken} />;
+    return <LinksSettings key={project.slug} project={project} authToken={Boolean(authToken)} />;
 }

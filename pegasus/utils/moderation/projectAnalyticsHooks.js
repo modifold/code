@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { apiClient, getAuthHeaders } from "@/utils/api/client";
+import { apiClient } from "@/utils/api/client";
 import { projectAnalyticsQueryKeys } from "./queryKeys";
 
 export function useProjectAnalytics({ authToken, project, from, to }) {
@@ -14,7 +14,6 @@ export function useProjectAnalytics({ authToken, project, from, to }) {
 				await apiClient.get(`/moderation/project-analytics/projects/${encodeURIComponent(project)}/report`, {
 					params: { from, to },
 					signal,
-					headers: getAuthHeaders(authToken),
 				})
 			).data,
 		enabled: Boolean(authToken && user?.id && project),

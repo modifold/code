@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 
 export default function AchievementDetailsModal({ isOpen, onRequestClose, title, description, iconUrl, awardedDate, link, t }) {
 	const titleId = useId();
@@ -9,7 +9,7 @@ export default function AchievementDetailsModal({ isOpen, onRequestClose, title,
 	const linkLabel = link ? t("achievements.visitWebsite", { site: link.site }) : null;
 
 	return (
-		<Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true, labelledby: titleId, describedby: descriptionId }} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onRequestClose} className="modal active" overlayClassName="modal-overlay">
+		<Modal aria={{ modal: true, labelledby: titleId, describedby: descriptionId }} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onRequestClose} className="modal active" overlayClassName="modal-overlay">
 			<div className="modal-window">
 				<div className="modal-window__header">
 					<button className="icon-button modal-window__close" type="button" onClick={onRequestClose} aria-label={t("close")}>

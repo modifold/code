@@ -1,9 +1,10 @@
 "use client";
+import { apiClient } from "@/utils/api/client";
+import { useModerationQueue } from "@/utils/moderation/hooks";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import Modal from "react-modal";
-import axios from "axios";
+import Link from "@/components/ui/AppLink";
+import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useLocale, useTranslations } from "next-intl";
 import { getProjectPath } from "@/utils/projectRoutes";
@@ -163,12 +164,10 @@ const getArgusThreadMessage = (version, signals) => {
 	return version.moderation_reason || flaggedSignal?.message || passedSignal?.message || "";
 };
 
-export default function TechnicalReviewPage({ authToken, initialVersions, initialTotalPages }) {
+export default function TechnicalReviewPage({ initialViewerId, initialVersions, initialTotalPages }) {
 	const t = useTranslations("TechnicalReviewPage");
 	const tModeration = useTranslations("ModerationPage");
 	const locale = useLocale();
-	const [versions, setVersions] = useState(initialVersions || []);
-	const [totalPages, setTotalPages] = useState(initialTotalPages || 1);
 	const [searchInput, setSearchInput] = useState("");
 	const [search, setSearch] = useState("");
 	const [status, setStatus] = useState("needs_review");
@@ -184,9 +183,6 @@ export default function TechnicalReviewPage({ authToken, initialVersions, initia
 	const statusPopoverRef = useRef(null);
 	const sortPopoverRef = useRef(null);
 
-	useEffect(() => {
-		Modal.setAppElement("body");
-	}, []);
 
 	useEffect(() => {
 		const handleClickOutside = (event) => {
@@ -214,29 +210,15 @@ export default function TechnicalReviewPage({ authToken, initialVersions, initia
 		return () => clearTimeout(timer);
 	}, [searchInput, search]);
 
+	const { rows: versions, totalPages, updateRows: setVersions, error: queueError } = useModerationQueue({
+		endpoint: "technical-review", collection: "versions",
+		params: { search: search || undefined, status, sort, page, limit: 20 },
+		initialViewerId, initialRows: initialVersions, initialTotalPages,
+		useInitialData: page === 1 && !search && status === "needs_review" && sort === "oldest",
+	});
 	useEffect(() => {
-		const fetchVersions = async () => {
-			try {
-				const response = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE}/moderation/technical-review`, {
-					headers: { Authorization: `Bearer ${authToken}` },
-					params: {
-						search: search || undefined,
-						status,
-						sort,
-						page,
-						limit: 20,
-					},
-				});
-
-				setVersions(response.data.versions || []);
-				setTotalPages(response.data.totalPages || 1);
-			} catch (error) {
-				toast.error(t("errors.fetch"));
-			}
-		};
-
-		fetchVersions();
-	}, [authToken, page, search, sort, status, t]);
+		if(queueError) toast.error(t("errors.fetch"));
+	}, [queueError, t]);
 
 	const sortedStatusOptions = useMemo(() => statusOptions, []);
 	const statusLabel = t(`statuses.${status}`);
@@ -272,13 +254,14 @@ export default function TechnicalReviewPage({ authToken, initialVersions, initia
 	};
 
 	const submitDecision = async (version, decision, reason = "") => {
+		if(isSubmitting) return;
 		setIsSubmitting(true);
 
 		try {
-			await axios.post(
-				`${process.env.NEXT_PUBLIC_API_BASE}/moderation/technical-review/${version.id}/decision`,
+			await apiClient.post(
+				`/moderation/technical-review/${version.id}/decision`,
 				{ decision, reason },
-				{ headers: { Authorization: `Bearer ${authToken}` } }
+				{}
 			);
 
 			toast.success(decision === "approved" ? t("success.approved") : t("success.blocked"));

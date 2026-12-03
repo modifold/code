@@ -1,28 +1,13 @@
-import { serverApiFetch } from "@/utils/api/server";
+import { getRequestSessionToken } from "@/utils/auth/requestSession";
+import { getJam, requireJam } from "@/utils/jams/server";
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
 import ModJamPageView from "@/components/mod-jams/ModJamPage";
-
-const serverApiBase = process.env.API_BASE || process.env.NEXT_PUBLIC_API_BASE;
-
-async function fetchModJam(slug, authToken) {
-	const response = await serverApiFetch(`${serverApiBase}/mod-jams/${slug}`, {
-		headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
-		cache: "no-store",
-	});
-
-	if(!response.ok) {
-		return null;
-	}
-
-	return response.json();
-}
 
 export async function generateMetadata({ params }) {
 	const { slug } = await params;
 	const cookieStore = await cookies();
-	const authToken = cookieStore.get("authToken")?.value || null;
-	const data = await fetchModJam(slug, authToken);
+	const authToken = (await getRequestSessionToken(cookieStore)) || null;
+	const { data } = await getJam(slug, authToken).catch(() => ({ data: null }));
 
 	if(!data?.mod_jam) {
 		return { title: "Mod Jam — Modifold" };
@@ -37,12 +22,8 @@ export async function generateMetadata({ params }) {
 export default async function ModJamPage({ params }) {
 	const { slug } = await params;
 	const cookieStore = await cookies();
-	const authToken = cookieStore.get("authToken")?.value || null;
-	const data = await fetchModJam(slug, authToken);
+	const authToken = (await getRequestSessionToken(cookieStore)) || null;
+	const data = await requireJam(slug, authToken);
 
-	if(!data?.mod_jam) {
-		notFound();
-	}
-
-	return <ModJamPageView jam={data.mod_jam} submissions={data.submissions || []} jury={data.jury || []} nominations={data.nominations || []} permissions={data.permissions || {}} authToken={authToken} />;
+	return <ModJamPageView jam={data.mod_jam} submissions={data.submissions || []} jury={data.jury || []} nominations={data.nominations || []} permissions={data.permissions || {}} authToken={Boolean(authToken)} />;
 }

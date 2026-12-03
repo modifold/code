@@ -1,27 +1,16 @@
-import { serverApiFetch } from "@/utils/api/server";
+import { getRequestSessionToken } from "@/utils/auth/requestSession";
+import { getJam, requireJam } from "@/utils/jams/server";
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import ModJamLinksSettings from "@/components/mod-jams/settings/ModJamLinksSettings";
-
-const serverApiBase = process.env.API_BASE || process.env.NEXT_PUBLIC_API_BASE;
-
-async function getJam(slug, authToken) {
-	const response = await serverApiFetch(`${serverApiBase}/mod-jams/${slug}`, {
-		headers: { Authorization: `Bearer ${authToken}` },
-		cache: "no-store",
-	});
-
-	return response.ok ? response.json() : null;
-}
 
 export async function generateMetadata({ params }) {
 	const { slug } = await params;
 	const resolvedLocale = await getLocale();
 	const t = await getTranslations({ locale: resolvedLocale, namespace: "SettingsProjectPage" });
 	const cookieStore = await cookies();
-	const authToken = cookieStore.get("authToken")?.value;
-	const data = await getJam(slug, authToken);
+	const authToken = await getRequestSessionToken(cookieStore);
+	const { data } = await getJam(slug, authToken).catch(() => ({ data: null }));
 
 	if(!data?.mod_jam) {
 		return { title: "Mod Jam — Modifold" };
@@ -33,12 +22,8 @@ export async function generateMetadata({ params }) {
 export default async function ModJamLinksSettingsPage({ params }) {
 	const { slug } = await params;
 	const cookieStore = await cookies();
-	const authToken = cookieStore.get("authToken")?.value;
-	const data = await getJam(slug, authToken);
+	const authToken = await getRequestSessionToken(cookieStore);
+	const data = await requireJam(slug, authToken, true);
 
-	if(!data?.mod_jam) {
-		notFound();
-	}
-
-	return <ModJamLinksSettings authToken={authToken} jam={data.mod_jam} />;
+	return <ModJamLinksSettings authToken={Boolean(authToken)} jam={data.mod_jam} />;
 }

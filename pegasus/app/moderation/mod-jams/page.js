@@ -1,5 +1,5 @@
+import { getRequestSessionToken } from "@/utils/auth/requestSession";
 import { serverApiFetch } from "@/utils/api/server";
-import { cookies } from "next/headers";
 import { forbidden, unstable_rethrow } from "next/navigation";
 import ModJamModerationPage from "@/components/mod-jams/ModJamModerationPage";
 
@@ -10,8 +10,7 @@ export const metadata = {
 };
 
 export default async function ModJamsModerationServerPage() {
-	const cookieStore = await cookies();
-	const authToken = cookieStore.get("authToken")?.value;
+	const authToken = await getRequestSessionToken();
 
 	if(!authToken) {
 		forbidden();
@@ -38,5 +37,5 @@ export default async function ModJamsModerationServerPage() {
 		console.error("Failed to fetch mod jams moderation queue:", error);
 	}
 
-	return <ModJamModerationPage authToken={authToken} initialJams={modJams} />;
+	return <ModJamModerationPage authToken={Boolean(authToken)} initialJams={modJams} />;
 }

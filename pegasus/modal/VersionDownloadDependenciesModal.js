@@ -2,15 +2,13 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import Modal from "react-modal";
-import Link from "next/link";
+import Modal from "@/components/ui/AppModal";
+import Link from "@/components/ui/AppLink";
 import { useTranslations } from "next-intl";
 import { getProjectPath } from "@/utils/projectRoutes";
 import showOverTheTopDownloadAnimation from "@/components/ui/showOverTheTopDownloadAnimation";
-import { getVersionDownloadUrl } from "@/utils/projects/downloads";
-import { getVersionDownloadEndpoint } from "@/utils/projects/downloadTracking";
+import { getVersionDownloadHref } from "@/utils/projects/downloadTracking";
 
-Modal.setAppElement("body");
 
 function getDependencyProjectPath(dependency) {
 	if(!dependency?.project_slug) {
@@ -33,10 +31,11 @@ function getDependencyVersionPath(dependency) {
 }
 
 function getDependencyDownloadHref(dependency) {
-	return getVersionDownloadEndpoint({
+	return getVersionDownloadHref({
 		project: { slug: dependency?.project_slug },
 		version: { id: dependency?.version_id },
-	}) || getVersionDownloadUrl(dependency);
+		file: dependency,
+	});
 }
 
 function getRequiredDependencies(version) {
@@ -66,7 +65,7 @@ export default function VersionDownloadDependenciesModal({ isOpen, project, vers
 	const selectedOption = isQuickDownload ? quickDownloadOptions.find((option) => option.gameVersion === selectedGameVersion) : null;
 	const selectedVersion = selectedOption?.version || version;
 	const selectedDependencies = isQuickDownload ? getRequiredDependencies(selectedVersion) : dependencies;
-	const selectedDownloadHref = selectedVersion ? getVersionDownloadEndpoint({ project, version: selectedVersion }) || getVersionDownloadUrl(selectedVersion) : null;
+	const selectedDownloadHref = selectedVersion ? getVersionDownloadHref({ project, version: selectedVersion }) : null;
 	const selectedVersionHref = selectedVersion?.id ? getProjectPath(project, `/version/${selectedVersion.id}`) : null;
 	const hasSelectedOption = Boolean(selectedOption);
 

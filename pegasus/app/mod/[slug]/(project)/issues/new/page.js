@@ -59,9 +59,9 @@ export default async function Page({ params, searchParams }) {
     const template = templateId ? (templatesData.templates || []).find((item) => String(item.id) === String(templateId)) || null : null;
 
     return (
-        <IssueCreatePage
+        <IssueCreatePage key={`${project.slug}:${template?.id || "blank"}`}
             project={project}
-            authToken={authToken}
+            authToken={Boolean(authToken)}
             template={template}
             labels={labelsData.labels || []}
         />

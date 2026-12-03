@@ -1,6 +1,7 @@
 "use client";
+import { apiFetch } from "@/utils/api/client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
@@ -17,7 +18,6 @@ export default function IssueCreatePage({ project, authToken, template, labels =
     const [title, setTitle] = useState("");
     const [body, setBody] = useState(template?.content || "");
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [selectedLabelIds, setSelectedLabelIds] = useState([]);
 
     const basePath = getProjectBasePath(project.project_type);
     const templateId = template?.id || null;
@@ -26,11 +26,7 @@ export default function IssueCreatePage({ project, authToken, template, labels =
     )] : [];
     const labelIdsSet = new Set(labels.map((label) => Number(label.id)).filter((id) => Number.isInteger(id) && id > 0));
 
-    useEffect(() => {
-        setTitle("");
-        setBody(template?.content || "");
-        setSelectedLabelIds(templateLabelIds.filter((id) => labelIdsSet.has(id)));
-    }, [template?.id]);
+    const [selectedLabelIds, setSelectedLabelIds] = useState(() => templateLabelIds.filter((id) => labelIdsSet.has(id)));
 
     const handleToggleLabel = (labelId) => {
         setSelectedLabelIds((prev) => {
@@ -59,11 +55,10 @@ export default function IssueCreatePage({ project, authToken, template, labels =
         try {
             setIsSubmitting(true);
 
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/issues`, {
+            const res = await apiFetch(`/projects/${project.slug}/issues`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: authToken ? `Bearer ${authToken}` : `Bearer ${localStorage.getItem("authToken")}`,
                 },
                 body: JSON.stringify({ title, body, template_id: templateId, label_ids: selectedLabelIds }),
             });

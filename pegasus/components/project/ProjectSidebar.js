@@ -1,9 +1,9 @@
 "use client";
+import { apiClient } from "@/utils/api/client";
 
 import { Fragment, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useTranslations, useLocale } from "next-intl";
-import axios from "axios";
 import { toast } from "react-toastify";
 import LicenseModal from "../../modal/LicenseModal";
 import ModJamVoteButton from "@/components/mod-jams/ModJamVoteButton";
@@ -107,9 +107,7 @@ function ProjectCreatorCard({ creator, authToken, t, locale, compact = false }) 
 			setIsSaving(true);
 
 			if(isSubscribed) {
-				await axios.delete(`${process.env.NEXT_PUBLIC_API_BASE}/subscriptions/${subscriptionId}`, {
-					headers: { Authorization: `Bearer ${authToken}` },
-				});
+				await apiClient.delete(`/subscriptions/${subscriptionId}`, {});
 
 				setIsSubscribed(false);
 				setSubscriptionId(null);
@@ -124,9 +122,7 @@ function ProjectCreatorCard({ creator, authToken, t, locale, compact = false }) 
 					return;
 				}
 
-				const res = await axios.post(`${process.env.NEXT_PUBLIC_API_BASE}/subscriptions`, { userId }, {
-					headers: { Authorization: `Bearer ${authToken}` },
-				});
+				const res = await apiClient.post(`/subscriptions`, { userId }, {});
 
 				setIsSubscribed(true);
 				setSubscriptionId(res.data?.subscriptionId || null);

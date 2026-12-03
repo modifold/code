@@ -1,7 +1,8 @@
 ﻿"use client";
+import { apiFetch } from "@/utils/api/client";
 
 import React, { useState, useEffect } from "react";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useAuth } from "../providers/AuthProvider";
 import { useTranslations, useLocale } from "next-intl";
@@ -10,7 +11,6 @@ import ProjectSidebar from "../project/ProjectSidebar";
 import ConfirmModal from "@/modal/ConfirmModal";
 import { getYouTubeEmbedUrl, isGalleryVideo, normalizeGalleryMedia } from "@/utils/gallery/media";
 
-Modal.setAppElement("body");
 
 export default function GalleryPage({ project, authToken }) {
     const t = useTranslations("ProjectPage");
@@ -52,10 +52,9 @@ export default function GalleryPage({ project, authToken }) {
     }, [project?.gallery]);
 
     const refreshGallery = async () => {
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}`, {
+        const response = await apiFetch(`/projects/${project.slug}`, {
             headers: {
                 Accept: "application/json",
-                Authorization: authToken ? `Bearer ${authToken}` : undefined,
             },
         });
 
@@ -81,9 +80,8 @@ export default function GalleryPage({ project, authToken }) {
         formDataToSend.append("featured", editFormData.featured);
 
         try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/gallery/${selectedImage.id}`, {
+            const response = await apiFetch(`/projects/${project.slug}/gallery/${selectedImage.id}`, {
                 method: "PUT",
-                headers: { Authorization: `Bearer ${authToken}` },
                 body: formDataToSend,
             });
 
@@ -104,9 +102,8 @@ export default function GalleryPage({ project, authToken }) {
     const handleDelete = async (galleryId) => {
         try {
             setEditLoading(true);
-            const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/gallery/${galleryId}`, {
+            const response = await apiFetch(`/projects/${project.slug}/gallery/${galleryId}`, {
                 method: "DELETE",
-                headers: { Authorization: `Bearer ${authToken}` },
             });
 
             if(response.ok) {

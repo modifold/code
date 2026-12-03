@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useAuth } from "../providers/AuthProvider";
 import DeleteAccountSection from "../DeleteAccountSection";
@@ -8,7 +9,8 @@ import TwoFactorSetupModal from "@/modal/TwoFactorSetupModal";
 import TwoFactorDisableModal from "@/modal/TwoFactorDisableModal";
 import ChangePasswordModal from "@/modal/ChangePasswordModal";
 import ConfirmModal from "@/modal/ConfirmModal";
-import { useAuthProviders, useDisconnectAuthProvider, useStartAuthProviderLink } from "@/utils/authProviders/hooks";
+import { authProviderQueryKeys } from "@/utils/authProviders/queryKeys";
+import { useAccountSecurityStatus, useAuthProviders, useDisconnectAuthProvider, useStartAuthProviderLink } from "@/utils/authProviders/hooks";
 
 const AUTH_PROVIDERS = [
 	{
@@ -49,61 +51,27 @@ export default function SettingsAccountSecurityPage({ initialUser = null, initia
 	const locale = useLocale();
 	const { isLoggedIn, user } = useAuth();
 	const effectiveUser = user || initialUser;
-	const [twoFactorEnabled, setTwoFactorEnabled] = useState(Boolean(initialTwoFactor?.enabled));
-	const [passwordEnabled, setPasswordEnabled] = useState(Boolean(initialPassword?.enabled));
+	const viewerId = effectiveUser?.id;
+	const queryClient = useQueryClient();
 	const [isPasswordOpen, setIsPasswordOpen] = useState(false);
 	const [isSetupOpen, setIsSetupOpen] = useState(false);
 	const [isDisableOpen, setIsDisableOpen] = useState(false);
 	const [pendingDisconnectProvider, setPendingDisconnectProvider] = useState(null);
 	const [providerActionError, setProviderActionError] = useState("");
-	const token = authToken || (typeof window !== "undefined" ? localStorage.getItem("authToken") : null);
-	const providersQuery = useAuthProviders({ authToken: token, initialData: initialProviders });
+	const token = authToken || isLoggedIn;
+	const twoFactorStatus = useAccountSecurityStatus({ authToken: token, viewerId, method: "2fa", initialData: initialTwoFactor });
+	const passwordStatus = useAccountSecurityStatus({ authToken: token, viewerId, method: "password", initialData: initialPassword });
+	const twoFactorEnabled = Boolean(twoFactorStatus.data?.enabled);
+	const passwordEnabled = Boolean(passwordStatus.data?.enabled);
+	const providersQuery = useAuthProviders({ authToken: token, viewerId, initialData: initialProviders });
 	const startProviderLink = useStartAuthProviderLink({ authToken: token });
-	const disconnectProvider = useDisconnectAuthProvider({ authToken: token });
+	const disconnectProvider = useDisconnectAuthProvider({ authToken: token, viewerId });
 	const providerStatus = providersQuery.data?.providers || {};
 	const pendingProvider = AUTH_PROVIDERS.find((provider) => provider.id === pendingDisconnectProvider) || null;
 
 	if(!isLoggedIn && !effectiveUser) {
 		return null;
 	}
-
-	const handleRefreshStatus = async () => {
-		try {
-			const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/auth/2fa/status`, {
-				headers: { Authorization: `Bearer ${token}` },
-			});
-
-			const data = await res.json().catch(() => ({}));
-			if(res.ok) {
-				setTwoFactorEnabled(Boolean(data?.enabled));
-			}
-		} catch {}
-	};
-
-	const handleRefreshPasswordStatus = async () => {
-		try {
-			const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/auth/password/status`, {
-				headers: { Authorization: `Bearer ${token}` },
-			});
-
-			const data = await res.json().catch(() => ({}));
-			if(res.ok) {
-				setPasswordEnabled(Boolean(data?.enabled));
-			}
-		} catch {}
-	};
-
-	useEffect(() => {
-		if(initialTwoFactor === null) {
-			handleRefreshStatus();
-		}
-	}, [initialTwoFactor]);
-
-	useEffect(() => {
-		if(initialPassword === null) {
-			handleRefreshPasswordStatus();
-		}
-	}, [initialPassword]);
 
 	const formatConnectedAt = (value) => {
 		const timestamp = normalizeTimestamp(value);
@@ -306,7 +274,7 @@ export default function SettingsAccountSecurityPage({ initialUser = null, initia
 				onRequestClose={() => setIsSetupOpen(false)}
 				onEnabled={() => {
 					setIsSetupOpen(false);
-					setTwoFactorEnabled(true);
+					queryClient.setQueryData(authProviderQueryKeys.security(viewerId, "2fa"), { enabled: true });
 				}}
 			/>
 
@@ -316,7 +284,7 @@ export default function SettingsAccountSecurityPage({ initialUser = null, initia
 				onRequestClose={() => setIsDisableOpen(false)}
 				onDisabled={() => {
 					setIsDisableOpen(false);
-					handleRefreshStatus();
+					queryClient.setQueryData(authProviderQueryKeys.security(viewerId, "2fa"), { enabled: false });
 				}}
 			/>
 

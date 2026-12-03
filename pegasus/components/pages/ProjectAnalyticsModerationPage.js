@@ -4,17 +4,19 @@ import ContentTable from "@/components/ui/ContentTable";
 import { SkeletonBox } from "skullet/react";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import Checkbox from "@/components/ui/Checkbox";
 import DatePopover from "@/components/ui/DatePopover";
-import ProjectAnalyticsChart from "@/components/moderation/ProjectAnalyticsChart";
+import dynamic from "next/dynamic";
 import ProjectAnalyticsVersions from "@/components/moderation/ProjectAnalyticsVersions";
 import { useProjectAnalytics } from "@/utils/moderation/projectAnalyticsHooks";
 import { displayDate, displayNumber } from "@/utils/moderation/projectAnalytics";
 import { getProjectPath } from "@/utils/projectRoutes";
 import "@/styles/ModerationProjectAnalytics.css";
+
+const ProjectAnalyticsChart = dynamic(() => import("@/components/moderation/ProjectAnalyticsChart"));
 
 function Countries({ report, locale, t }) {
 	const regionNames = useMemo(() => new Intl.DisplayNames([locale], { type: "region" }), [locale]);

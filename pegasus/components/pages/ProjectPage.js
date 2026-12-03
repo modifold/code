@@ -3,7 +3,7 @@
 import React from "react";
 import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
-import rehypeRaw from "rehype-raw";
+import { userMarkdownPlugins } from "@/utils/markdown/userContent";
 import { useAuth } from "../providers/AuthProvider";
 import ProjectSidebar from "../project/ProjectSidebar";
 import ProjectInlineGallerySlider from "../project/ProjectInlineGallerySlider";
@@ -62,7 +62,7 @@ export default function ProjectPage({ project, authToken, showInlineGallery = fa
 
                     <div className="content content--padding markdown-body">
                         {hasDescription ? (
-                            <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]} components={projectDescriptionMarkdownComponents}>
+                            <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={userMarkdownPlugins} components={projectDescriptionMarkdownComponents}>
                                 {safeDescription}
                             </Markdown>
                         ) : (

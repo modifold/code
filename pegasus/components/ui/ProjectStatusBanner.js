@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useTranslations } from "next-intl";
 
 export default function ProjectStatusBanner({ type, settingsHref, showAction = true }) {

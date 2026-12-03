@@ -1,12 +1,11 @@
 "use client";
+import { apiClient } from "@/utils/api/client";
 
 import { useEffect, useMemo, useState } from "react";
-import Modal from "react-modal";
-import axios from "axios";
+import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
 
-Modal.setAppElement("body");
 
 const COMMENT_MAX_LENGTH = 1000;
 
@@ -52,10 +51,10 @@ export default function ProjectReportModal({ isOpen, onRequestClose, projectSlug
         try {
             setIsSubmitting(true);
 
-            await axios.post(
-                `${process.env.NEXT_PUBLIC_API_BASE}/reports/projects/${projectSlug}`,
+            await apiClient.post(
+                `/reports/projects/${projectSlug}`,
                 { reason, comment },
-                { headers: { Authorization: `Bearer ${authToken}` } }
+                {}
             );
 
             toast.success(t("success"));

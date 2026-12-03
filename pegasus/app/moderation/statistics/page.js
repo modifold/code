@@ -1,8 +1,7 @@
+import { requireModerationSession } from "@/utils/moderation/server";
 import { serverApiFetch } from "@/utils/api/server";
 const serverApiBase = process.env.API_BASE || process.env.NEXT_PUBLIC_API_BASE;
 
-import { cookies } from "next/headers";
-import { redirect, forbidden, unstable_rethrow } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import StatisticsModerationPage from "@/components/pages/StatisticsModerationPage";
 
@@ -35,36 +34,9 @@ async function fetchAnalytics(authToken) {
 }
 
 export default async function StatisticsModerationServer() {
-    const cookieStore = await cookies();
-    const authToken = cookieStore.get("authToken")?.value;
-
-    if(!authToken) {
-        forbidden();
-    }
-
-    try {
-        const response = await serverApiFetch(`${serverApiBase}/auth/user`, {
-            headers: { Authorization: `Bearer ${authToken}` },
-            cache: "no-store",
-        });
-
-        if(!response.ok) {
-            redirect("/");
-        }
-
-        const data = await response.json().catch(() => ({}));
-        const role = data?.user?.isRole;
-
-        if(role !== "admin" && role !== "moderator") {
-            forbidden();
-        }
-    } catch (error) {
-		unstable_rethrow(error);
-        console.error("Error checking moderation access:", error);
-        redirect("/");
-    }
+    const { authToken } = await requireModerationSession();
 
     const analytics = await fetchAnalytics(authToken);
 
-	return <StatisticsModerationPage initialAnalytics={analytics} authToken={authToken} />;
+	return <StatisticsModerationPage initialAnalytics={analytics} authToken={Boolean(authToken)} />;
 }

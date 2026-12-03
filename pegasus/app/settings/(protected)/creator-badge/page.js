@@ -1,5 +1,6 @@
+import { loadViewer } from "@/utils/auth/server";
+import { getRequestSessionToken } from "@/utils/auth/requestSession";
 import { serverApiFetch } from "@/utils/api/server";
-import { cookies } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import SettingsVerificationPage from "@/components/pages/SettingsVerificationPage";
 
@@ -15,8 +16,8 @@ export async function generateMetadata() {
 }
 
 export default async function Page() {
-    const cookieStore = await cookies();
-    const authToken = cookieStore.get("authToken")?.value;
+    const authToken = await getRequestSessionToken();
+    const { user } = await loadViewer(authToken);
 
     let initialVerification = null;
 
@@ -40,5 +41,5 @@ export default async function Page() {
         console.error("Failed to preload verification settings:", error);
     }
 
-    return <SettingsVerificationPage initialVerification={initialVerification} />;
+    return <SettingsVerificationPage key={user?.id} initialViewerId={user?.id} initialVerification={initialVerification} />;
 }

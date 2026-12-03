@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { useLocale, useTranslations } from "next-intl";
 import { EmailAuthField } from "@/components/auth/EmailAuthFields";
 import { passwordRecoveryRequest } from "@/utils/auth/passwordRecovery";
@@ -87,7 +87,7 @@ export function PasswordRecoveryContent({ onClose, onBack = onClose, initialEmai
 export default function PasswordRecoveryModal({ isOpen, onClose, onBack = onClose, initialEmail = "" }) {
 	const t = useTranslations("PasswordRecovery");
 	return (
-		<Modal appElement={typeof document !== "undefined" ? document.getElementById("app") : undefined} aria={{ modal: true }} isOpen={isOpen} onRequestClose={onClose} className="modal active" overlayClassName="modal-overlay" contentLabel={t("title")}>
+		<Modal aria={{ modal: true }} isOpen={isOpen} onRequestClose={onClose} className="modal active" overlayClassName="modal-overlay" contentLabel={t("title")}>
 			<div className="modal-window"><PasswordRecoveryContent initialEmail={initialEmail} onClose={onClose} onBack={onBack} /></div>
 		</Modal>
 	);

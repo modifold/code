@@ -1,13 +1,14 @@
 "use client";
 
+import { useAuth } from "@/components/providers/AuthProvider";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import Tooltip from "@/components/ui/Tooltip";
 import { getProjectPathByType } from "@/utils/projectRoutes";
 
@@ -100,9 +101,10 @@ export default function CurseForgeImportModal({ isOpen, authToken, onBack, onReq
 	const progressFlowRef = useRef(null);
 	const progressLayoutRectsRef = useRef(new Map());
 
+	const { user } = useAuth();
 	const progressQuery = useQuery({
-		queryKey: ["curseforge-import", session?.id],
-		queryFn: () => getCurseForgeImport({ authToken, importId: session.id }),
+		queryKey: ["curseforge-import", user?.id, session?.id],
+		queryFn: ({ signal }) => getCurseForgeImport({ importId: session.id, signal }),
 		enabled: Boolean(isOpen && session?.id && phase === "progress"),
 		refetchInterval: (query) => TERMINAL_STATUSES.has(query.state.data?.status) ? false : 5000,
 		refetchIntervalInBackground: false,
@@ -306,7 +308,7 @@ export default function CurseForgeImportModal({ isOpen, authToken, onBack, onReq
 		try {
 			const data = await retryCurseForgeImportItem({ authToken, importId: session.id, itemId });
 			setSession((current) => ({ ...current, ...data }));
-			queryClient.setQueryData(["curseforge-import", session.id], data);
+			queryClient.setQueryData(["curseforge-import", user?.id, session.id], data);
 		} catch(error) {
 			toast.error(getErrorMessage(error, t("errors.retry")));
 		} finally {

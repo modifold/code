@@ -1,28 +1,43 @@
 "use client";
+import { apiClient, apiFetch } from "@/utils/api/client";
 
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import Modal from "react-modal";
+import Link from "@/components/ui/AppLink";
+import Modal from "@/components/ui/AppModal";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { getProjectPath } from "@/utils/projectRoutes";
 
-Modal.setAppElement("body");
 
 export default function ModJamSubmitProjectModal({ isOpen, jam, authToken, submissions = [], onRequestClose }) {
 	const t = useTranslations("ModJamsPage");
 	const router = useRouter();
 	const { user } = useAuth();
 	const projectFieldRef = useRef(null);
-	const [projects, setProjects] = useState([]);
 	const [projectId, setProjectId] = useState("");
-	const [loading, setLoading] = useState(false);
-	const [loaded, setLoaded] = useState(false);
+	const [submitting, setSubmitting] = useState(false);
 	const [isProjectPopoverOpen, setIsProjectPopoverOpen] = useState(false);
-	const selectedProject = projects.find((project) => String(project.id) === String(projectId));
 	const currentUserSubmission = user?.id ? submissions.find((submission) => Number(submission.submitter?.id) === Number(user.id)) : null;
+	const { data: projects = [], isLoading, error } = useQuery({
+		queryKey: ["jam-submittable-projects", user?.id],
+		enabled: Boolean(isOpen && isProjectPopoverOpen && user?.id && !currentUserSubmission),
+		queryFn: async ({ signal }) => {
+			const matchingProjects = [];
+			let page = 1;
+			let totalPages;
+			do {
+				const { data } = await apiClient.get("/projects/user/projects", { params: { page, limit: 100 }, signal });
+				matchingProjects.push(...(data.projects || []).filter((project) => project.project_type === "mod"));
+				totalPages = Number(data.totalPages) || 1;
+				page++;
+			} while(page <= totalPages);
+			return matchingProjects;
+		},
+	});
+	const selectedProject = projects.find((project) => String(project.id) === String(projectId));
 
 	useEffect(() => {
 		if(!isOpen) {
@@ -43,36 +58,11 @@ export default function ModJamSubmitProjectModal({ isOpen, jam, authToken, submi
 		};
 	}, []);
 
-	const loadProjects = async () => {
-		if(loading || loaded || !authToken) {
-			return;
-		}
+	useEffect(() => {
+		if(error && isProjectPopoverOpen) toast.error(error.response?.data?.message || t("submit.loadError"));
+	}, [error, isProjectPopoverOpen, t]);
 
-		setLoading(true);
-
-		try {
-			const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/user/projects?limit=100`, {
-				headers: { Authorization: `Bearer ${authToken}` },
-			});
-
-			const data = await response.json().catch(() => ({}));
-			if(!response.ok) {
-				throw new Error(data?.message || t("submit.loadError"));
-			}
-
-			setProjects((data.projects || []).filter((project) => project.project_type === "mod"));
-			setLoaded(true);
-		} catch (error) {
-			toast.error(error.message);
-		} finally {
-			setLoading(false);
-		}
-	};
-
-	const openProjectPopover = () => {
-		setIsProjectPopoverOpen(true);
-		loadProjects();
-	};
+	const openProjectPopover = () => setIsProjectPopoverOpen(true);
 
 	const handleSelectProject = (project) => {
 		setProjectId(project.id);
@@ -80,18 +70,18 @@ export default function ModJamSubmitProjectModal({ isOpen, jam, authToken, submi
 	};
 
 	const submitProject = async () => {
-		if(!projectId) {
+		if(submitting) return;
+		if(!selectedProject) {
 			toast.error(t("submit.selectFirst"));
 			return;
 		}
 
-		setLoading(true);
+		setSubmitting(true);
 		
 		try {
-			const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/mod-jams/${jam.slug}/submissions`, {
+			const response = await apiFetch(`/mod-jams/${jam.slug}/submissions`, {
 				method: "POST",
 				headers: {
-					Authorization: `Bearer ${authToken}`,
 					"Content-Type": "application/json",
 				},
 				body: JSON.stringify({ project_id: projectId }),
@@ -108,7 +98,7 @@ export default function ModJamSubmitProjectModal({ isOpen, jam, authToken, submi
 		} catch (error) {
 			toast.error(error.message);
 		} finally {
-			setLoading(false);
+			setSubmitting(false);
 		}
 	};
 
@@ -157,9 +147,9 @@ export default function ModJamSubmitProjectModal({ isOpen, jam, authToken, submi
 													openProjectPopover();
 												}
 											}}
-											placeholder={loading ? t("submit.loading") : t("submit.placeholder")}
+											placeholder={isLoading ? t("submit.loading") : t("submit.placeholder")}
 											readOnly
-											disabled={loading && !loaded}
+											disabled={isLoading}
 											style={{ cursor: "pointer" }}
 										/>
 									</span>
@@ -168,7 +158,7 @@ export default function ModJamSubmitProjectModal({ isOpen, jam, authToken, submi
 								{isProjectPopoverOpen && (
 									<div className="popover mod-jam-project-picker__popover">
 										<div className="context-list" data-scrollable>
-											{loading && !loaded ? (
+											{isLoading ? (
 												<div className="context-list-option">
 													<div className="context-list-option__label">{t("submit.loading")}</div>
 												</div>
@@ -200,7 +190,7 @@ export default function ModJamSubmitProjectModal({ isOpen, jam, authToken, submi
 							</div>
 
 							<div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "16px" }}>
-								<button className="button button--size-m button--type-primary" type="button" disabled={loading || !projectId} onClick={submitProject}>
+								<button className="button button--size-m button--type-primary" type="button" disabled={submitting || !selectedProject} onClick={submitProject}>
 									{t("submit.action")}
 								</button>
 							</div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { apiClient, getAuthHeaders } from "@/utils/api/client";
+import { apiClient } from "@/utils/api/client";
 
 export function useTransferOrganizationOwnership({ authToken, organizationSlug }) {
 	return useMutation({
@@ -10,9 +10,7 @@ export function useTransferOrganizationOwnership({ authToken, organizationSlug }
 				new_owner_user_id: newOwnerUserId,
 				confirmation,
 				two_factor_code: twoFactorCode || undefined,
-			}, {
-				headers: getAuthHeaders(authToken),
-			});
+			}, {});
 			return response.data;
 		},
 	});
@@ -23,9 +21,7 @@ export function useUpdateOrganizationMemberProjectAccess({ authToken, organizati
 		mutationFn: async ({ userId, projects }) => {
 			const response = await apiClient.put(`/organizations/${organizationSlug}/members/${userId}/project-access`, {
 				projects,
-			}, {
-				headers: getAuthHeaders(authToken),
-			});
+			}, {});
 			return response.data;
 		},
 	});

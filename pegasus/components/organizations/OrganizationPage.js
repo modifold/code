@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useLocale, useTranslations } from "next-intl";
 import ProjectCard from "@/components/project/ProjectCard";
 import { useAuth } from "../providers/AuthProvider";

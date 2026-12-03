@@ -256,16 +256,23 @@ export default function ProjectCollaboratorsSettings({ authToken, project, owner
 				}));
 			}
 
-			await Promise.all(updateRequests);
-			setCollaborators((current) => current.map((collaborator) => normalizedDrafts[String(collaborator.user_id)] ? {
-				...collaborator,
-				...normalizedDrafts[String(collaborator.user_id)],
-			} : collaborator));
-			setDraftCollaborators((current) => ({ ...current, ...normalizedDrafts }));
-			if(normalizedOwnerDraft) {
+			const results = await Promise.allSettled(updateRequests);
+			const savedDrafts = Object.fromEntries(changedCollaborators.flatMap((collaborator, index) => {
+				const userId = String(collaborator.user_id);
+				return results[index].status === "fulfilled" ? [[userId, normalizedDrafts[userId]]] : [];
+			}));
+			setCollaborators((current) => current.map((collaborator) => {
+				const saved = savedDrafts[String(collaborator.user_id)];
+				return saved ? { ...collaborator, ...saved } : collaborator;
+			}));
+			setDraftCollaborators((current) => ({ ...current, ...savedDrafts }));
+			if(normalizedOwnerDraft && results.at(-1)?.status === "fulfilled") {
 				setProjectOwner((current) => ({ ...current, ...normalizedOwnerDraft }));
 				setOwnerDraft({ ...normalizedOwnerDraft, permissions: [] });
 			}
+
+			const failure = results.find((result) => result.status === "rejected");
+			if(failure) throw failure.reason;
 			toast.success(t("success.permissionsSaved"));
 		} catch (error) {
 			toast.error(error.response?.data?.message || t("errors.save"));

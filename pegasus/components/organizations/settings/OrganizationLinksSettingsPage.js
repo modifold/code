@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/utils/api/client";
 
 import { useState } from "react";
 import { toast } from "react-toastify";
@@ -35,11 +36,10 @@ export default function OrganizationLinksSettingsPage({ authToken, organization 
         setIsSaving(true);
 
         try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/organizations/${organization.slug}/links`, {
+            const response = await apiFetch(`/organizations/${organization.slug}/links`, {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: `Bearer ${authToken}`,
                 },
                 body: JSON.stringify(formData),
             });

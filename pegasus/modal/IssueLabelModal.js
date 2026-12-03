@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { useTranslations } from "next-intl";
 
-Modal.setAppElement("body");
 
 const DEFAULT_COLORS = [
     "#c1121f",

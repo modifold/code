@@ -1,10 +1,12 @@
 ﻿"use client";
 
+import useOwnedPreviewUrls from "@/components/ui/useOwnedPreviewUrls";
+import { apiClient } from "@/utils/api/client";
+
 import { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useAuth } from "../../providers/AuthProvider";
 import { useRouter } from "next/navigation";
-import axios from "axios";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useTranslations } from "next-intl";
@@ -44,6 +46,7 @@ export default function ProjectSettings({ project, analyticsConnected = false })
 
     const [previewIcon, setPreviewIcon] = useState("");
     const [savedPreviewIcon, setSavedPreviewIcon] = useState(project?.icon_url || "");
+    const ownPreviewUrl = useOwnedPreviewUrls(previewIcon, savedPreviewIcon);
     const iconInputRef = useRef(null);
 	const iconMenuRef = useRef(null);
 	const iconMenuTriggerRef = useRef(null);
@@ -97,7 +100,7 @@ export default function ProjectSettings({ project, analyticsConnected = false })
         }
 
         setFormData((prev) => ({ ...prev, icon: file }));
-        setPreviewIcon(file ? URL.createObjectURL(file) : project.icon_url || "");
+        setPreviewIcon(file ? ownPreviewUrl(file) : project.icon_url || "");
     };
 
 	const handleIconMenuToggle = () => {
@@ -145,7 +148,7 @@ export default function ProjectSettings({ project, analyticsConnected = false })
 	};
 
 	const handleEditorIconSaved = (iconUrl) => {
-		setPreviewIcon(iconUrl);
+		setPreviewIcon(ownPreviewUrl(iconUrl));
 		setSavedPreviewIcon(iconUrl);
 		setFormData((current) => ({ ...current, icon: null }));
 		setSavedFormData((current) => ({ ...current, icon: null }));
@@ -219,9 +222,8 @@ export default function ProjectSettings({ project, analyticsConnected = false })
             }
 
             const previousSlug = savedFormData.slug || project.slug;
-            const response = await axios.put(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.id}`, data, {
+            const response = await apiClient.put(`/projects/${project.id}`, data, {
                 headers: {
-                    Authorization: `Bearer ${localStorage.getItem("authToken")}`,
                     "Content-Type": "multipart/form-data",
                 },
             });
@@ -253,11 +255,7 @@ export default function ProjectSettings({ project, analyticsConnected = false })
 		setDeleteError("");
         try {
             setIsDeletingProject(true);
-            await axios.delete(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}`, {
-                headers: {
-                    Authorization: `Bearer ${localStorage.getItem("authToken")}`,
-                },
-            });
+            await apiClient.delete(`/projects/${project.slug}`, {});
 
             toast.success(t("general.success.deleted"));
             setIsDeleteConfirmOpen(false);

@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/utils/api/client";
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
@@ -63,6 +64,7 @@ export default function GallerySettings({ project, authToken }) {
 	const [uploadIndex, setUploadIndex] = useState(0);
 	const [isUploadDragActive, setIsUploadDragActive] = useState(false);
 	const uploadFileRef = useRef(null);
+	const uploadController = useRef(null);
 	const uploadItemIdRef = useRef(0);
 	const uploadPreviewUrlsRef = useRef(new Set());
 
@@ -81,24 +83,38 @@ export default function GallerySettings({ project, authToken }) {
 	}, [project?.gallery]);
 
 	useEffect(() => () => {
+		uploadController.current?.abort();
 		uploadPreviewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
 		uploadPreviewUrlsRef.current.clear();
 	}, []);
 
+	const refreshController = useRef(null);
+	useEffect(() => () => refreshController.current?.abort(), []);
+
 	const refreshGallery = async () => {
-		const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}`, {
-			headers: {
-				Accept: "application/json",
-				Authorization: authToken ? `Bearer ${authToken}` : undefined,
-			},
-		});
+		refreshController.current?.abort();
+		const controller = new AbortController();
+		refreshController.current = controller;
 
-		if(!response.ok) {
-			throw new Error("Failed to refresh gallery");
+		try {
+			const response = await apiFetch(`/projects/${project.slug}`, {
+				signal: controller.signal,
+				headers: {
+					Accept: "application/json",
+				},
+			});
+
+			if(!response.ok) {
+				throw new Error("Failed to refresh gallery");
+			}
+
+			const nextProject = await response.json();
+			if(!controller.signal.aborted) setGalleryMedia(normalizeGalleryMedia(nextProject?.gallery));
+		} catch(error) {
+			if(!controller.signal.aborted) throw error;
+		} finally {
+			if(refreshController.current === controller) refreshController.current = null;
 		}
-
-		const nextProject = await response.json();
-		setGalleryMedia(normalizeGalleryMedia(nextProject?.gallery));
 	};
 
 	const formatFileSize = (size) => {
@@ -131,16 +147,16 @@ export default function GallerySettings({ project, authToken }) {
 	};
 
 	const saveGalleryOrder = async (nextMedia, previousMedia) => {
+		refreshController.current?.abort();
 		setGalleryMedia(nextMedia);
 		setReorderLoading(true);
 		setReorderStatus(t("gallerySettings.sort.saving"));
 
 		try {
-			const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/gallery/order`, {
+			const response = await apiFetch(`/projects/${project.slug}/gallery/order`, {
 				method: "PUT",
 				headers: {
 					"Content-Type": "application/json",
-					Authorization: `Bearer ${authToken}`,
 				},
 				body: JSON.stringify({ ordered_ids: nextMedia.map((item) => item.id) }),
 			});
@@ -160,7 +176,7 @@ export default function GallerySettings({ project, authToken }) {
 	};
 
 	const swapGalleryItems = (sourceId, targetId) => {
-		if(reorderLoading) {
+		if(reorderLoading || uploadLoading || videoLoading || editLoading) {
 			return;
 		}
 
@@ -249,13 +265,12 @@ export default function GallerySettings({ project, authToken }) {
 
 		try {
 			const endpoint = isEditing
-				? `${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/gallery/videos/${videoForm.id}`
-				: `${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/gallery/videos`;
-			const response = await fetch(endpoint, {
+				? `/projects/${project.slug}/gallery/videos/${videoForm.id}`
+				: `/projects/${project.slug}/gallery/videos`;
+			const response = await apiFetch(endpoint, {
 				method: isEditing ? "PUT" : "POST",
 				headers: {
 					"Content-Type": "application/json",
-					Authorization: `Bearer ${authToken}`,
 				},
 				body: JSON.stringify({ youtube_url: videoForm.youtubeUrl, title: videoForm.title, description: videoForm.description }),
 			});
@@ -422,17 +437,17 @@ export default function GallerySettings({ project, authToken }) {
 		});
 	};
 
-	const uploadGalleryItem = async (item) => {
+	const uploadGalleryItem = async (item, signal) => {
 		const formData = new FormData();
 		formData.append("image", item.file);
 		formData.append("title", item.title);
 		formData.append("description", item.description);
 		formData.append("featured", item.featured);
 
-		const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/gallery`, {
+		const response = await apiFetch(`/projects/${project.slug}/gallery`, {
 			method: "POST",
-			headers: { Authorization: `Bearer ${authToken}` },
 			body: formData,
+			signal,
 		});
 
 		if(!response.ok) {
@@ -463,11 +478,14 @@ export default function GallerySettings({ project, authToken }) {
 		setUploadProgress({ processed: 0, uploaded: 0, total: uploadItems.length });
 		const failedItems = [];
 		const uploadedMedia = [];
+		const controller = new AbortController();
+		uploadController.current = controller;
 
 		for(const item of uploadItems) {
+			if(controller.signal.aborted) return;
 			let didUpload = false;
 			try {
-				const uploadedImage = await uploadGalleryItem(item);
+				const uploadedImage = await uploadGalleryItem(item, controller.signal);
 				didUpload = Boolean(uploadedImage);
 				if(!didUpload) {
 					failedItems.push(item);
@@ -485,6 +503,8 @@ export default function GallerySettings({ project, authToken }) {
 			}
 		}
 
+		if(controller.signal.aborted) return;
+		uploadController.current = null;
 		const failedIds = new Set(failedItems.map((item) => item.id));
 		const uploadedItems = uploadItems.filter((item) => !failedIds.has(item.id));
 		if(uploadedMedia.length > 0) {
@@ -600,9 +620,8 @@ export default function GallerySettings({ project, authToken }) {
 		}
 
 		try {
-			const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/gallery/${selectedImage.id}`, {
+			const response = await apiFetch(`/projects/${project.slug}/gallery/${selectedImage.id}`, {
 				method: "PUT",
-				headers: { Authorization: `Bearer ${authToken}` },
 				body: formData,
 			});
 
@@ -627,9 +646,8 @@ export default function GallerySettings({ project, authToken }) {
 
 		setEditLoading(true);
 		try {
-			const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/gallery/${pendingDeleteItem.id}`, {
+			const response = await apiFetch(`/projects/${project.slug}/gallery/${pendingDeleteItem.id}`, {
 				method: "DELETE",
-				headers: { Authorization: `Bearer ${authToken}` },
 			});
 
 			if(!response.ok) {
