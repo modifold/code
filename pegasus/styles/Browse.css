@@ -132,14 +132,17 @@
 .browse-version-checkbox {
 	margin-top: 4px;
 }
+.browse-page > .sidebar--browse {
+	width: 300px;
+	max-width: 300px;
+	height: fit-content;
+	background: var(--theme-color-background-content);
+	padding: 16px;
+	border-radius: var(--layout-island-border-radius);
+}
 .browse-page > .sidebar--browse .field__wrapper {
 	min-height: 48px;
 	font-size: 16px;
-}
-.browse-page > .sidebar--browse .field__wrapper,
-.browse-page > .sidebar--browse .browse-dependency-filter__selected,
-.browse-page > .sidebar--browse .checkbox-control__box:not(.checkbox-control__box--checked) {
-	background-color: var(--theme-color-background-content);
 }
 
 .browse-filters-open .cookie-banner {

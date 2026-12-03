@@ -229,10 +229,10 @@ export default function BrowseFiltersSidebar({ t, projectType, tags = [], select
 	const selectedGameVersionSet = useMemo(() => new Set(selectedGameVersions), [selectedGameVersions]);
 	const groupedVersionSet = useMemo(() => new Set(gameVersionGroups.flatMap((group) => group.versions)), [gameVersionGroups]);
     const visibleGameVersions = useMemo(() => normalizedGameVersions.filter((item) => (
-			item.is_browse_visible !== false &&
-			!groupedVersionSet.has(item.version) &&
-			(retainPrereleases || item.version_type === "release")
-		)), [groupedVersionSet, normalizedGameVersions, retainPrereleases]);
+		item.is_browse_visible !== false &&
+		!groupedVersionSet.has(item.version) &&
+		(retainPrereleases || item.version_type === "release")
+	)), [groupedVersionSet, normalizedGameVersions, retainPrereleases]);
 	const prereleaseVersions = visibleGameVersions.filter((item) => item.version_type !== "release");
 	const prereleasePositions = new Map(prereleaseVersions.map((item, index) => [item.version, index]));
     const updateVersionListFade = useCallback(() => {
@@ -306,9 +306,10 @@ export default function BrowseFiltersSidebar({ t, projectType, tags = [], select
                 {visibleTags.map((tag, index) => {
 					const isExtra = index >= VISIBLE_CATEGORY_COUNT && !selectedTags.includes(tag.name);
 					const position = extraTagPositions.get(tag.name);
+
 					return <li key={tag.name} className={`category-list__item${isExtra ? ` browse-filter-reveal${showAllCategories ? " browse-filter-reveal--open" : ""}` : ""}`} style={isExtra ? getRevealDelays(position, extraTags.length) : undefined} aria-hidden={isExtra && !showAllCategories ? true : undefined} inert={isExtra && !showAllCategories}>
 						{isExtra ? <div className="browse-filter-reveal__content"><Checkbox className="browse-filter-choice" checked={false} onChange={() => onToggleTag(tag.name)}>{getCategoryLabel(tag.name)}</Checkbox></div> : (
-                        <Checkbox className="browse-filter-choice" checked={selectedTags.includes(tag.name)} onChange={() => onToggleTag(tag.name)}>{getCategoryLabel(tag.name)}</Checkbox>
+							<Checkbox className="browse-filter-choice" checked={selectedTags.includes(tag.name)} onChange={() => onToggleTag(tag.name)}>{getCategoryLabel(tag.name)}</Checkbox>
 						)}
                     </li>
 				})}
@@ -325,24 +326,29 @@ export default function BrowseFiltersSidebar({ t, projectType, tags = [], select
     return (
         <div className="sidebar--browse">
 			<div className="browse-sidebar-header">
-			<h2 className="browse-sidebar-title">
-				<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-					<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6" transform="rotate(90 12 12)" />
-				</svg>
+				<h2 className="browse-sidebar-title">
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+						<path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6" transform="rotate(90 12 12)" />
+					</svg>
 
-				{t("mobileFilters.title")}
-			</h2>
-			{!hideClearButton && (
-				<div className={`browse-reset-visibility${hasSelectedFilters ? " browse-reset-visibility--visible" : ""}`} aria-hidden={!hasSelectedFilters} inert={!hasSelectedFilters}>
-				<Tooltip content={hasSelectedFilters ? t("clearFilters") : ""}>
-					<button type="button" className="button button--size-m button--type-secondary button--icon-only browse-reset-button" onClick={onClearFilters} aria-label={t("clearFilters")}>
-						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
-					</button>
-				</Tooltip>
-				</div>
-			)}
+					{t("mobileFilters.title")}
+				</h2>
+				
+				{!hideClearButton && (
+					<div className={`browse-reset-visibility${hasSelectedFilters ? " browse-reset-visibility--visible" : ""}`} aria-hidden={!hasSelectedFilters} inert={!hasSelectedFilters}>
+						<Tooltip content={hasSelectedFilters ? t("clearFilters") : ""}>
+							<button type="button" className="button button--size-m button--type-minimal button--icon-only browse-reset-button" onClick={onClearFilters} aria-label={t("clearFilters")}>
+								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+									<path d="M18 6 6 18M6 6l12 12" />
+								</svg>
+							</button>
+						</Tooltip>
+					</div>
+				)}
 			</div>
+
 			{categoriesSection}
+
 			{gameVersionsSection}
 
 			{projectType === "mod" && (

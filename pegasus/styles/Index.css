@@ -4572,7 +4572,7 @@ button.context-list-option {
 }
 .browse-page {
     display: grid;
-    grid-template-columns: 265px minmax(0, 1fr);
+    grid-template-columns: 300px minmax(0, 1fr);
     gap: 40px;
 }
 .browse-content {
@@ -7262,8 +7262,6 @@ body.dark .home-api-code__token--string {
     display: flex;
     flex-direction: column;
     gap: 28px;
-    width: 265px;
-    max-width: 265px;
 }
 @media (max-width: 859px) {
     .sort-controls {

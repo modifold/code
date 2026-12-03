@@ -5,7 +5,7 @@ import { useSelectedLayoutSegment } from "next/navigation";
 export default function BrowseBackground() {
 	const segment = useSelectedLayoutSegment();
 
-	if (!["mods", "prefabs", "worlds"].includes(segment)) {
+	if(!["mods", "prefabs", "worlds"].includes(segment)) {
 		return null;
 	}
 
