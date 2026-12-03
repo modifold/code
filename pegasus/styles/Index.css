@@ -3826,11 +3826,6 @@ button.context-list-option {
     opacity: 0;
     transform: translateY(8px);
 }
-.email-auth .button--type-primary {
-	background: #2765c2;
-	--button-bg-color-hover: #235aad;
-	--button-bg-color-active: #235aad;
-}
 .auth__footer .link-button--default {
 	color: var(--theme-color-link);
 }
