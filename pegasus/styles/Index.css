@@ -4500,14 +4500,14 @@ button.context-list-option {
 	align-items: center;
 	gap: 10px;
 	min-width: 0;
-	padding: 10px;
-	border-radius: 12px;
+	padding: 12px 16px;
+	border-radius: 100px;
 	background: var(--theme-color-background);
 }
 .browse-dependency-filter__project-icon {
 	width: 40px;
 	height: 40px;
-	border-radius: 8px;
+	border-radius: 10px;
 	object-fit: cover;
 }
 .browse-dependency-filter__selected-copy {
@@ -4524,7 +4524,7 @@ button.context-list-option {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	font-size: 16px;
-	line-height: 1;
+	line-height: 1.25;
 }
 .browse-dependency-filter__type {
 	position: relative;
@@ -4535,7 +4535,7 @@ button.context-list-option {
 	align-items: center;
 	gap: 4px;
 	color: var(--theme-color-text-secondary);
-	font-size: 14px;
+	font-size: 15px;
 	line-height: 1;
 	cursor: pointer;
 }
