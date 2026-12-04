@@ -3016,6 +3016,9 @@ body.ReactModal__Body--open {
     -webkit-overflow-scrolling: touch;
     padding: 0 var(--layout-content-offset-x) 20px;
 }
+.auth-flow-modal .modal-window[data-resizing] > .modal-window__content {
+	overflow-y: hidden;
+}
 .confirm-modal__content {
 	display: flex;
 	flex-direction: column;

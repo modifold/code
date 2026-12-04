@@ -34,10 +34,16 @@ export default class DraftPanelWindow extends Component {
 		const offset = this.props.motionKey !== undefined ? (this.props.direction || 1) * 14 : this.props.isConfirmingDiscard ? 14 : -14;
 
 		if(previousHeight !== nextHeight) {
-			this.animate(element, [
+			element.setAttribute("data-resizing", "");
+			this.heightAnimation = this.animate(element, [
 				{ height: `${previousHeight}px` },
 				{ height: `${nextHeight}px` },
-			], 220);
+			], 220, (animation) => {
+				if(this.heightAnimation === animation) {
+					this.heightAnimation = null;
+					element.removeAttribute("data-resizing");
+				}
+			});
 		}
 
 		for(const part of element.querySelectorAll(panelParts)) {
@@ -59,10 +65,14 @@ export default class DraftPanelWindow extends Component {
 		}
 	};
 
-	animate(element, keyframes, duration) {
+	animate(element, keyframes, duration, onComplete) {
 		const animation = element.animate(keyframes, { duration, easing, fill: "backwards" });
 		this.animations.add(animation);
-		animation.onfinish = animation.oncancel = () => this.animations.delete(animation);
+		animation.onfinish = animation.oncancel = () => {
+			this.animations.delete(animation);
+			onComplete?.(animation);
+		};
+		return animation;
 	}
 
 	cancelAnimations() {
@@ -70,6 +80,8 @@ export default class DraftPanelWindow extends Component {
 			animation.cancel();
 		}
 		this.animations.clear();
+		this.heightAnimation = null;
+		this.windowRef.current?.removeAttribute("data-resizing");
 	}
 
 	render() {
