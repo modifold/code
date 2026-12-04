@@ -72,6 +72,7 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 									<>
 										{heroTitleBefore}
 										<HytaleWordmark/>
+										{currentLocale === "ru" && <br/>}
 										{heroTitleAfter}
 									</>
 								) : heroTitle}
