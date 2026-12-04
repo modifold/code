@@ -93,7 +93,7 @@ export default function Header({ authToken }) {
                     </div>
 
 					<nav className="header__nav" aria-label={t("browse")}>
-						<Link prefetch={false} href="/discover" className="button button--size-m header__nav-link" data-ripple="center" aria-current={isDiscoverActive ? "page" : undefined}>
+						<Link prefetch={false} href="/discover" className="button button--size-m header__nav-link" data-ripple="" aria-current={isDiscoverActive ? "page" : undefined}>
 							<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 								<path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/>
 								<circle cx="12" cy="12" r="10"/>
@@ -102,7 +102,7 @@ export default function Header({ authToken }) {
 						    <span>{t("discover")}</span>
 						</Link>
 
-						<Link prefetch={false} href="/mods" className="button button--size-m header__nav-link" data-ripple="center" aria-current={isModsActive ? "page" : undefined}>
+						<Link prefetch={false} href="/mods" className="button button--size-m header__nav-link" data-ripple="" aria-current={isModsActive ? "page" : undefined}>
 							<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 								<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
 								<path d="m3.3 7 8.7 5 8.7-5"/>
@@ -112,7 +112,7 @@ export default function Header({ authToken }) {
 						    <span>{t("mods")}</span>
 						</Link>
 
-						<Link prefetch={false} href="/prefabs" className="button button--size-m header__nav-link" data-ripple="center" aria-current={isPrefabsActive ? "page" : undefined}>
+						<Link prefetch={false} href="/prefabs" className="button button--size-m header__nav-link" data-ripple="" aria-current={isPrefabsActive ? "page" : undefined}>
 							<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 								<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/>
 								<path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/>
@@ -122,7 +122,7 @@ export default function Header({ authToken }) {
 						    <span>{t("prefabs")}</span>
 						</Link>
 
-						<Link prefetch={false} href="/worlds" className="button button--size-m header__nav-link" data-ripple="center" aria-current={isWorldsActive ? "page" : undefined}>
+						<Link prefetch={false} href="/worlds" className="button button--size-m header__nav-link" data-ripple="" aria-current={isWorldsActive ? "page" : undefined}>
 							<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 								<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/>
 								<path d="M15 5.764v15"/>
