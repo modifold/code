@@ -19,13 +19,8 @@ export default function Header({ authToken }) {
     const [loginModalOpen, setLoginModalOpen] = useState(false);
     const [projectModalOpen, setProjectModalOpen] = useState(false);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-	const [isBrowseMenuOpen, setIsBrowseMenuOpen] = useState(false);
     const menuRef = useRef(null);
     const buttonRef = useRef(null);
-	const browseWrapperRef = useRef(null);
-	const browseButtonRef = useRef(null);
-	const browseCloseTimeoutRef = useRef(null);
-	const browseOpenSourceRef = useRef(null);
     const activeProfileBadgeCode = getProfileBadgeCode(user);
     const unreadCountQuery = useUnreadNotificationsCount({ authToken, isLoggedIn, user });
     const unreadCount = unreadCountQuery.data || 0;
@@ -35,83 +30,13 @@ export default function Header({ authToken }) {
             if(isMenuOpen && menuRef.current && !menuRef.current.contains(event.target) && buttonRef.current && !buttonRef.current.contains(event.target)) {
                 setIsMenuOpen(false);
             }
-
-			if(isBrowseMenuOpen && browseWrapperRef.current && !browseWrapperRef.current.contains(event.target)) {
-				browseOpenSourceRef.current = null;
-				setIsBrowseMenuOpen(false);
-			}
         };
-		const handleKeyDown = (event) => {
-			if(event.key === "Escape" && isBrowseMenuOpen) {
-				browseOpenSourceRef.current = null;
-				setIsBrowseMenuOpen(false);
-				browseButtonRef.current?.focus();
-			}
-		};
 
         document.addEventListener("mousedown", handleClickOutside);
-		document.addEventListener("keydown", handleKeyDown);
-		return () => {
-			document.removeEventListener("mousedown", handleClickOutside);
-			document.removeEventListener("keydown", handleKeyDown);
-		};
-    }, [isMenuOpen, isBrowseMenuOpen]);
-
-	useEffect(() => () => {
-		if(browseCloseTimeoutRef.current) {
-			clearTimeout(browseCloseTimeoutRef.current);
-		}
-	}, []);
-
-	const openBrowseMenu = () => {
-		if(browseOpenSourceRef.current === "click") {
-			return;
-		}
-
-		if(browseCloseTimeoutRef.current) {
-			clearTimeout(browseCloseTimeoutRef.current);
-			browseCloseTimeoutRef.current = null;
-		}
-
-		browseOpenSourceRef.current = "hover";
-		setIsMenuOpen(false);
-		setIsBrowseMenuOpen(true);
-	};
-
-	const scheduleCloseBrowseMenu = () => {
-		if(browseOpenSourceRef.current === "click") {
-			return;
-		}
-
-		if(browseCloseTimeoutRef.current) {
-			clearTimeout(browseCloseTimeoutRef.current);
-		}
-
-		browseCloseTimeoutRef.current = setTimeout(() => {
-			browseOpenSourceRef.current = null;
-			setIsBrowseMenuOpen(false);
-		}, 160);
-	};
-
-	const toggleBrowseMenu = () => {
-		if(isBrowseMenuOpen && browseOpenSourceRef.current === "click") {
-			browseOpenSourceRef.current = null;
-			setIsBrowseMenuOpen(false);
-			return;
-		}
-
-		browseOpenSourceRef.current = "click";
-		setIsMenuOpen(false);
-		setIsBrowseMenuOpen(true);
-	};
-
-	const closeBrowseMenu = () => {
-		browseOpenSourceRef.current = null;
-		setIsBrowseMenuOpen(false);
-	};
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, [isMenuOpen]);
 
     const toggleMenu = () => {
-		closeBrowseMenu();
         setIsMenuOpen((prev) => !prev);
     };
 
@@ -142,7 +67,7 @@ export default function Header({ authToken }) {
 
     const isStaging = process.env.NEXT_PUBLIC_STAGING === "true";
     const unreadLabel = unreadCount > 99 ? "99+" : String(unreadCount);
-	const isDiscoverActive = pathname === "/discover";
+	const isDiscoverActive = pathname === "/discover" || pathname.startsWith("/discover/");
 	const isModsActive = pathname === "/mods" || pathname.startsWith("/mod/");
 	const isWorldsActive = pathname === "/worlds" || pathname.startsWith("/world/");
 	const isPrefabsActive = pathname === "/prefabs" || pathname.startsWith("/prefab/");
@@ -167,77 +92,46 @@ export default function Header({ authToken }) {
                         </Link>
                     </div>
 
-					<div className="browse-menu-wrapper" ref={browseWrapperRef} onMouseEnter={openBrowseMenu} onMouseLeave={scheduleCloseBrowseMenu} onBlur={(event) => {
-						if(!event.currentTarget.contains(event.relatedTarget)) {
-							scheduleCloseBrowseMenu();
-						}
-					}}>
-						<button ref={browseButtonRef} type="button" className={`button button--size-m button--type-secondary button__browse--with-icon button--active-transform ${isBrowseMenuOpen ? "active" : ""}`} onClick={toggleBrowseMenu} aria-expanded={isBrowseMenuOpen} aria-controls="browse-menu" aria-haspopup="true">
-							<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-compass-icon lucide-compass" aria-hidden="true">
+					<nav className="header__nav" aria-label={t("browse")}>
+						<Link prefetch={false} href="/discover" className="button button--size-m header__nav-link" data-ripple="center" aria-current={isDiscoverActive ? "page" : undefined}>
+							<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 								<path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/>
 								<circle cx="12" cy="12" r="10"/>
 							</svg>
 
-							{t("browse")}
+						    <span>{t("discover")}</span>
+						</Link>
 
-							<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`lucide lucide-chevron-down-icon ${isBrowseMenuOpen ? "rotate" : ""}`} aria-hidden="true">
-								<path d="m6 9 6 6 6-6"/>
+						<Link prefetch={false} href="/mods" className="button button--size-m header__nav-link" data-ripple="center" aria-current={isModsActive ? "page" : undefined}>
+							<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+								<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+								<path d="m3.3 7 8.7 5 8.7-5"/>
+								<path d="M12 22V12"/>
 							</svg>
-						</button>
 
-						<div id="browse-menu" className={`bubble account-menu-root browse-menu ${isBrowseMenuOpen ? "open" : ""}`}>
-							<div className="account-menu">
-								<nav className="account-menu__section" aria-label={t("browse")}>
-									<div className="account-action">
-										<Link prefetch={false} href="/discover" onClick={closeBrowseMenu} className={`account-action__wrapper browse-menu__link button--active-transform ${isDiscoverActive ? "browse-menu__link--active" : ""}`} aria-current={isDiscoverActive ? "page" : undefined}>
-											<svg className="icon account-action__icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-												<path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/>
-												<circle cx="12" cy="12" r="10"/>
-											</svg>
+						    <span>{t("mods")}</span>
+						</Link>
 
-											<span>{t("discover")}</span>
-										</Link>
-									</div>
+						<Link prefetch={false} href="/prefabs" className="button button--size-m header__nav-link" data-ripple="center" aria-current={isPrefabsActive ? "page" : undefined}>
+							<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+								<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/>
+								<path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/>
+								<path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>
+							</svg>
 
-									<div className="account-action">
-										<Link prefetch={false} href="/mods" onClick={closeBrowseMenu} className={`account-action__wrapper browse-menu__link button--active-transform ${isModsActive ? "browse-menu__link--active" : ""}`} aria-current={isModsActive ? "page" : undefined}>
-											<svg className="icon account-action__icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-												<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
-												<path d="m3.3 7 8.7 5 8.7-5"/>
-												<path d="M12 22V12"/>
-											</svg>
+						    <span>{t("prefabs")}</span>
+						</Link>
 
-											<span>{t("mods")}</span>
-										</Link>
-									</div>
-
-									<div className="account-action">
-										<Link prefetch={false} href="/prefabs" onClick={closeBrowseMenu} className={`account-action__wrapper browse-menu__link button--active-transform ${isPrefabsActive ? "browse-menu__link--active" : ""}`} aria-current={isPrefabsActive ? "page" : undefined}>
-                                            <svg className="icon account-action__icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/>
-                                                <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/>
-                                                <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>
-                                            </svg>
-
-											<span>{t("prefabs")}</span>
-										</Link>
-									</div>
-
-									<div className="account-action">
-										<Link prefetch={false} href="/worlds" onClick={closeBrowseMenu} className={`account-action__wrapper browse-menu__link button--active-transform ${isWorldsActive ? "browse-menu__link--active" : ""}`} aria-current={isWorldsActive ? "page" : undefined}>
-											<svg className="icon account-action__icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-												<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/>
-												<path d="M15 5.764v15"/>
-												<path d="M9 3.236v15"/>
-											</svg>
-
-											<span>{t("worlds")}</span>
-										</Link>
-									</div>
-								</nav>
-							</div>
-						</div>
-					</div>
+						<Link prefetch={false} href="/worlds" className="button button--size-m header__nav-link" data-ripple="center" aria-current={isWorldsActive ? "page" : undefined}>
+							<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+								<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/>
+								<path d="M15 5.764v15"/>
+								<path d="M9 3.236v15"/>
+							</svg>
+                            
+						    <span>{t("worlds")}</span>
+						</Link>
+					</nav>
 
                     <div className="header__right">
                         {isLoggedIn ? (
