@@ -5,29 +5,9 @@ const { getArtifactIdentity } = require("./argusIdentity");
 
 const isArgusEnabled = () => !["0", "false", "no", "off"].includes(String(process.env.ARGUS_ENABLED || "true").trim().toLowerCase());
 
-const notifyArgusAboutVersion = async ({ versionId, projectId, projectSlug, fileUrl, fileName, fileSize, artifactIdentity }) => {
+const notifyArgusAboutVersion = async ({ versionId, projectId, projectSlug, fileUrl, fileName, fileSize, artifactIdentity, signal }) => {
 	if(!isArgusEnabled()) {
-		return {
-			queued: false,
-			mockClean: true,
-			result: {
-				verdict: "approved",
-				reason: "CLEAN",
-				report: {
-					scanner: "argus",
-					mock: true,
-					severity: "low",
-					score: 0,
-					findings: [{
-						severity: "low",
-						type: "mock_clean",
-						message: "CLEAN",
-					}],
-					file_name: String(fileName || ""),
-					file_url: fileUrl || null,
-				},
-			},
-		};
+		return { queued: false, reason: "scanner_disabled" };
 	}
 
 	const argusBaseUrl = String(process.env.ARGUS_BASE_URL || "").replace(/\/+$/, "");
@@ -37,9 +17,16 @@ const notifyArgusAboutVersion = async ({ versionId, projectId, projectSlug, file
 		return { queued: false, reason: "not_configured" };
 	}
 
+	const base = new URL(process.env.ARGUS_CALLBACK_API_BASE?.trim() || "https://api.modifold.com");
+	if(!["http:", "https:"].includes(base.protocol) || base.username || base.password || base.search || base.hash) {
+		throw new Error("Invalid Argus callback API base");
+	}
+	const callback = new URL(`${base.href.replace(/\/+$/, "")}/moderation/argus/versions/${encodeURIComponent(versionId)}/report`);
+
 	const response = await fetch(`${argusBaseUrl}/scan`, {
 		method: "POST",
-		signal: AbortSignal.timeout(10000),
+		signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(10000)]),
+		redirect: "error",
 		headers: {
 			"Content-Type": "application/json",
 			"Authorization": `Bearer ${sharedSecret}`,
@@ -52,22 +39,23 @@ const notifyArgusAboutVersion = async ({ versionId, projectId, projectSlug, file
 			file_name: fileName,
 			file_size: fileSize,
 			artifact_identity: artifactIdentity,
-			callback_url: `https://api.modifold.com/moderation/argus/versions/${versionId}/report`,
+			callback_url: callback.href,
 		}),
 	});
 
+	await response.body?.cancel().catch(() => undefined);
 	if(!response.ok) {
-		const body = await response.text().catch(() => "");
-		throw new Error(`Argus scan request failed: ${response.status} ${body}`.trim());
+		throw new Error(`Argus scan request failed: ${response.status}`);
 	}
 
 	return { queued: true };
 };
 
-const queueArgusScan = ({ versionId, project, quarantineKey = null, fileUrl = null, fileName, fileSize, connection = db }) => {
+const queueArgusScan = ({ versionId, project, quarantineKey = null, fileUrl = null, fileName, fileSize, connection = db, signal }) => {
 	return Promise.resolve().then(async () => {
+		signal?.throwIfAborted();
 		const scanFileUrl = quarantineKey ? await getPrivateObjectDownloadUrl(quarantineKey, {
-			expiresInSeconds: Number(process.env.ARGUS_FILE_URL_TTL_SECONDS) || 6 * 60 * 60,
+			expiresInSeconds: 6 * 60 * 60,
 		}) : fileUrl;
 		
 		if(!scanFileUrl) {
@@ -82,6 +70,7 @@ const queueArgusScan = ({ versionId, project, quarantineKey = null, fileUrl = nu
 			fileName,
 			fileSize,
 			artifactIdentity: getArtifactIdentity(quarantineKey, fileUrl),
+			signal,
 		});
 	}).then(async (result) => {
 		if(result.queued) {
@@ -89,23 +78,11 @@ const queueArgusScan = ({ versionId, project, quarantineKey = null, fileUrl = nu
 			return;
 		}
 
-		if(result.mockClean) {
-			await connection.query(
-				`UPDATE project_versions
-				SET moderation_status = 'needs_review',
-				moderation_reason = ?,
-				argus_report = ?,
-				scan_requested_at = NOW(),
-				scanned_at = NOW()
-				WHERE id = ? AND moderation_status IN ('pending', 'scanning') AND quarantine_key <=> ? AND file_url <=> ?`,
-				[result.result.reason, JSON.stringify(result.result.report), versionId, quarantineKey, fileUrl]
-			);
-
-			return;
-		}
-
 		throw new Error(`Argus scan was not queued: ${result.reason || "unknown reason"}`);
 	}).catch(async (error) => {
+		if(signal?.aborted) {
+			return;
+		}
 		logger.error("Error queuing Argus scan:", error);
 		try {
 			await connection.query(
@@ -118,34 +95,47 @@ const queueArgusScan = ({ versionId, project, quarantineKey = null, fileUrl = nu
 	});
 };
 
-const recoverArgusScans = async () => {
-	if(!isArgusEnabled()) return;
-	
-	const connection = await db.getConnection();
-	let locked = false;
-	
-	try {
-		const [[lock]] = await connection.query("SELECT GET_LOCK('modifold:argus:recovery', 0) AS acquired");
-		locked = Number(lock?.acquired) === 1;
-		
-		if(!locked) return;
-		
-		const [versions] = await connection.query(
-			`SELECT v.id, v.project_id, v.quarantine_key, v.file_url, v.file_size, p.slug
-			FROM project_versions v JOIN projects p ON p.id = v.project_id
-			WHERE v.moderation_status IN ('pending', 'scanning')
-			AND (v.scan_requested_at IS NULL OR v.scan_requested_at < DATE_SUB(NOW(), INTERVAL 5 MINUTE))
-			AND (v.quarantine_key IS NOT NULL OR v.file_url IS NOT NULL)
-			ORDER BY v.scan_requested_at ASC LIMIT 5`
-		);
+const recoverArgusScans = async (signal) => {
+	if(!isArgusEnabled()) {
+		return;
+	}
 
-		for(const version of versions) {
-			await queueArgusScan({ versionId: version.id, project: { id: version.project_id, slug: version.slug }, quarantineKey: version.quarantine_key, fileUrl: version.file_url, fileName: (version.quarantine_key || version.file_url || "").split("/").pop(), fileSize: version.file_size, connection });
-			await connection.query("UPDATE project_versions SET scan_requested_at = NOW() WHERE id = ? AND moderation_status IN ('pending', 'scanning') AND quarantine_key <=> ? AND file_url <=> ?", [version.id, version.quarantine_key, version.file_url]);
+	const connection = await db.getConnection();
+	let versions;
+	try {
+		await connection.beginTransaction();
+		[versions] = await connection.query(
+			`SELECT id, project_id, quarantine_key, file_url, file_size, (SELECT p.slug FROM projects p WHERE p.id = v.project_id) AS slug
+			FROM project_versions v
+			WHERE moderation_status IN ('pending', 'scanning')
+			AND (scan_requested_at IS NULL OR scan_requested_at < DATE_SUB(NOW(), INTERVAL 5 MINUTE))
+			AND (quarantine_key IS NOT NULL OR file_url IS NOT NULL)
+			ORDER BY scan_requested_at ASC, id ASC LIMIT 5 FOR UPDATE SKIP LOCKED`
+		);
+		if(versions.length) {
+			await connection.query("UPDATE project_versions SET scan_requested_at = NOW() WHERE id IN (?)", [versions.map((version) => version.id)]);
 		}
+		await connection.commit();
+	} catch(error) {
+		await connection.rollback();
+		throw error;
 	} finally {
-		if(locked) await connection.query("SELECT RELEASE_LOCK('modifold:argus:recovery')").catch(() => undefined);
 		connection.release();
+	}
+
+	for(const version of versions) {
+		if(signal?.aborted) {
+			return;
+		}
+		await queueArgusScan({
+			versionId: version.id,
+			project: { id: version.project_id, slug: version.slug },
+			quarantineKey: version.quarantine_key,
+			fileUrl: version.file_url,
+			fileName: (version.quarantine_key || version.file_url || "").split("/").pop(),
+			fileSize: version.file_size,
+			signal,
+		});
 	}
 };
 

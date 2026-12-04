@@ -8,7 +8,7 @@ import DraftPanelWindow from "./DraftPanelWindow";
 import VersionDependenciesEditor from "./VersionDependenciesEditor";
 import GameVersionPopover from "@/components/GameVersionPopover";
 
-export default function VersionUploadModal({ isOpen, onRequestClose, isConfirmingDiscard, onDiscard, onAfterClose, error, uploadLoading, uploadStep, uploadSteps, uploadFile, isUploadDragActive, uploadFileRef, versionFileAccept, openUploadFilePicker, handleUploadDragOver, handleUploadDragLeave, handleUploadDrop, handleUploadFileChange, formatFileSize, goToUploadCompatibilityStep, goToUploadFilesStep, goToUploadMetadataStepBack, handleSubmit, formData, handleInputChange, releaseChannels, handleSelectReleaseChannel, gameVersionsRef, toggleGameVersionsPopover, isGameVersionsPopoverOpen, gameVersions, handleToggleGameVersion, gameVersionsLabel, loadersRef, toggleLoadersPopover, isLoadersPopoverOpen, loaders, handleToggleLoader, loadersLabel, dependencyTypes, uploadDependencyDraft, handleUploadDependencyDraftChange, handleAddUploadDependency, handleRemoveUploadDependency, t, tProject }) {
+export default function VersionUploadModal({ isOpen, onRequestClose, isConfirmingDiscard, onDiscard, onAfterClose, error, uploadLoading, uploadProgress, uploadStep, uploadSteps, uploadFile, isUploadDragActive, uploadFileRef, versionFileAccept, openUploadFilePicker, handleUploadDragOver, handleUploadDragLeave, handleUploadDrop, handleUploadFileChange, formatFileSize, goToUploadCompatibilityStep, goToUploadFilesStep, goToUploadMetadataStepBack, handleSubmit, formData, handleInputChange, releaseChannels, handleSelectReleaseChannel, gameVersionsRef, toggleGameVersionsPopover, isGameVersionsPopoverOpen, gameVersions, handleToggleGameVersion, gameVersionsLabel, loadersRef, toggleLoadersPopover, isLoadersPopoverOpen, loaders, handleToggleLoader, loadersLabel, dependencyTypes, uploadDependencyDraft, handleUploadDependencyDraftChange, handleAddUploadDependency, handleRemoveUploadDependency, t, tProject }) {
 	const tCommon = useTranslations("Common");
 	const title = isConfirmingDiscard ? tCommon("discardDraft.title") : t("versions.title");
 	const closeRef = useRef(null);
@@ -285,7 +285,14 @@ export default function VersionUploadModal({ isOpen, onRequestClose, isConfirmin
                                     </button>
 
                                     <button type="submit" className="button button--size-m button--type-primary" disabled={uploadLoading || !uploadFile}>
-                                        {uploadLoading ? t("versions.modal.actions.uploading") : t("versions.actions.upload")}
+										{uploadLoading ? (
+											<>
+												<span className="version-upload-spinner" aria-hidden="true" />
+												{uploadProgress === 100
+													? t("versions.modal.actions.creating")
+													: t("versions.modal.actions.uploadingProgress", { progress: (uploadProgress ?? 0) / 100 })}
+											</>
+										) : t("versions.modal.actions.create")}
                                     </button>
                                 </div>
                             </>

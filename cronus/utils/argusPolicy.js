@@ -18,8 +18,19 @@ const argusModerationStatus = (verdict, notificationFailure, report) => {
 	return "needs_review";
 };
 
-const canApproveScannedVersion = (status, scannedAt, report) => Boolean(scannedAt) && (
-	status === "needs_review" || (status === "blocked" && hasObfuscationPolicyFinding(report))
-);
+const canApproveScannedVersion = (status, scannedAt, report) => {
+	try {
+		const parsed = typeof report === "string" ? JSON.parse(report) : report;
+		if(parsed?.mock === true) {
+			return false;
+		}
+	} catch {
+		return false;
+	}
+
+	return Boolean(scannedAt) && (
+		status === "needs_review" || (status === "blocked" && hasObfuscationPolicyFinding(report))
+	);
+};
 
 module.exports = { hasObfuscationPolicyFinding, argusModerationStatus, canApproveScannedVersion };

@@ -1889,7 +1889,9 @@
         "actions": {
           "continue": "Continue",
           "back": "Back",
-          "uploading": "Uploading..."
+          "create": "Create version",
+          "uploadingProgress": "Uploading {progress, number, percent}",
+          "creating": "Creating version…"
         }
       }
     },

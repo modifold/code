@@ -1,3 +1,5 @@
+const { resolveProjectAccess } = require("./organizations");
+
 const VISIBLE_VERSION_STATUSES = Object.freeze(["approved"]);
 const PRIVATE_VERSION_STATUSES = Object.freeze(["draft", "pending", "scanning", "needs_review", "blocked", "error"]);
 const PRIVILEGED_USER_ROLES = new Set(["admin", "moderator"]);
@@ -21,6 +23,25 @@ const canAccessRestrictedProject = ({ project, userId, userRole, access }) => {
 		|| access?.hasDirectAccess
 		|| access?.hasOrganizationAccess
 	);
+};
+
+const canReadProject = async (db, project, userId) => {
+	if(!project) {
+		return false;
+	}
+	if(canAccessRestrictedProject({ project })) {
+		return true;
+	}
+	if(!userId) {
+		return false;
+	}
+
+	const [[[viewer]], access] = await Promise.all([
+		db.query("SELECT isRole FROM users WHERE id = ? LIMIT 1", [userId]),
+		resolveProjectAccess(db, project, userId),
+	]);
+
+	return canAccessRestrictedProject({ project, userId, userRole: viewer?.isRole, access });
 };
 
 const canViewPrivateProjectVersions = ({ userId, userRole, access, hasManageVersionsPermission }) => {
@@ -55,6 +76,7 @@ module.exports = {
 	VISIBLE_VERSION_STATUSES,
 	buildVisibleVersionWhereClause,
 	canAccessRestrictedProject,
+	canReadProject,
 	canViewPrivateProjectVersions,
 	isPrivilegedUserRole,
 };

@@ -4,14 +4,16 @@ const fsp = require("fs/promises");
 const os = require("os");
 const path = require("path");
 const { pipeline } = require("stream/promises");
-const { DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } = require("@aws-sdk/client-s3");
+const { AbortMultipartUploadCommand, CreateMultipartUploadCommand, DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } = require("@aws-sdk/client-s3");
 const { Upload } = require("@aws-sdk/lib-storage");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
+const { recordServiceMetric } = require("./serviceMetrics");
+const { closeArchiveCache, withCachedArchive } = require("./archiveCache");
+const { logger } = require("../packages/shared/logger");
 
 const DEFAULT_PUBLIC_BASE = "https://cdn.modifold.com";
 const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 const bucketCache = new Map();
-const localObjectPromises = new Map();
 
 const parseBoolean = (value) => ["1", "true", "yes", "on"].includes(String(value || "").trim().toLowerCase());
 
@@ -30,10 +32,6 @@ const buildSafeObjectFilename = (value) => {
 
 const validateStorageConfiguration = () => {
 	getBucket("public");
-};
-
-const validatePrivateStorageConfiguration = () => {
-	getBucket("private");
 };
 
 const normalizeObjectKey = (value) => {
@@ -94,8 +92,31 @@ const getBucket = (publicity = "public") => {
 		client: new S3Client(config.clientConfig),
 	};
 	
+	bucket.client.middlewareStack.add((next, { commandName }) => async (args) => {
+		const startedAt = performance.now();
+		try {
+			const result = await next(args);
+			const bytes = ["UploadPartCommand", "PutObjectCommand"].includes(commandName)
+				? Number(args.input.ContentLength ?? args.input.Body?.byteLength)
+				: commandName === "GetObjectCommand" ? Number(result.output?.ContentLength) : 0;
+			recordServiceMetric(`r2:${scope}:${commandName}`, performance.now() - startedAt, { bytes });
+			return result;
+		} catch(error) {
+			recordServiceMetric(`r2:${scope}:${commandName}`, performance.now() - startedAt, { failed: true });
+			throw error;
+		}
+	}, { step: "initialize", name: "modifoldStorageMetrics" });
+
 	bucketCache.set(scope, bucket);
 	return bucket;
+};
+
+const closeStorageClients = async () => {
+	for(const { client } of bucketCache.values()) {
+		client.destroy();
+	}
+	bucketCache.clear();
+	await closeArchiveCache();
 };
 
 const getPublicBase = () => DEFAULT_PUBLIC_BASE;
@@ -124,7 +145,7 @@ const safelyRemoveFile = async (filePath) => {
 	}
 };
 
-const uploadBuffer = async ({ key, body, contentType, cacheControl = IMMUTABLE_CACHE_CONTROL, publicity = "public" }) => {
+const uploadBuffer = async ({ key, body, contentType, cacheControl = IMMUTABLE_CACHE_CONTROL, publicity = "public", signal }) => {
 	const objectKey = normalizeObjectKey(key);
 	const bucket = getBucket(publicity);
 	await bucket.client.send(new PutObjectCommand({
@@ -133,39 +154,84 @@ const uploadBuffer = async ({ key, body, contentType, cacheControl = IMMUTABLE_C
 		Body: body,
 		ContentType: contentType || "application/octet-stream",
 		CacheControl: publicity === "public" ? cacheControl : undefined,
-	}));
+	}), { abortSignal: signal });
 };
 
-const uploadFile = async ({ key, filePath, contentType, cacheControl = IMMUTABLE_CACHE_CONTROL, publicity = "public", removeSource = true }) => {
-	const objectKey = normalizeObjectKey(key);
+const uploadStream = async ({
+	key, body, contentLength, contentType, cacheControl = IMMUTABLE_CACHE_CONTROL, publicity = "public", signal,
+}) => {
+	const operation = new AbortController();
+	const abortSignal = signal ? AbortSignal.any([signal, operation.signal]) : operation.signal;
 	const bucket = getBucket(publicity);
-	const fileStat = await fsp.stat(filePath);
-	const partSize = 16 * 1024 * 1024;
+	const objectKey = normalizeObjectKey(key);
+	let uploadId = null;
+
+	// Give SDK requests the same deadline as their source while allowing cleanup a fresh deadline.
+	const client = {
+		config: bucket.client.config,
+		send: async (command) => {
+			const isAbort = command instanceof AbortMultipartUploadCommand;
+			const result = await bucket.client.send(command, { abortSignal: isAbort ? AbortSignal.timeout(10000) : abortSignal });
+			if(isAbort) {
+				uploadId = null;
+			} else if(command instanceof CreateMultipartUploadCommand) {
+				uploadId = result.UploadId;
+			}
+			return result;
+		},
+	};
+
 	const upload = new Upload({
-		client: bucket.client,
+		client,
 		params: {
 			Bucket: bucket.name,
 			Key: objectKey,
-			Body: fs.createReadStream(filePath),
-			ContentLength: fileStat.size,
+			Body: body,
+			ContentLength: contentLength,
 			ContentType: contentType || "application/octet-stream",
 			CacheControl: publicity === "public" ? cacheControl : undefined,
 		},
-		queueSize: 4,
-		partSize,
+		queueSize: 1,
+		partSize: 8 * 1024 * 1024,
 		leavePartsOnError: false,
 	});
 
-	await upload.done();
+	try {
+		await upload.done();
+	} catch(error) {
+		operation.abort();
+		if(uploadId) {
+			await client.send(new AbortMultipartUploadCommand({
+				Bucket: bucket.name,
+				Key: objectKey,
+				UploadId: uploadId,
+			})).catch((cleanupError) => {
+				logger.warn({ event: "storage_multipart_cleanup_failed", error: cleanupError }, "Unable to abort multipart upload");
+			});
+		}
+		throw error;
+	}
+};
+
+const uploadFile = async ({ key, filePath, contentType, cacheControl, publicity, removeSource = true }) => {
+	const { size } = await fsp.stat(filePath);
+	const body = fs.createReadStream(filePath);
+
+	try {
+		await uploadStream({ key, body, contentType, contentLength: size, cacheControl, publicity });
+	} finally {
+		body.destroy();
+	}
+
 	if(removeSource) {
 		await safelyRemoveFile(filePath);
 	}
 };
 
-const deleteObject = async (key, publicity = "public") => {
+const deleteObject = async (key, publicity = "public", { signal } = {}) => {
 	const objectKey = normalizeObjectKey(key);
 	const bucket = getBucket(publicity);
-	await bucket.client.send(new DeleteObjectCommand({ Bucket: bucket.name, Key: objectKey }));
+	await bucket.client.send(new DeleteObjectCommand({ Bucket: bucket.name, Key: objectKey }), { abortSignal: signal });
 };
 
 const getPrivateObjectDownloadUrl = async (key, { expiresInSeconds = 6 * 60 * 60 } = {}) => {
@@ -184,27 +250,23 @@ const transferObject = async ({ sourceKey, sourcePublicity, destinationKey, dest
 	const normalizedSourceKey = normalizeObjectKey(sourceKey);
 	const normalizedDestinationKey = normalizeObjectKey(destinationKey);
 	const sourceBucket = getBucket(sourcePublicity);
-	const destinationBucket = getBucket(destinationPublicity);
+	const signal = AbortSignal.timeout(90000);
 	const source = await sourceBucket.client.send(new GetObjectCommand({
 		Bucket: sourceBucket.name,
 		Key: normalizedSourceKey,
-	}));
-	const upload = new Upload({
-		client: destinationBucket.client,
-		params: {
-			Bucket: destinationBucket.name,
-			Key: normalizedDestinationKey,
-			Body: source.Body,
-			ContentLength: source.ContentLength,
-			ContentType: source.ContentType || "application/octet-stream",
-			CacheControl: destinationPublicity === "public" ? IMMUTABLE_CACHE_CONTROL : undefined,
-		},
-		queueSize: 4,
-		partSize: 16 * 1024 * 1024,
-		leavePartsOnError: false,
-	});
-
-	await upload.done();
+	}), { abortSignal: signal });
+	try {
+		await uploadStream({
+			key: normalizedDestinationKey,
+			body: source.Body,
+			contentLength: source.ContentLength,
+			contentType: source.ContentType,
+			publicity: destinationPublicity,
+			signal,
+		});
+	} finally {
+		source.Body.destroy?.();
+	}
 	return normalizedDestinationKey;
 };
 
@@ -275,7 +337,7 @@ const deletePublicUrlWithinPrefix = async (url, prefix) => {
 	}
 };
 
-const deletePrefix = async (prefix, publicity = "public") => {
+const deletePrefix = async (prefix, publicity = "public", { signal } = {}) => {
 	const objectPrefix = `${normalizeObjectKey(prefix).replace(/\/+$/, "")}/`;
 	const bucket = getBucket(publicity);
 	let continuationToken;
@@ -285,72 +347,42 @@ const deletePrefix = async (prefix, publicity = "public") => {
 			Bucket: bucket.name,
 			Prefix: objectPrefix,
 			ContinuationToken: continuationToken,
-		}));
+		}), { abortSignal: signal });
 
 		const objects = (result.Contents || []).map((item) => ({ Key: item.Key })).filter((item) => item.Key);
 		if(objects.length > 0) {
-			await bucket.client.send(new DeleteObjectsCommand({
+			const deleted = await bucket.client.send(new DeleteObjectsCommand({
 				Bucket: bucket.name,
 				Delete: { Objects: objects, Quiet: true },
-			}));
+			}), { abortSignal: signal });
+			if(deleted.Errors?.length) {
+				throw new Error(`Storage rejected deletion of ${deleted.Errors.length} objects`);
+			}
 		}
 
 		continuationToken = result.IsTruncated ? result.NextContinuationToken : undefined;
 	} while(continuationToken);
 };
 
-const getLocalReadableObjectPath = async (key, publicity = "public") => {
+const withLocalReadableObject = (key, publicity, use) => {
 	const objectKey = normalizeObjectKey(key);
-	const cacheRoot = path.join(getRuntimeTempRoot(), "storage-cache");
-	const cachePath = path.join(cacheRoot, publicity, ...objectKey.split("/"));
-	
-	try {
-		await fsp.access(cachePath, fs.constants.R_OK);
-		return cachePath;
-	} catch {
-		// continue and fill the process-local cache
-	}
-
-	const promiseKey = `${publicity}:${objectKey}`;
-	if(localObjectPromises.has(promiseKey)) {
-		return localObjectPromises.get(promiseKey);
-	}
-
-	const downloadPromise = (async () => {
-		const bucket = getBucket(publicity);
-		const temporaryPath = `${cachePath}.${crypto.randomBytes(6).toString("hex")}.tmp`;
-		await ensureParentDirectory(cachePath);
-		
-		try {
-			const response = await bucket.client.send(new GetObjectCommand({ Bucket: bucket.name, Key: objectKey }));
-			await pipeline(response.Body, fs.createWriteStream(temporaryPath, { flags: "wx" }));
-			await fsp.rename(temporaryPath, cachePath);
-			return cachePath;
-		} catch(error) {
-			await safelyRemoveFile(temporaryPath).catch(() => {});
-			throw error;
-		}
-	})();
-
-	localObjectPromises.set(promiseKey, downloadPromise);
-
-	try {
-		return await downloadPromise;
-	} finally {
-		localObjectPromises.delete(promiseKey);
-	}
+	const bucket = getBucket(publicity);
+	return withCachedArchive(`${publicity}:${objectKey}`, (signal) => bucket.client.send(
+		new GetObjectCommand({ Bucket: bucket.name, Key: objectKey }), { abortSignal: signal }
+	), use);
 };
 
 module.exports = {
 	DEFAULT_PUBLIC_BASE,
 	IMMUTABLE_CACHE_CONTROL,
 	buildSafeObjectFilename,
+	closeStorageClients,
 	deleteObject,
 	deletePrefix,
 	deletePublicUrl,
 	deletePublicUrlWithinPrefix,
 	getPrivateObjectDownloadUrl,
-	getLocalReadableObjectPath,
+	withLocalReadableObject,
 	getPublicBase,
 	getPublicObjectKeyFromUrl,
 	getPublicUrl,
@@ -361,6 +393,6 @@ module.exports = {
 	safelyRemoveFile,
 	uploadBuffer,
 	uploadFile,
-	validatePrivateStorageConfiguration,
+	uploadStream,
 	validateStorageConfiguration,
 };

@@ -36,7 +36,7 @@ export function useAccountSecurityStatus({ authToken, viewerId, method, initialD
 export function useStartAuthProviderLink({ authToken }) {
 	return useMutation({
 		mutationFn: async ({ provider, next }) => {
-			const response = await apiClient.post(`/auth/providers/${provider}/link/start`, { next }, {});
+			const response = await apiClient.post(`/auth/providers/${provider}/link/start`, { next }, { withCredentials: true });
 			return response.data;
 		},
 	});

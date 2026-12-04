@@ -28,7 +28,7 @@ const getRetryDelay = (response, attempt) => {
 };
 
 const scheduleRequest = (operation) => {
-	const minimumInterval = Math.max(100, Number(process.env.CURSEFORGE_REQUEST_INTERVAL_MS) || 350);
+	const minimumInterval = 350;
 	const scheduled = requestTail.then(async () => {
 		const wait = Math.max(0, nextRequestAt - Date.now());
 		if(wait) {
@@ -58,7 +58,7 @@ const request = async (pathname, { searchParams } = {}) => {
 		try {
 			response = await scheduleRequest(() => fetch(url, {
 				headers: { "x-api-key": apiKey, Accept: "application/json" },
-				signal: AbortSignal.timeout(Math.max(5000, Number(process.env.CURSEFORGE_REQUEST_TIMEOUT_MS) || 20000)),
+				signal: AbortSignal.timeout(20_000),
 			}));
 		} catch(error) {
 			lastError = error;

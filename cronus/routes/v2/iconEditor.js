@@ -1,13 +1,13 @@
 const { logger } = require("../../packages/shared/logger");
 
-const { spawn } = require("child_process");
 const express = require("express");
 const fs = require("fs/promises");
 const path = require("path");
 
 const { db } = require("../../config/db");
 const auth = require("../../middleware/auth");
-const { getLocalReadableObjectPath, getPublicObjectKeyFromUrl } = require("../../utils/fileHosting");
+const { withLocalReadableObject, getPublicObjectKeyFromUrl } = require("../../utils/fileHosting");
+const { streamZipEntry } = require("../../utils/archiveExtract");
 const { inspectIconArchive, normalizeArchiveEntry } = require("../../utils/iconEditorAssets");
 const { ORG_PROJECT_PERMISSIONS, hasProjectPermission, resolveProjectAccess } = require("../../utils/organizations");
 
@@ -51,9 +51,9 @@ const getProjectVersion = async (slug, userId) => {
 	return { project, version: versions[0] };
 };
 
-const getArchivePath = async (project, version) => {
+const withArchive = (project, version, use) => {
 	if(version.quarantine_key) {
-		return getLocalReadableObjectPath(version.quarantine_key, "private");
+		return withLocalReadableObject(version.quarantine_key, "private", use);
 	}
 
 	let objectKey = getPublicObjectKeyFromUrl(version.file_url);
@@ -72,26 +72,23 @@ const getArchivePath = async (project, version) => {
 		objectKey = `projects/${project.id}/${fileName}`;
 	}
 
-	return getLocalReadableObjectPath(objectKey, "public");
+	return withLocalReadableObject(objectKey, "public", use);
 };
 
-const getManifest = async (project, version) => {
-	const archivePath = await getArchivePath(project, version);
+const withManifest = (project, version, use) => withArchive(project, version, async (archivePath) => {
 	const archiveStat = await fs.stat(archivePath);
-	const cacheKey = `${version.id}:${archiveStat.size}:${archiveStat.mtimeMs}`;
-	if(manifestCache.has(cacheKey)) {
-		return manifestCache.get(cacheKey);
+	const cacheKey = `${archivePath}:${archiveStat.size}:${archiveStat.mtimeMs}`;
+	if(!manifestCache.has(cacheKey)) {
+		manifestCache.set(cacheKey, inspectIconArchive(archivePath).catch((error) => {
+			manifestCache.delete(cacheKey);
+			throw error;
+		}));
+		if(manifestCache.size > MANIFEST_CACHE_LIMIT) {
+			manifestCache.delete(manifestCache.keys().next().value);
+		}
 	}
-
-	const manifest = await inspectIconArchive(archivePath);
-	const result = { archivePath, manifest };
-	manifestCache.set(cacheKey, result);
-	if(manifestCache.size > MANIFEST_CACHE_LIMIT) {
-		manifestCache.delete(manifestCache.keys().next().value);
-	}
-
-	return result;
-};
+	return use({ archivePath, manifest: await manifestCache.get(cacheKey) });
+});
 
 router.get("/:slug/assets", auth, async (req, res) => {
 	res.setHeader("Cache-Control", "no-store");
@@ -101,7 +98,7 @@ router.get("/:slug/assets", auth, async (req, res) => {
 			return res.status(result.status).json({ message: result.message });
 		}
 
-		const { manifest } = await getManifest(result.project, result.version);
+		const manifest = await withManifest(result.project, result.version, (current) => current.manifest);
 		return res.json({
 			version: {
 				id: result.version.id,
@@ -113,7 +110,7 @@ router.get("/:slug/assets", auth, async (req, res) => {
 		});
 	} catch(error) {
 		logger.error("Error inspecting icon editor assets:", error);
-		return res.status(500).json({ message: "Could not inspect the latest project version" });
+		return res.status(error.statusCode || 500).json({ message: "Could not inspect the latest project version" });
 	}
 });
 
@@ -134,44 +131,19 @@ router.get("/:slug/file", auth, async (req, res) => {
 			return res.status(409).json({ message: "The project version changed. Reopen the icon editor" });
 		}
 
-		const { archivePath, manifest } = await getManifest(result.project, result.version);
-		if(!manifest.entries.has(entry)) {
-			return res.status(404).json({ message: "Asset not found in the latest version" });
-		}
-
-		res.status(200);
-		res.setHeader("Content-Type", CONTENT_TYPES[path.posix.extname(entry).toLowerCase()]);
-		res.setHeader("Content-Disposition", `inline; filename="${path.posix.basename(entry).replace(/"/g, "")}"`);
-
-		const child = spawn("unzip", ["-p", archivePath, entry], {
-			stdio: ["ignore", "pipe", "ignore"],
-		});
-		let bytesSent = 0;
-		let failed = false;
-		child.stdout.on("data", (chunk) => {
-			bytesSent += chunk.length;
-			if(bytesSent > MAX_STREAMED_ASSET_BYTES) {
-				failed = true;
-				child.kill("SIGKILL");
-				res.destroy();
+		return await withManifest(result.project, result.version, async ({ archivePath, manifest }) => {
+			if(!manifest.entries.has(entry)) {
+				return res.status(404).json({ message: "Asset not found in the latest version" });
 			}
-		});
-		child.stdout.on("error", () => res.destroy());
-		child.stdout.pipe(res);
-		res.on("close", () => {
-			if(!res.writableEnded) child.kill("SIGKILL");
-		});
-		child.on("error", () => {
-			if(!res.headersSent) res.status(500).json({ message: "Could not read the project asset" });
-			else res.destroy();
-		});
-		child.on("close", (code) => {
-			if((code !== 0 || failed) && !res.writableEnded) res.destroy();
+			res.status(200);
+			res.setHeader("Content-Type", CONTENT_TYPES[path.posix.extname(entry).toLowerCase()]);
+			res.setHeader("Content-Disposition", `inline; filename="${path.posix.basename(entry).replace(/"/g, "")}"`);
+			await streamZipEntry(archivePath, entry, MAX_STREAMED_ASSET_BYTES, res);
 		});
 	} catch(error) {
 		logger.error("Error streaming icon editor asset:", error);
-		if(!res.headersSent) {
-			return res.status(500).json({ message: "Could not read the project asset" });
+		if(!res.headersSent && !res.destroyed) {
+			return res.status(error.statusCode || 500).json({ message: "Could not read the project asset" });
 		}
 
 		return res.destroy();

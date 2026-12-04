@@ -2,15 +2,19 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
-const jwt = require("jsonwebtoken");
 
 const { logger } = require("./packages/shared/logger");
 const { db } = require("./config/db");
 const { clickhouse } = require("./config/clickhouse");
 const { cacheClient } = require("./config/cache");
+const auth = require("./middleware/auth");
+const { applyAccessIdentity, identifyAccessToken } = auth;
 const { createRateLimiter } = require("./middleware/rateLimit");
 const { errorHandler, requestObservability } = require("./middleware/requestObservability");
-const { validateStorageConfiguration } = require("./utils/fileHosting");
+const { closeMailTransport } = require("./utils/smtpMailer");
+const { startServiceMetrics } = require("./utils/serviceMetrics");
+const { abortArchiveReads } = require("./utils/archiveCache");
+const { closeStorageClients, validateStorageConfiguration } = require("./utils/fileHosting");
 const authRoutes = require("./routes/v1/auth");
 const usersRoutes = require("./routes/v1/users");
 const subscriptionRoutes = require("./routes/v1/subscriptions");
@@ -48,111 +52,57 @@ const startServer = async () => {
 	const app = express();
 
 	app.disable("x-powered-by");
-	app.set("trust proxy", true);
+	app.set("query parser", "extended");
+	const trustedProxies = String(process.env.TRUSTED_PROXY_CIDRS || "").split(",").map((value) => value.trim()).filter(Boolean);
+	app.set("trust proxy", trustedProxies.length ? trustedProxies : false);
 	app.use(requestObservability);
 
-	app.use(cors({
-		origin: true,
-		methods: ["GET", "POST", "OPTIONS", "PATCH", "DELETE", "PUT"],
-		allowedHeaders: [
-			"DNT",
-			"User-Agent",
-			"X-Requested-With",
-			"If-Modified-Since",
-			"Cache-Control",
-			"Content-Type",
-			"Range",
-			"Authorization",
-			"X-Request-ID",
-		],
-		exposedHeaders: ["Content-Length", "Content-Range", "Retry-After", "X-Request-ID"],
-		credentials: true,
+	const credentialOrigins = new Set([
+		"https://modifold.com", "https://www.modifold.com", "http://localhost:3000", "http://127.0.0.1:3000",
+		...(process.env.FRONTEND_BASE || "").split(",").map((value) => value.trim().replace(/\/$/, "")).filter(Boolean),
+	]);
+	app.use(cors((req, callback) => {
+		const origin = req.get("origin");
+		const credentialed = credentialOrigins.has(origin);
+		callback(null, {
+			origin: credentialed ? origin : "*",
+			methods: ["GET", "POST", "OPTIONS", "PATCH", "DELETE", "PUT"],
+			allowedHeaders: [
+				"DNT",
+				"User-Agent",
+				"X-Requested-With",
+				"If-Modified-Since",
+				"Cache-Control",
+				"Content-Type",
+				"Range",
+				"Authorization",
+				"X-Request-ID",
+			],
+			exposedHeaders: ["Content-Length", "Content-Range", "Retry-After", "X-Request-ID"],
+			credentials: credentialed,
+		});
 	}));
 
-	const bodyLimit = process.env.EXPRESS_BODY_LIMIT || "2mb";
-	app.use(express.json({ limit: bodyLimit }));
-	app.use(express.urlencoded({ limit: bodyLimit, extended: true }));
-
-	const tokenCache = new Map();
-	const tokenCacheSizeLimit = Number(process.env.TOKEN_CACHE_MAX_SIZE) || 2000;
-	const tokenCacheTtlMs = Number(process.env.TOKEN_CACHE_TTL_MS) || 2 * 60 * 1000;
-	const tokenCachePruneIntervalMs = Number(process.env.TOKEN_CACHE_PRUNE_INTERVAL_MS) || 60 * 1000;
-
-	const pruneExpiredTokenCacheEntries = () => {
-		const now = Date.now();
-		for(const [token, cached] of tokenCache.entries()) {
-			if(!cached || cached.expiresAt <= now) {
-				tokenCache.delete(token);
-			}
-		}
-	};
-
-	const tokenCachePruneInterval = setInterval(pruneExpiredTokenCacheEntries, tokenCachePruneIntervalMs);
-
-	const authMiddleware = (req, res, next) => {
-		const authHeader = req.headers.authorization;
-		if(authHeader && authHeader.startsWith("Bearer ")) {
-			const token = authHeader.split(" ")[1];
-
-			if(token.startsWith("mf_")) {
-				return next();
-			}
-
-			const now = Date.now();
-			const cached = tokenCache.get(token);
-
-			if(cached && cached.expiresAt > now) {
-				req.user = cached.user;
-				return next();
-			}
-
-			if(cached && cached.expiresAt <= now) {
-				tokenCache.delete(token);
-			}
-
-			try {
-				const decoded = jwt.verify(token, process.env.JWT_SECRET);
-				req.user = decoded;
-
-				const tokenExpMs = typeof decoded.exp === "number" ? decoded.exp * 1000 : now + tokenCacheTtlMs;
-				const cacheExp = Math.min(now + tokenCacheTtlMs, tokenExpMs);
-
-				if(tokenCache.size >= tokenCacheSizeLimit) {
-					const firstKey = tokenCache.keys().next().value;
-					if(firstKey) {
-						tokenCache.delete(firstKey);
-					}
-				}
-
-				tokenCache.set(token, { user: decoded, expiresAt: cacheExp });
-			} catch (error) {
-				// invalid bearer tokens are expected client input and are intentionally not logged
-			}
-		}
-
-		next();
-	};
-
-	app.use(authMiddleware);
+	app.use(identifyAccessToken);
 
 	const rateLimitEnabled = String(process.env.RATE_LIMIT_ENABLED || "true").toLowerCase() !== "false";
 	const globalRateLimiter = createRateLimiter({
 		namespace: "global",
 		requestsPerMinute: Number(process.env.RATE_LIMIT_REQUESTS_PER_MINUTE) || 300,
 		burstSize: Number(process.env.RATE_LIMIT_BURST_SIZE) || 120,
-		expirySeconds: Number(process.env.RATE_LIMIT_EXPIRY_SECONDS) || 300,
+		expirySeconds: 300,
 	});
 	const projectsRateLimiter = createRateLimiter({
 		namespace: "projects",
 		requestsPerMinute: Number(process.env.RATE_LIMIT_PROJECTS_REQUESTS_PER_MINUTE) || 120,
 		burstSize: Number(process.env.RATE_LIMIT_PROJECTS_BURST_SIZE) || 40,
-		expirySeconds: Number(process.env.RATE_LIMIT_EXPIRY_SECONDS) || 300,
+		expirySeconds: 300,
 	});
 	const importsRateLimiter = createRateLimiter({
 		namespace: "imports",
 		requestsPerMinute: Number(process.env.RATE_LIMIT_IMPORTS_REQUESTS_PER_MINUTE) || 12,
 		burstSize: Number(process.env.RATE_LIMIT_IMPORTS_BURST_SIZE) || 6,
-		expirySeconds: Number(process.env.RATE_LIMIT_EXPIRY_SECONDS) || 300,
+		expirySeconds: 300,
 	});
 	if(rateLimitEnabled) {
 		app.use((req, res, next) => {
@@ -164,8 +114,41 @@ const startServer = async () => {
 		});
 	}
 
+	const authenticationRateLimiter = createRateLimiter({ namespace: "auth-sensitive", requestsPerMinute: 20, burstSize: 10, byIp: true, failClosed: true });
+	const sensitiveAuthRequest = /^\/(?:v1\/)?auth\/(?:email-login|email-register\/(?:start|confirm)|(?:github|discord|telegram)-login|2fa\/(?:verify-login|confirm|disable)|password\/recovery(?:\/|$))/;
+	const browserOAuthStart = /^\/(?:v1\/)?auth\/(?:github|discord|telegram|hytale)-start$/;
+	if(rateLimitEnabled) {
+		app.use((req, res, next) => {
+			const sensitive = (req.method === "POST" && sensitiveAuthRequest.test(req.path)) || (req.method === "GET" && browserOAuthStart.test(req.path));
+			return sensitive ? authenticationRateLimiter(req, res, next) : next();
+		});
+	}
+
+	app.use(applyAccessIdentity);
+
+	const bodyLimit = process.env.EXPRESS_BODY_LIMIT || "2mb";
+	app.use(express.json({ limit: bodyLimit }));
+	app.use(express.urlencoded({ limit: bodyLimit, extended: true }));
+	app.use((req, res, next) => {
+		req.body ??= {};
+		next();
+	});
+
 	app.get("/health", (req, res) => {
 		res.status(200).json({ status: "OK", uptime: process.uptime() });
+	});
+
+	app.get("/ready", async (req, res) => {
+		try {
+			await Promise.all([
+				db.query({ sql: "SELECT file_sha256 FROM project_versions LIMIT 0", timeout: 1500 }),
+				db.query({ sql: "SELECT sessions_revoked_at FROM users LIMIT 0", timeout: 1500 }),
+			]);
+			res.json({ status: "ready" });
+		} catch(error) {
+			logger.warn({ event: "readiness_failed", error }, "MySQL readiness check failed");
+			res.status(503).json({ code: "dependency_unavailable" });
+		}
 	});
 
 	app.use("/internal/downloads", internalDownloadsRoutes);
@@ -213,6 +196,7 @@ const startServer = async () => {
 	app.use("/v2/imports", rateLimitEnabled ? importsRateLimiter : (req, res, next) => next(), importsRoutesV2);
 	app.use(errorHandler);
 
+	const stopMetrics = startServiceMetrics();
 	const server = app.listen(SERVER_PORT, () => {
 		logger.info({ event: "server_started", port: SERVER_PORT }, "Server started");
 	});
@@ -224,34 +208,42 @@ const startServer = async () => {
 		server.maxRequestsPerSocket = Number(process.env.HTTP_MAX_REQUESTS_PER_SOCKET) || 250;
 	}
 
+	let shuttingDown = false;
 	const shutdown = async (signal) => {
+		if(shuttingDown) {
+			return;
+		}
+		shuttingDown = true;
 		logger.info({ event: "server_shutdown", signal }, "Closing resources");
-		clearInterval(tokenCachePruneInterval);
-		tokenCache.clear();
+		abortArchiveReads();
+		stopMetrics();
 
-		server.close(async () => {
-			try {
-				await db.end();
-			} catch (error) {
-				logger.warn({ event: "db_close_failed", error }, "Failed to close DB pool");
+		const deadline = setTimeout(() => {
+			logger.warn({ event: "server_shutdown_timeout" }, "Graceful shutdown timed out");
+			server.closeAllConnections?.();
+			process.exit(1);
+		}, 8000);
+		deadline.unref();
+
+		await new Promise((resolve) => server.close(resolve));
+		await closeMailTransport();
+		const resources = [
+			["mysql", () => db.end()],
+			["redis", () => cacheClient.quit()],
+			["r2", closeStorageClients],
+		];
+		if(clickhouse) {
+			resources.push(["clickhouse", () => clickhouse.close()]);
+		}
+
+		const results = await Promise.allSettled(resources.map(([, close]) => Promise.resolve().then(close)));
+		results.forEach((result, index) => {
+			if(result.status === "rejected") {
+				process.exitCode = 1;
+				logger.warn({ event: "dependency_close_failed", dependency: resources[index][0], error: result.reason }, "Failed to close dependency");
 			}
-
-			try {
-				cacheClient.quit();
-			} catch (error) {
-				logger.warn({ event: "redis_close_failed", error }, "Failed to close cache client");
-			}
-
-			try {
-				if(clickhouse) {
-					await clickhouse.close();
-				}
-			} catch (error) {
-				logger.warn({ event: "clickhouse_close_failed", error }, "Failed to close ClickHouse client");
-			}
-
-			process.exit(0);
 		});
+		clearTimeout(deadline);
 	};
 
 	process.once("SIGTERM", () => {

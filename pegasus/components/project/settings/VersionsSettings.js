@@ -16,6 +16,7 @@ import VersionEditFilesModal from "../../../modal/VersionEditFilesModal";
 import ConfirmModal from "@/modal/ConfirmModal";
 import DownloadCount from "@/components/ui/DownloadCount";
 import { DEFAULT_GAME_VERSIONS, getGameVersionLabel, normalizeGameVersionBranches, normalizeGameVersionItemsPayload, sortByKnownGameVersions } from "@/utils/gameVersions";
+import { useVersionUpload } from "@/utils/projects/useVersionUpload";
 import { apiClient, apiFetch } from "@/utils/api/client";
 
 const loaders = [
@@ -111,6 +112,7 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
     const [editingVersionId, setEditingVersionId] = useState(null);
     const [pendingDeleteVersionId, setPendingDeleteVersionId] = useState(null);
     const [editLoading, setEditLoading] = useState(false);
+	const versionUpload = useVersionUpload();
     const [editVersionFile, setEditVersionFile] = useState({ url: "", size: null });
     const [editFormData, setEditFormData] = useState({
         version_number: "",
@@ -259,26 +261,18 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
         }))));
 
         try {
-            const response = await apiFetch(`/projects/${project.slug}/versions`, {
-                method: "POST",
-                body: formDataToSend,
-            });
-
-            if(response.ok) {
-                const result = await response.json();
-                toast.success(t(result.moderation_status === "draft" ? "versions.successDraft" : "versions.successModeration"));
-                setShowUpload(false);
-
-                try {
-                    await refreshVersions();
-                } catch (err) {
-                    toast.error(tProject("errorOccurred"));
-                }
-            } else {
+            const result = await versionUpload.save({ slug: project.slug, form: formDataToSend });
+            toast.success(t(result.moderation_status === "draft" ? "versions.successDraft" : "versions.successModeration"));
+            setShowUpload(false);
+            try {
+                await refreshVersions();
+            } catch {
+                toast.error(tProject("errorOccurred"));
+            }
+        } catch (error) {
+            if(error.name !== "AbortError" && error.code !== "ERR_CANCELED") {
                 setUploadError(t("versions.errors.upload"));
             }
-        } catch {
-            setUploadError(t("versions.errors.upload"));
         } finally {
             setUploadLoading(false);
         }
@@ -644,11 +638,7 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
         }
 
         try {
-            await apiClient.put(`/projects/${project.slug}/versions/${editingVersionId}`, formDataToSend, {
-                headers: {
-                    "Content-Type": "multipart/form-data",
-                },
-            });
+            await versionUpload.save({ slug: project.slug, versionId: editingVersionId, form: formDataToSend });
 
             toast.success(tProject("versionUpdated"));
             closeEditModal();
@@ -659,6 +649,9 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
                 toast.error(tProject("errorOccurred"));
             }
         } catch (err) {
+            if(err.name === "AbortError" || err.code === "ERR_CANCELED") {
+                return;
+            }
             toast.error(err.response?.data?.message || tProject("errorOccurred"));
         } finally {
             setEditLoading(false);
@@ -1081,6 +1074,7 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
 				onAfterClose={resetUploadForm}
 				error={uploadError}
                 uploadLoading={uploadLoading}
+				uploadProgress={versionUpload.progress}
                 uploadStep={uploadStep}
                 uploadSteps={VERSION_UPLOAD_STEPS}
                 uploadFile={uploadFile}

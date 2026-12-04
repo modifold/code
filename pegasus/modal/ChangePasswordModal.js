@@ -1,5 +1,7 @@
 "use client";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { apiFetch } from "@/utils/api/client";
+import { getBrowserSessionToken } from "@/utils/auth/sessionCookies";
 
 import { useState } from "react";
 import Modal from "@/components/ui/AppModal";
@@ -34,6 +36,7 @@ function PasswordInput({ autoComplete, name, placeholder, value, onChange, showP
 
 export default function ChangePasswordModal({ isOpen, authToken, onRequestClose }) {
     const t = useTranslations("SettingsBlogPage");
+	const { renewSession } = useAuth();
     const [form, setForm] = useState({ currentPassword: "", newPassword: "" });
     const [showCurrentPassword, setShowCurrentPassword] = useState(false);
     const [showNewPassword, setShowNewPassword] = useState(false);
@@ -70,6 +73,7 @@ export default function ChangePasswordModal({ isOpen, authToken, onRequestClose 
         setIsSubmitting(true);
 
         try {
+			const previousToken = getBrowserSessionToken();
             const res = await apiFetch(`/auth/password/change`, {
                 method: "POST",
                 headers: {
@@ -84,6 +88,9 @@ export default function ChangePasswordModal({ isOpen, authToken, onRequestClose 
                 return;
             }
 
+			if(data.token) {
+				await renewSession(previousToken, data.token);
+			}
             setForm({ currentPassword: "", newPassword: "" });
             setShowCurrentPassword(false);
             setShowNewPassword(false);

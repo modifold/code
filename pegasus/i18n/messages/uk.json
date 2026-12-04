@@ -1708,7 +1708,9 @@
         "actions": {
           "continue": "Далі",
           "back": "Назад",
-          "uploading": "Завантаження..."
+          "create": "Створити версію",
+          "uploadingProgress": "Завантаження {progress, number, percent}",
+          "creating": "Створюємо версію…"
         }
       }
     },

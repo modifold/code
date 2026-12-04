@@ -3307,6 +3307,21 @@ body.ReactModal__Body--open {
     color: var(--theme-color-text-secondary);
     text-align: center;
 }
+.version-upload-spinner {
+	width: 1em;
+	height: 1em;
+	flex: 0 0 auto;
+	margin-inline-end: 0.4em;
+	border: 2px solid currentColor;
+	border-inline-end-color: transparent;
+	border-radius: 50%;
+	animation: spin 0.75s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+	.version-upload-spinner {
+		animation: none;
+	}
+}
 .version-upload-actions {
     display: flex;
     justify-content: flex-end;

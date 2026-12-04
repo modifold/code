@@ -1711,7 +1711,9 @@
         "actions": {
           "continue": "Continuar",
           "back": "Voltar",
-          "uploading": "Enviando..."
+          "create": "Criar versão",
+          "uploadingProgress": "Enviando {progress, number, percent}",
+          "creating": "Criando versão…"
         }
       }
     },

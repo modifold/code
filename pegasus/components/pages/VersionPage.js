@@ -25,6 +25,7 @@ import UnsavedChangesBar from "@/components/ui/UnsavedChangesBar";
 import { prepareProjectDescriptionMarkdown } from "@/utils/projectDescriptionContent";
 import { projectDescriptionMarkdownComponents } from "@/utils/projectDescriptionMarkdownComponents";
 import { DEFAULT_GAME_VERSIONS, normalizeGameVersionBranches, normalizeGameVersionItemsPayload } from "@/utils/gameVersions";
+import { useVersionUpload } from "@/utils/projects/useVersionUpload";
 import { apiClient } from "@/utils/api/client";
 import { getVersionDownloadUrl, getVersionPrimaryFile } from "@/utils/projects/downloads";
 import { getVersionDownloadHref } from "@/utils/projects/downloadTracking";
@@ -189,6 +190,7 @@ export default function VersionPage({ project, version, authToken, gameVersions 
     const [editingVersionId, setEditingVersionId] = useState(null);
     const [pendingDeleteVersionId, setPendingDeleteVersionId] = useState(null);
     const [editLoading, setEditLoading] = useState(false);
+	const versionUpload = useVersionUpload();
     const [editVersionFile, setEditVersionFile] = useState({ url: "", size: null });
     const [editFormData, setEditFormData] = useState({
         version_number: "",
@@ -593,11 +595,7 @@ export default function VersionPage({ project, version, authToken, gameVersions 
         }
 
         try {
-            await apiClient.put(`/projects/${project.slug}/versions/${editingVersionId}`, formDataToSend, {
-                headers: {
-                    "Content-Type": "multipart/form-data",
-                },
-            });
+            await versionUpload.save({ slug: project.slug, versionId: editingVersionId, form: formDataToSend });
 
             toast.success(t("versionUpdated"));
             closeEditModal();
@@ -608,6 +606,9 @@ export default function VersionPage({ project, version, authToken, gameVersions 
                 toast.error(t("errorOccurred"));
             }
         } catch (err) {
+            if(err.name === "AbortError" || err.code === "ERR_CANCELED") {
+                return;
+            }
             toast.error(err.response?.data?.message || t("errorOccurred"));
         } finally {
             setEditLoading(false);

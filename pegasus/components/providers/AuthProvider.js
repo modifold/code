@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 import { apiFetch } from "@/utils/api/client";
-import { clearBrowserSession, setBrowserSessionToken } from "@/utils/auth/sessionCookies";
+import { clearBrowserSession, getBrowserSessionToken, setBrowserSessionToken } from "@/utils/auth/sessionCookies";
 import { consumeSignInState } from "@/utils/auth/signInState";
 import { commitPendingSignInProvider } from "@/utils/authSignInProvider";
 
@@ -49,6 +49,15 @@ export function AuthProvider({ children, userData }) {
 		router.refresh();
 		return data.user;
 	}), [changeSession, queryClient, router]);
+
+	const renewSession = useCallback(async (previousToken, token) => {
+		const current = revision.current;
+		await pending.current.catch(() => undefined);
+		if(current === revision.current && previousToken === getBrowserSessionToken()) {
+			setBrowserSessionToken(token);
+			router.refresh();
+		}
+	}, [router]);
 
 	const logout = useCallback(() => changeSession(async (isCurrent) => {
 		if(!isCurrent()) return;
@@ -106,7 +115,7 @@ export function AuthProvider({ children, userData }) {
 		handleTelegramAuthResult();
 	}, [completeLogin, t]);
 
-	const context = useMemo(() => ({ isLoggedIn: Boolean(user), user, setUser, completeLogin, logout }), [user, completeLogin, logout]);
+	const context = useMemo(() => ({ isLoggedIn: Boolean(user), user, setUser, completeLogin, renewSession, logout }), [user, completeLogin, renewSession, logout]);
 	return <AuthContext.Provider value={context}>{children}</AuthContext.Provider>;
 }
 

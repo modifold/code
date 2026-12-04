@@ -1,5 +1,6 @@
 const { logger } = require("../packages/shared/logger");
 
+const { getRequestIpAddress } = require("../utils/clientIp");
 const { cacheClient } = require("../config/cache");
 
 const RATE_LIMIT_SCRIPT = `
@@ -33,40 +34,11 @@ local reset_after_ms = math.max(0, new_tat - now_ms)
 return {1, remaining, reset_after_ms, 0}
 `;
 
-const getClientIp = (req) => {
-	const useCloudflareIp = String(process.env.CLOUDFLARE_INTEGRATION || "").toLowerCase() === "true";
-	if(useCloudflareIp) {
-		const cfIp = req.headers["cf-connecting-ip"];
-		if(typeof cfIp === "string" && cfIp.trim()) {
-			return cfIp.trim();
-		}
-	}
-
-	const candidates = [
-		req.headers["x-real-ip"],
-		req.headers["x-forwarded-for"],
-		req.ip,
-		req.socket?.remoteAddress,
-	];
-
-	for(const candidate of candidates) {
-		if(Array.isArray(candidate) && candidate[0]) {
-			return String(candidate[0]).split(",")[0].trim();
-		}
-
-		if(typeof candidate === "string" && candidate.trim()) {
-			return candidate.split(",")[0].trim();
-		}
-	}
-
-	return null;
-};
-
-const createRateLimiter = ({ namespace, requestsPerMinute, burstSize, expirySeconds = 300 }) => {
+const createRateLimiter = ({ namespace, requestsPerMinute, burstSize, expirySeconds = 300, byIp = false, failClosed = false, getSubject }) => {
 	const safeRpm = Math.max(1, Number(requestsPerMinute) || 60);
 	const safeBurst = Math.max(1, Number(burstSize) || safeRpm);
 	const emissionIntervalMs = Math.max(1, Math.floor(60000 / safeRpm));
-	const degradedLogIntervalMs = Number(process.env.REDIS_ERROR_LOG_INTERVAL_MS) || 30000;
+	const degradedLogIntervalMs = 30_000;
 	let lastDegradedLogAt = 0;
 	let suppressedDegradedLogs = 0;
 
@@ -77,7 +49,12 @@ const createRateLimiter = ({ namespace, requestsPerMinute, burstSize, expirySeco
 			return next();
 		}
 
-		const identifier = req.user?.id ? `user:${req.user.id}` : `ip:${getClientIp(req) || "unknown"}`;
+		const subject = getSubject?.(req);
+		if(getSubject && !subject) {
+			return next();
+		}
+		const userId = req.user?.id ?? req.rateLimitUserId;
+		const identifier = subject ? `subject:${subject}` : !byIp && userId ? `user:${userId}` : `ip:${getRequestIpAddress(req) || "unknown"}`;
 		const key = `rl:${namespace}:${identifier}`;
 		const nowMs = Date.now();
 
@@ -107,14 +84,17 @@ const createRateLimiter = ({ namespace, requestsPerMinute, burstSize, expirySeco
 
 			return next();
 		} catch (error) {
-			// fail-open: do not take API down when Redis is degraded
 			if(nowMs - lastDegradedLogAt >= degradedLogIntervalMs) {
 				const suppressedMessage = suppressedDegradedLogs > 0 ? ` (${suppressedDegradedLogs} similar errors suppressed)` : "";
-				logger.warn(`Rate limiter ${namespace} degraded (fail-open)${suppressedMessage}:`, error.message);
+				logger.warn(`Rate limiter ${namespace} degraded (${failClosed ? "fail-closed" : "fail-open"})${suppressedMessage}:`, error.message);
 				lastDegradedLogAt = nowMs;
 				suppressedDegradedLogs = 0;
 			} else {
 				suppressedDegradedLogs += 1;
+			}
+			if(failClosed) {
+				res.setHeader("Retry-After", "1");
+				return res.status(503).json({ code: "dependency_unavailable" });
 			}
 			res.setHeader("x-ratelimit-limit", String(safeBurst));
 			res.setHeader("x-ratelimit-remaining", "1");

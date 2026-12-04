@@ -8,7 +8,7 @@ const bearerPattern = /\bBearer\s+[A-Za-z0-9._~+\/-]+=*/gi;
 const jwtPattern = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g;
 const apiTokenPattern = /\bmf_[A-Za-z0-9_-]+\b/g;
 const urlCredentialPattern = /:\/\/[^\s/:@]+:[^\s/@]+@/g;
-const sensitiveQueryParameterPattern = /([?&](?:access_token|api_key|key|password|secret|signature|token)=)[^&\s]+/gi;
+const sensitiveQueryParameterPattern = /([?&](?:access_token|api_key|code|key|password|secret|signature|state|token|x-amz-[a-z-]+)=)[^&\s]+/gi;
 
 const sanitizeString = (value) => String(value)
 	.replace(bearerPattern, "Bearer [Redacted]")

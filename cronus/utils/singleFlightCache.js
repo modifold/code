@@ -14,62 +14,87 @@ const EXTEND_LOCK_SCRIPT = `
 	return 0
 `;
 
+const WRITE_LOCKED_SNAPSHOT_SCRIPT = `
+	if redis.call("GET", KEYS[1]) == ARGV[1] then
+		return redis.call("SET", KEYS[2], ARGV[2], "EX", ARGV[3])
+	end
+	return false
+`;
+
+const MAX_SNAPSHOT_ENTRIES = 32;
+const MAX_SNAPSHOT_BYTES = 2 * 1024 * 1024;
+const COLD_POLL_INTERVAL_MS = 250;
+
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 const createSingleFlightCache = ({ cacheClient, now = Date.now, random = Math.random } = {}) => {
 	const memorySnapshots = new Map();
 	const localFlights = new Map();
+	const coldWaits = new Map();
+
+	const getMemorySnapshot = (key) => {
+		const snapshot = memorySnapshots.get(key);
+		memorySnapshots.delete(key);
+		if(!snapshot || snapshot.staleUntil <= now()) {
+			return null;
+		}
+
+		memorySnapshots.set(key, snapshot);
+		return snapshot;
+	};
+
+	const rememberSnapshot = (key, snapshot, size) => {
+		memorySnapshots.delete(key);
+		if(size > MAX_SNAPSHOT_BYTES) {
+			return;
+		}
+
+		memorySnapshots.set(key, snapshot);
+		if(memorySnapshots.size > MAX_SNAPSHOT_ENTRIES) {
+			memorySnapshots.delete(memorySnapshots.keys().next().value);
+		}
+	};
 
 	const readSnapshot = async (key) => {
 		try {
 			const { value } = await cacheClient.get(key);
-			if(!value) {
-				const memorySnapshot = memorySnapshots.get(key) || null;
-				if(memorySnapshot && memorySnapshot.staleUntil > now()) {
-					return memorySnapshot;
+			if(value) {
+				const snapshot = JSON.parse(value.toString());
+				if(snapshot && typeof snapshot === "object" && "value" in snapshot && snapshot.staleUntil > now()) {
+					rememberSnapshot(key, snapshot, value.length);
+					return snapshot;
 				}
-
-				memorySnapshots.delete(key);
-				return null;
 			}
-
-			const snapshot = JSON.parse(value.toString());
-			if(!snapshot || typeof snapshot !== "object" || !("value" in snapshot)) {
-				return null;
-			}
-
-			memorySnapshots.set(key, snapshot);
-			return snapshot;
-		} catch(error) {
-			const memorySnapshot = memorySnapshots.get(key) || null;
-			if(memorySnapshot && memorySnapshot.staleUntil > now()) {
-				return memorySnapshot;
-			}
-
-			memorySnapshots.delete(key);
-			return null;
+		} catch {
+			// A recently read snapshot can still be used while Redis is unavailable.
 		}
+
+		return getMemorySnapshot(key);
 	};
 
-	const writeSnapshot = async (key, value, freshTtlSeconds, staleTtlSeconds, jitterRatio) => {
+	const writeSnapshot = async (key, value, freshTtlSeconds, staleTtlSeconds, jitterRatio, lockKey, lockToken) => {
 		const jitterMultiplier = 1 + ((random() * 2) - 1) * jitterRatio;
 		const freshForSeconds = Math.max(1, Math.round(freshTtlSeconds * jitterMultiplier));
+		const expires = freshForSeconds + staleTtlSeconds;
 		const snapshot = {
 			value,
 			freshUntil: now() + freshForSeconds * 1000,
-			staleUntil: now() + (freshForSeconds + staleTtlSeconds) * 1000,
+			staleUntil: now() + expires * 1000,
 		};
-		memorySnapshots.set(key, snapshot);
+		const encoded = JSON.stringify(snapshot);
 
-		try {
-			await cacheClient.set(key, JSON.stringify(snapshot), {
-				expires: freshForSeconds + staleTtlSeconds,
-			});
-		} catch(error) {
-			// the in-process snapshot still provides bounded fallback during Redis outages
+		if(lockToken) {
+			try {
+				const result = await cacheClient.eval(WRITE_LOCKED_SNAPSHOT_SCRIPT, [lockKey, key], [lockToken, encoded, String(expires)]);
+				if(result !== "OK") {
+					return;
+				}
+			} catch {
+				// Keep a bounded fallback when Redis disappears mid-refresh.
+			}
 		}
 
-		return snapshot;
+		rememberSnapshot(key, snapshot, Buffer.byteLength(encoded));
 	};
 
 	const acquireLock = async (lockKey, lockTtlMs) => {
@@ -98,43 +123,58 @@ const createSingleFlightCache = ({ cacheClient, now = Date.now, random = Math.ra
 	};
 
 	const withLockHeartbeat = async (lockKey, token, lockTtlMs, callback) => {
-		const heartbeat = setInterval(() => {
-			cacheClient.eval(EXTEND_LOCK_SCRIPT, [lockKey], [token, String(lockTtlMs)]).catch(() => {});
-		}, Math.max(1000, Math.floor(lockTtlMs / 3)));
-		heartbeat.unref?.();
+		const intervalMs = Math.max(1000, Math.floor(lockTtlMs / 3));
+		let stopped = false;
+		let heartbeat;
+
+		const extend = async () => {
+			await cacheClient.eval(EXTEND_LOCK_SCRIPT, [lockKey], [token, String(lockTtlMs)]).catch(() => undefined);
+			if(!stopped) {
+				schedule();
+			}
+		};
+		const schedule = () => {
+			heartbeat = setTimeout(extend, intervalMs);
+			heartbeat.unref?.();
+		};
+		schedule();
 
 		try {
 			return await callback();
 		} finally {
-			clearInterval(heartbeat);
+			stopped = true;
+			clearTimeout(heartbeat);
 			await releaseLock(lockKey, token);
 		}
 	};
 
-	const runLocalFlight = (key, callback) => {
-		if(localFlights.has(key)) {
-			return localFlights.get(key);
+	const runFlight = (flights, key, callback) => {
+		if(flights.has(key)) {
+			return flights.get(key);
 		}
 
-		const flight = Promise.resolve().then(callback).finally(() => {
-			if(localFlights.get(key) === flight) {
-				localFlights.delete(key);
-			}
-		});
-
-		localFlights.set(key, flight);
+		const flight = Promise.resolve().then(callback).finally(() => flights.delete(key));
+		flights.set(key, flight);
 		return flight;
 	};
 
-	const refresh = ({ key, lockKey, lockToken, build, freshTtlSeconds, staleTtlSeconds, jitterRatio, lockTtlMs }) => runLocalFlight(key, () => {
-		const buildAndStore = async () => {
-			const value = await build();
-			await writeSnapshot(key, value, freshTtlSeconds, staleTtlSeconds, jitterRatio);
-			return value;
-		};
+	const refresh = ({ key, lockKey, lockToken, build, freshTtlSeconds, staleTtlSeconds, jitterRatio, lockTtlMs }) => {
+		const existing = localFlights.get(key);
+		if(existing) {
+			void releaseLock(lockKey, lockToken);
+			return existing;
+		}
 
-		return lockToken ? withLockHeartbeat(lockKey, lockToken, lockTtlMs, buildAndStore) : buildAndStore();
-	});
+		return runFlight(localFlights, key, () => {
+			const buildAndStore = async () => {
+				const value = await build();
+				await writeSnapshot(key, value, freshTtlSeconds, staleTtlSeconds, jitterRatio, lockKey, lockToken);
+				return value;
+			};
+
+			return lockToken ? withLockHeartbeat(lockKey, lockToken, lockTtlMs, buildAndStore) : buildAndStore();
+		});
+	};
 
 	const getOrRefresh = async ({
 		key,
@@ -171,22 +211,19 @@ const createSingleFlightCache = ({ cacheClient, now = Date.now, random = Math.ra
 			return { value, cacheStatus: "uncached" };
 		}
 
-		const waitDeadline = now() + coldWaitMs;
-		while(now() < waitDeadline) {
-			await sleep(Math.min(50, Math.max(1, waitDeadline - now())));
-			const filledSnapshot = await readSnapshot(key);
-			if(filledSnapshot) {
-				return { value: filledSnapshot.value, cacheStatus: "coalesced" };
+		return runFlight(coldWaits, key, async () => {
+			const waitDeadline = now() + coldWaitMs;
+			while(now() < waitDeadline) {
+				await sleep(Math.min(COLD_POLL_INTERVAL_MS, Math.max(1, waitDeadline - now())));
+				const filledSnapshot = await readSnapshot(key);
+				if(filledSnapshot) {
+					return { value: filledSnapshot.value, cacheStatus: "coalesced" };
+				}
 			}
-		}
 
-		const value = await runLocalFlight(key, async () => {
-			const builtValue = await build();
-			await writeSnapshot(key, builtValue, freshTtlSeconds, staleTtlSeconds, jitterRatio);
-			return builtValue;
+			const value = await runFlight(localFlights, key, build);
+			return { value, cacheStatus: "uncached" };
 		});
-
-		return { value, cacheStatus: "uncached" };
 	};
 
 	return {

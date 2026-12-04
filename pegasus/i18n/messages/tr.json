@@ -1711,7 +1711,9 @@
         "actions": {
           "continue": "Devam",
           "back": "Geri",
-          "uploading": "Yükleniyor..."
+          "create": "Sürüm oluştur",
+          "uploadingProgress": "Yükleniyor {progress, number, percent}",
+          "creating": "Sürüm oluşturuluyor…"
         }
       }
     },

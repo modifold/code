@@ -1,14 +1,14 @@
+const { imageUpload } = require("../../middleware/imageUpload");
+const { commitRequestImages, processImage, storeImageForRequest } = require("../../utils/images");
 const { logger } = require("../../packages/shared/logger");
 
 const express = require("express");
 const crypto = require("crypto");
-const jwt = require("jsonwebtoken");
 const slugify = require("slugify");
-const multer = require("multer");
-const sharp = require("sharp");
 const auth = require("../../middleware/auth");
+const optionalAuth = require("../../middleware/optionalAuth");
 const { db } = require("../../config/db");
-const { deletePrefix, deletePublicUrlWithinPrefix, getPublicUrl, uploadBuffer } = require("../../utils/fileHosting");
+const { deletePrefix, deletePublicUrlWithinPrefix } = require("../../utils/fileHosting");
 const { sanitizePlainText, sanitizeExternalUrl, containsEmoji } = require("../../utils/sanitize");
 const { normalizeSlugInput, validateSlug, getSlugValidationMessage } = require("../../utils/slug");
 const { ORG_PERMISSIONS, ORG_PROJECT_PERMISSIONS, PROJECT_COLLABORATOR_PERMISSIONS, DEFAULT_ORGANIZATION_PROJECT_PERMISSIONS, expandProjectPermissions, parsePermissions, getOrganizationMemberAccess, hasProjectPermission, hasOrganizationPermission, logOrganizationAudit } = require("../../utils/organizations");
@@ -29,18 +29,7 @@ const getDefaultProjectPermissions = (permissions) => {
 	const normalizedPermissions = normalizeProjectOverridePermissions(permissions);
 	return normalizedPermissions.length > 0 ? normalizedPermissions : [...DEFAULT_ORGANIZATION_PROJECT_PERMISSIONS];
 };
-const upload = multer({
-    storage: multer.memoryStorage(),
-    limits: { fileSize: 20 * 1024 * 1024 },
-    fileFilter: (req, file, cb) => {
-        const allowed = ["image/jpeg", "image/png", "image/gif", "image/webp"];
-        if(allowed.includes(String(file.mimetype || "").toLowerCase())) {
-            cb(null, true);
-        } else {
-            cb(new Error("Invalid file type"));
-        }
-    },
-});
+const uploadOrganizationIcon = imageUpload({ maxMiB: 20, fields: ["icon"] });
 
 const buildOrganizationSummary = (org) => ({
     id: org.id,
@@ -98,50 +87,6 @@ const sanitizeOptionalOrganizationLink = (value) => {
     }
 
     return { provided: true, value: safeUrl, invalid: false };
-};
-
-const getOptionalViewerId = async (req) => {
-    const authHeader = req.headers.authorization;
-    if(!authHeader || !authHeader.startsWith("Bearer ")) {
-        return null;
-    }
-
-    const token = authHeader.slice(7).trim();
-    if(!token) {
-        return null;
-    }
-
-    if(token.startsWith("mf_")) {
-        try {
-            const [rows] = await db.query(
-                `SELECT user_id, expires_at
-                FROM api_tokens
-                WHERE token = ?
-                LIMIT 1`,
-                [token]
-            );
-
-            if(rows.length === 0) {
-                return null;
-            }
-
-            const apiToken = rows[0];
-            if(apiToken.expires_at && new Date(apiToken.expires_at) < new Date()) {
-                return null;
-            }
-
-            return Number(apiToken.user_id) || null;
-        } catch {
-            return null;
-        }
-    }
-
-    try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        return Number(decoded?.id) || null;
-    } catch {
-        return null;
-    }
 };
 
 router.get("/dashboard/organizations", auth, async (req, res) => {
@@ -322,14 +267,14 @@ router.get("/slug-availability/:slug", auth, async (req, res) => {
     }
 });
 
-router.get("/:slug", async (req, res) => {
+router.get("/:slug", optionalAuth, async (req, res) => {
     try {
         const organization = await getOrganizationBySlug(req.params.slug);
         if(!organization) {
             return res.status(404).json({ message: "Organization not found" });
         }
 
-        const viewerUserId = await getOptionalViewerId(req);
+        const viewerUserId = Number(req.user?.id);
         const viewerAccess = Number.isFinite(viewerUserId) && viewerUserId > 0 ? await getOrganizationMemberAccess(db, organization.id, viewerUserId) : null;
         const canViewAllOrganizationProjects = Boolean(viewerAccess);
 
@@ -747,7 +692,7 @@ router.put("/:slug/links", auth, async (req, res) => {
     }
 });
 
-router.put("/:slug/icon", auth, upload.single("icon"), async (req, res) => {
+router.put("/:slug/icon", auth, uploadOrganizationIcon, async (req, res) => {
     try {
         const organization = await getOrganizationBySlug(req.params.slug);
         if(!organization) {
@@ -763,27 +708,13 @@ router.put("/:slug/icon", auth, upload.single("icon"), async (req, res) => {
             return res.status(400).json({ message: "No icon uploaded" });
         }
 
-        const mime = String(req.file.mimetype || "").toLowerCase();
-        let fileName;
-        let outputBuffer;
-        let outputMime;
-        if(mime === "image/gif") {
-            fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.gif`;
-            outputBuffer = req.file.buffer;
-            outputMime = "image/gif";
-        } else {
-            fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`;
-            outputBuffer = await sharp(req.file.buffer).rotate().webp({ quality: 82, effort: 4 }).toBuffer();
-            outputMime = "image/webp";
-        }
-
-        const objectKey = `organizations/${organization.id}/${fileName}`;
-        await uploadBuffer({ key: objectKey, body: outputBuffer, contentType: outputMime });
-        const iconUrl = getPublicUrl(objectKey);
+        const icon = await processImage(req.file.buffer);
+        const iconUrl = await storeImageForRequest(req, `organizations/${organization.id}`, icon);
         await db.query(
             "UPDATE organizations SET icon_url = ?, updated_at = ? WHERE id = ?",
             [iconUrl, Math.floor(Date.now() / 1000), organization.id]
         );
+		commitRequestImages(req);
 
         await logOrganizationAudit(db, {
             organizationId: organization.id,
@@ -801,7 +732,7 @@ router.put("/:slug/icon", auth, upload.single("icon"), async (req, res) => {
         return res.json({ success: true, icon_url: iconUrl });
     } catch (error) {
         logger.error("Error uploading organization icon:", error);
-        return res.status(500).json({ message: "Error uploading icon" });
+        return res.status(error.statusCode || 500).json({ message: error.statusCode ? error.message : "Error uploading icon" });
     }
 });
 

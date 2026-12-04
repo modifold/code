@@ -1,10 +1,6 @@
 const crypto = require("crypto");
 const path = require("path");
-const { execFile } = require("child_process");
-const { promisify } = require("util");
-
-const execFileAsync = promisify(execFile);
-const MAX_ARCHIVE_LIST_BYTES = 8 * 1024 * 1024;
+const { listZipEntries, readZipEntry } = require("./archiveExtract");
 const MAX_REFERENCE_DOCUMENT_BYTES = 1024 * 1024;
 const MAX_REFERENCE_DOCUMENTS = 240;
 const MAX_ICON_ASSETS = 72;
@@ -138,17 +134,6 @@ const findBestEntry = (sourceEntry, candidates, scoreEntry, minimumScore) => {
 
 const createAssetId = (...parts) => crypto.createHash("sha256").update(parts.join("\0")).digest("base64url").slice(0, 16);
 
-const listArchiveEntries = async (archivePath) => {
-	const { stdout } = await execFileAsync("unzip", ["-l", archivePath], {
-		maxBuffer: MAX_ARCHIVE_LIST_BYTES,
-	});
-
-	return String(stdout || "").split(/\r?\n/).map((line) => {
-		const match = line.match(/^\s*\d+\s+\S+\s+\S+\s+(.+)$/);
-		return match ? normalizeArchiveEntry(match[1].trim()) : null;
-	}).filter(Boolean);
-};
-
 const normalizeReferencedAsset = (value) => {
 	const entry = normalizeArchiveEntry(value);
 	if(!entry) {
@@ -185,20 +170,19 @@ const collectModelTextureReferences = (value, entries, references, depth = 0) =>
 	}
 };
 
-const findReferencedTextures = async (archivePath, entries) => {
+const findReferencedTextures = async (archivePath, entries, signal) => {
 	const references = new Map();
 	const documents = [...entries]
 		.filter((entry) => /^(?:Server|Common)\/(?:Models|Items|Blocks|NPC|Characters|Resources)\/.+\.json$/i.test(entry))
 		.slice(0, MAX_REFERENCE_DOCUMENTS);
 
 	for(let offset = 0; offset < documents.length; offset += 8) {
+		signal.throwIfAborted();
 		const batch = documents.slice(offset, offset + 8);
 		await Promise.all(batch.map(async (entry) => {
 			try {
-				const { stdout } = await execFileAsync("unzip", ["-p", archivePath, entry], {
-					maxBuffer: MAX_REFERENCE_DOCUMENT_BYTES,
-				});
-				collectModelTextureReferences(JSON.parse(String(stdout || "")), entries, references);
+				const contents = await readZipEntry(archivePath, entry, MAX_REFERENCE_DOCUMENT_BYTES, signal);
+				collectModelTextureReferences(JSON.parse(contents.toString("utf8")), entries, references);
 			} catch {}
 		}));
 	}
@@ -207,9 +191,10 @@ const findReferencedTextures = async (archivePath, entries) => {
 };
 
 const inspectIconArchive = async (archivePath) => {
-	const entries = await listArchiveEntries(archivePath);
+	const signal = AbortSignal.timeout(20_000);
+	const entries = (await listZipEntries(archivePath)).filter((entry) => normalizeArchiveEntry(entry) === entry);
 	const entrySet = new Set(entries);
-	const referencedTextures = await findReferencedTextures(archivePath, entrySet);
+	const referencedTextures = await findReferencedTextures(archivePath, entrySet, signal);
 	const models = entries.filter((entry) => (
 		entry.toLowerCase().endsWith(".blockymodel") &&
 		isRenderableAssetPath(entry) &&

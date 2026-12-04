@@ -1,16 +1,14 @@
+const { imageUpload } = require("../../middleware/imageUpload");
+const { commitRequestImages, processImage, storeImageForRequest } = require("../../utils/images");
 const { logger } = require("../../packages/shared/logger");
 
 const express = require("express");
 const { db } = require("../../config/db");
 const auth = require("../../middleware/auth");
 const router = express.Router();
-const multer = require("multer");
-const sharp = require("sharp");
-const fs = require("fs").promises;
-const path = require("path");
 const { sanitizePlainText, containsEmoji } = require("../../utils/sanitize");
 const { validateSlug } = require("../../utils/slug");
-const { buildSafeObjectFilename, deleteObject, getPublicObjectKeyFromUrl, getPublicUrl, getUploadTempRoot, uploadFile } = require("../../utils/fileHosting");
+const { deleteObject, getPublicObjectKeyFromUrl } = require("../../utils/fileHosting");
 const { parsePagination, normalizeSearch } = require("../../utils/queryPagination");
 const { ACHIEVEMENT_CODES, awardAchievementToUser } = require("../../utils/achievements");
 const { getVisibleProfileBadge } = require("../../utils/profileBadges");
@@ -65,64 +63,7 @@ const deleteUserAvatarUrl = async (url, userId) => {
 	}
 };
 
-const storage = multer.diskStorage({
-	destination: async (req, file, cb) => {
-		try {
-			const destination = getUploadTempRoot();
-			await fs.mkdir(destination, { recursive: true });
-			cb(null, destination);
-		} catch(error) {
-			cb(error);
-		}
-    },
-    filename: (req, file, cb) => {
-        cb(null, buildSafeObjectFilename(file.originalname));
-    },
-});
-
-const fileFilter = (req, file, cb) => {
-    const allowedTypes = ["image/jpeg", "image/png", "image/gif"];
-    if(allowedTypes.includes(file.mimetype)) {
-        cb(null, true);
-    } else {
-        cb(new Error("Invalid file type. Only JPEG, PNG, and GIF are allowed."), false);
-    }
-};
-
-const upload = multer({
-    storage,
-    limits: { fileSize: 20 * 1024 * 1024 },
-    fileFilter,
-});
-
-const convertImageToWebp = async (file) => {
-    if(!file) {
-        return file;
-    }
-
-    const mimeType = (file.mimetype || "").toLowerCase();
-    if(mimeType === "image/gif") {
-        return file;
-    }
-
-    const fileNameWithoutExt = path.parse(file.filename).name;
-    const webpFilename = `${fileNameWithoutExt}.webp`;
-    const webpPath = path.join(path.dirname(file.path), webpFilename);
-
-    const webpBuffer = await sharp(file.path).rotate().webp({ quality: 82, effort: 4 }).toBuffer();
-
-    await fs.writeFile(webpPath, webpBuffer);
-    if(webpPath !== file.path) {
-        await fs.unlink(file.path);
-    }
-
-    return {
-        ...file,
-        filename: webpFilename,
-        path: webpPath,
-        mimetype: "image/webp",
-    };
-};
+const uploadModerationAvatar = imageUpload({ maxMiB: 20, fields: ["avatar"] });
 
 router.get("/", auth, requireModerator, async (req, res) => {
 	try {
@@ -219,12 +160,13 @@ router.put("/:id/achievements/:code", auth, requireAdmin, async (req, res) => {
 	}
 });
 
-router.put("/:id", auth, requireAdmin, upload.single("avatar"), async (req, res) => {
+router.put("/:id", auth, requireAdmin, uploadModerationAvatar, async (req, res) => {
 	let connection;
-	let avatarFile = req.file;
+	const avatarFile = req.file;
 	try {
 		const id = userIdFrom(req.params.id);
 		const { username, email, slug, description, isRole } = req.body;
+		const avatarUrl = avatarFile ? await storeImageForRequest(req, `users/${id}/avatar`, await processImage(avatarFile.buffer)) : null;
 		connection = await db.getConnection();
 		await connection.beginTransaction();
 		const [targetRows] = await connection.query("SELECT " + userFields + " FROM users WHERE id = ? FOR UPDATE", [id]);
@@ -314,15 +256,13 @@ router.put("/:id", auth, requireAdmin, upload.single("avatar"), async (req, res)
 			throw validationError("emptyUpdate", "No data provided for update");
 		}
 
-		if(avatarFile) {
-			avatarFile = await convertImageToWebp(avatarFile);
-			const objectKey = "users/" + id + "/avatar/" + avatarFile.filename;
-			await uploadFile({ key: objectKey, filePath: avatarFile.path, contentType: avatarFile.mimetype });
-			updates.avatar = getPublicUrl(objectKey);
+		if(avatarUrl) {
+			updates.avatar = avatarUrl;
 		}
 
 		await connection.query("UPDATE users SET ? WHERE id = ?", [updates, id]);
 		await connection.commit();
+		commitRequestImages(req);
 		if(updates.avatar && targetUser.avatar !== updates.avatar) {
 			await deleteUserAvatarUrl(targetUser.avatar, id).catch((error) => logger.warn("Failed to delete replaced user avatar:", error));
 		}

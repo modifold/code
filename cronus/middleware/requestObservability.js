@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 
+const { recordServiceMetric } = require("../utils/serviceMetrics");
 const { logger, requestContext } = require("../packages/shared/logger");
 
 const requestIdPattern = /^[A-Za-z0-9._:-]{1,128}$/;
@@ -31,6 +32,9 @@ const requestObservability = (req, res, next) => {
 
 	const originalJson = res.json.bind(res);
 	res.json = (body) => {
+		if(res.statusCode === 503 && body?.code === "dependency_unavailable") {
+			return originalJson({ message: "Service temporarily unavailable", code: body.code, requestId });
+		}
 		if(res.statusCode >= 500) {
 			return originalJson({
 				message: "Internal server error",
@@ -38,27 +42,33 @@ const requestObservability = (req, res, next) => {
 				requestId,
 			});
 		}
-		
+
 		return originalJson(body);
 	};
 
-	res.once("finish", () => {
-		if(!shouldLogResponse(res.statusCode)) {
+	const observe = (aborted) => {
+		const durationMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
+		const mount = String(req.baseUrl || "").split("/").filter(Boolean).slice(0, 2).join("/");
+		const route = typeof req.route?.path === "string" ? `/${mount}${mount ? "." : ""}${req.route.path}` : "unmatched";
+		recordServiceMetric(`http:${req.method}:${route}`, durationMs, { failed: aborted || res.statusCode >= 500 });
+		if(!aborted && !shouldLogResponse(res.statusCode)) {
 			return;
 		}
-
-		const durationMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
-		const fields = {
-			event: "http_request",
+		const level = res.statusCode >= 500 ? "error" : aborted || res.statusCode >= 400 ? "warn" : "info";
+		logger[level]({
+			event: aborted ? "http_request_aborted" : "http_request",
 			requestId,
 			method: req.method,
-			path: String(req.originalUrl || "").split("?")[0],
+			route,
 			statusCode: res.statusCode,
 			durationMs: Number(durationMs.toFixed(2)),
-			userId: req.user?.id || null,
-		};
-		const level = res.statusCode >= 500 ? "error" : res.statusCode >= 400 ? "warn" : "info";
-		logger[level](fields, "HTTP request completed");
+		}, aborted ? "HTTP request aborted" : "HTTP request completed");
+	};
+	res.once("finish", () => observe(false));
+	res.once("close", () => {
+		if(!res.writableFinished) {
+			observe(true);
+		}
 	});
 
 	requestContext.run({ requestId }, next);
@@ -75,7 +85,7 @@ const errorHandler = (error, req, res, next) => {
 		event: "unhandled_request_error",
 		requestId: req.id,
 		method: req.method,
-		path: String(req.originalUrl || "").split("?")[0],
+		route: typeof req.route?.path === "string" ? req.route.path : "unmatched",
 		error,
 	}, "Unhandled request error");
 
