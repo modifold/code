@@ -2810,7 +2810,6 @@
   "Organizations": {
     "dashboard": {
       "title": "Organizaciones",
-	  "description": "Gestiona tus organizaciones, miembros y acceso a proyectos.",
       "create": "Crear organización",
       "empty": "Aún no perteneces a ninguna organización.",
       "noSummary": "Sin resumen",

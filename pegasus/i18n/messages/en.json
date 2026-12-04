@@ -2992,7 +2992,6 @@
   "Organizations": {
     "dashboard": {
       "title": "Organizations",
-	  "description": "Manage your organizations, members, and project access.",
       "create": "Create organization",
       "empty": "You are not a member of any organization yet.",
       "noSummary": "No summary",

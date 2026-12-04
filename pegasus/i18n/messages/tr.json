@@ -2810,7 +2810,6 @@
   "Organizations": {
     "dashboard": {
       "title": "Organizasyonlar",
-	  "description": "Organizasyonlarınızı, üyeleri ve proje erişimini yönetin.",
       "create": "Organizasyon oluştur",
       "empty": "Henüz hiçbir organizasyona üye değilsin.",
       "noSummary": "Özet yok",
