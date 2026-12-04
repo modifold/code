@@ -46,10 +46,9 @@
       "title": "Mod jams — Modifold",
       "description": "Explora mod jams de la comunidad, únete a retos creativos, vota y consulta resultados en Modifold."
     },
-    "title": "Mod jams de la comunidad",
-    "description": "Únete a retos creativos, descubre lo que crea la comunidad, vota por tus favoritos y revisa eventos finalizados.",
+    "title": "Organiza tu propio mod jam",
+    "description": "Reúne a tu comunidad: crea un mod jam, invita a participantes y comparte sus creaciones en Modifold.",
     "create": "Crear mod jam",
-    "createFirst": "Crear mod jam",
     "loginToCreate": "Inicia sesión para crear un mod jam",
     "statsLabel": "Estadísticas de mod jams",
     "stats": {
@@ -61,7 +60,8 @@
     "catalogDescription": "Eventos aprobados de la comunidad, activos y finalizados.",
     "filtersLabel": "Filtros de mod jams",
     "sidebar": {
-      "status": "Filtros"
+      "status": "Filtros",
+      "filterStatus": "Estado"
     },
     "links": {
       "title": "Enlaces",
@@ -315,7 +315,7 @@
     "submissionsCount": "{count} participaciones",
     "votesCount": "{count} puntos",
     "emptyTitle": "Todavía no hay mod jams",
-    "emptyDescription": "Los mod jams aprobados aparecerán aquí. Puedes crear el primero y enviarlo a moderación.",
+    "emptyDescription": "Los mod jams aprobados aparecerán aquí.",
     "emptyFilteredTitle": "No hay nada en esta sección",
     "emptyFilteredDescription": "Prueba otro filtro o vuelve cuando empiece el próximo evento."
   },

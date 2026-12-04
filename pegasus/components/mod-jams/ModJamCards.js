@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import "@/styles/Browse.css";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 import ModJamCreationModal from "@/modal/ModJamCreationModal";
@@ -57,7 +58,7 @@ export default function ModJamCatalog({ initialJams = [], authToken = "" }) {
 					<ModJamCatalogHero t={t} onCreate={openCreationModal} />
 
 					<div className="issues-shell">
-						<ModJamCatalogSidebar filters={filters} activeFilter={filter} title={t("sidebar.status")} createLabel={t("create")} onFilterSelect={setFilter} onCreate={openCreationModal} />
+						<ModJamCatalogSidebar filters={filters} activeFilter={filter} title={t("sidebar.status")} statusLabel={t("sidebar.filterStatus")} onFilterSelect={setFilter} />
 
 						<section className="issues-content">
 							{filteredJams.length > 0 ? (
@@ -65,7 +66,7 @@ export default function ModJamCatalog({ initialJams = [], authToken = "" }) {
 									{filteredJams.map((jam) => <ModJamCard key={jam.id} jam={jam} />)}
 								</div>
 							) : (
-								<ModJamEmptyState hasJams={initialJams.length > 0} t={t} onCreate={openCreationModal} />
+								<ModJamEmptyState hasJams={initialJams.length > 0} t={t} />
 							)}
 						</section>
 					</div>

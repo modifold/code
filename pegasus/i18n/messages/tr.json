@@ -46,10 +46,9 @@
       "title": "Mod jamleri — Modifold",
       "description": "Topluluk mod jamlerini keşfedin, yaratıcı etkinliklere katılın, oy verin ve sonuçları Modifold'da görün."
     },
-    "title": "Topluluk mod jamleri",
-    "description": "Yaratıcı etkinliklere katılın, topluluğun neler yaptığını keşfedin, favorilerinize oy verin ve biten etkinliklere geri dönün.",
+    "title": "Kendi mod jamini düzenle",
+    "description": "Topluluğunu bir araya getir: mod jam oluştur, katılımcıları davet et ve eserlerini Modifold’da paylaş.",
     "create": "Mod jam oluştur",
-    "createFirst": "Mod jam oluştur",
     "loginToCreate": "Mod jam oluşturmak için giriş yapın",
     "statsLabel": "Mod jam istatistikleri",
     "stats": {
@@ -61,7 +60,8 @@
     "catalogDescription": "Topluluğun onaylanmış aktif ve tamamlanmış etkinlikleri.",
     "filtersLabel": "Mod jam filtreleri",
     "sidebar": {
-      "status": "Filtreler"
+      "status": "Filtreler",
+      "filterStatus": "Durum"
     },
     "links": {
       "title": "Bağlantılar",
@@ -315,7 +315,7 @@
     "submissionsCount": "{count} gönderi",
     "votesCount": "{count} puan",
     "emptyTitle": "Henüz mod jam yok",
-    "emptyDescription": "Onaylanan mod jamleri burada görünecek. İlkini oluşturup moderasyona gönderebilirsiniz.",
+    "emptyDescription": "Onaylanan mod jamleri burada görünecek.",
     "emptyFilteredTitle": "Bu bölüm boş",
     "emptyFilteredDescription": "Başka bir filtre deneyin veya bir sonraki etkinlik başladığında tekrar bakın."
   },
