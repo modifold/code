@@ -38,7 +38,12 @@ export default function ModJamsDashboardPage({ authToken, initialJams = [] }) {
 					<div className="notifications__header" style={{ justifyContent: "space-between" }}>
 						<span className="notifications__header-text">{t("title")}</span>
 
-						<button type="button" className="button button--size-m button--type-primary button--active-transform" onClick={() => setIsCreateModalOpen(true)}>
+						<button type="button" className="button button--size-m button--type-primary button--active-transform button--with-icon" onClick={() => setIsCreateModalOpen(true)}>
+							<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+								<path d="M5 12h14" />
+								<path d="M12 5v14" />
+							</svg>
+
 							{t("create")}
 						</button>
 					</div>
