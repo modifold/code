@@ -877,6 +877,10 @@ body[data-feature-flag-frosted-menus="true"] .account-menu-root {
 	--button-height: 36px;
 	--button-text-color: var(--theme-color-text-primary);
 	gap: 6px;
+	transition: transform .05s ease-in-out;
+}
+.header__nav-link:active {
+	transform: scale(.97);
 }
 .header__nav-link svg {
 	flex: none;
