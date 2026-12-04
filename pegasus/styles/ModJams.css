@@ -78,13 +78,13 @@
 	opacity: 0.90;
 }
 .mod-jams-catalog-hero__golem {
-	width: 100%;
-    max-width: 280px;
-    position: absolute;
-    top: -60px;
-    right: 100px;
-    z-index: 1;
+	z-index: 1;
 	pointer-events: none;
+	width: 100%;
+	max-width: 350px;
+	position: absolute;
+	top: -15px;
+	right: 40px;
 }
 .mod-jams-filters {
 	padding: 16px;
