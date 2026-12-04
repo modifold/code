@@ -20,7 +20,6 @@ const registerProjectCatalogRoutes = (router) => {
 			const fullTextSearch = buildBooleanFullTextSearch(search);
 			const tags = normalizeCsvFilter(req.query.tags, { name: "tags" });
 			const gameVersions = normalizeGameVersionBranches(normalizeCsvFilter(req.query.game_versions, { name: "game_versions", maxItems: 128 }));
-			const loaders = normalizeCsvFilter(req.query.loaders, { name: "loaders" });
 			const normalizedDependencyProject = normalizeSearch(req.query.dependency_project, { maxLength: 120 });
 			const normalizedDependencyType = normalizeEnum(req.query.dependency_type, ["required", "optional", "embedded"], "required", {
 				name: "dependency type",
@@ -36,7 +35,6 @@ const registerProjectCatalogRoutes = (router) => {
 				search,
 				tags,
 				game_versions: gameVersions,
-				loaders,
 				dependency_project: normalizedDependencyProject,
 				dependency_type: normalizedDependencyProject ? normalizedDependencyType : null,
 			};
@@ -57,7 +55,7 @@ const registerProjectCatalogRoutes = (router) => {
 				page: cursor ? null : pagination.page,
 				cursor: cursor ? req.query.cursor : null,
 			};
-			const cacheable = !search && tags.length === 0 && gameVersions.length === 0 && loaders.length === 0 && !normalizedDependencyProject;
+			const cacheable = !search && tags.length === 0 && gameVersions.length === 0 && !normalizedDependencyProject;
 			const cacheGeneration = cacheable ? await getCacheGeneration("projects") : null;
 			const cacheKey = cacheable ? createCanonicalCacheKey(`modifold_projects_${cacheGeneration}`, canonicalQuery) : null;
 
@@ -74,7 +72,6 @@ const registerProjectCatalogRoutes = (router) => {
 				u.username, u.slug AS user_slug, u.avatar, u.id AS user_id, u.isVerified, u.active_profile_badge AS activeProfileBadge,
 				o.id AS organization_id, o.slug AS organization_slug, o.name AS organization_name, o.icon_url AS organization_icon_url, o.summary AS organization_summary,
 				(SELECT display_version.game_versions FROM project_versions display_version WHERE display_version.project_id = p.id AND display_version.moderation_status = 'approved' ORDER BY display_version.created_at DESC, display_version.id DESC LIMIT 1) AS game_versions,
-				(SELECT display_version.loaders FROM project_versions display_version WHERE display_version.project_id = p.id AND display_version.moderation_status = 'approved' ORDER BY display_version.created_at DESC, display_version.id DESC LIMIT 1) AS loaders,
 				(SELECT url FROM project_gallery WHERE project_id = p.id AND featured = 1 ORDER BY id ASC LIMIT 1) AS featured_image
 				FROM projects p
 				LEFT JOIN users u ON p.user_id = u.id
@@ -111,7 +108,7 @@ const registerProjectCatalogRoutes = (router) => {
 				addFilterParams(...tags);
 			}
 
-			if(gameVersions.length > 0 || loaders.length > 0) {
+			if(gameVersions.length > 0) {
 				const compatibilityWhere = ["compatible_version.project_id = p.id", "compatible_version.moderation_status = 'approved'"];
 				const compatibilityParams = [];
 				if(gameVersions.length > 0) {
@@ -123,11 +120,6 @@ const registerProjectCatalogRoutes = (router) => {
 					)))];
 					compatibilityWhere.push(`(${compatibleValues.map(() => "JSON_CONTAINS(compatible_version.game_versions, ?)").join(" OR ")})`);
 					compatibilityParams.push(...compatibleValues.map(JSON.stringify));
-				}
-
-				if(loaders.length > 0) {
-					compatibilityWhere.push(`(${loaders.map(() => "JSON_CONTAINS(compatible_version.loaders, ?)").join(" OR ")})`);
-					compatibilityParams.push(...loaders.map(JSON.stringify));
 				}
 
 				whereClause += ` AND EXISTS (SELECT 1 FROM project_versions compatible_version WHERE ${compatibilityWhere.join(" AND ")})`;
@@ -196,7 +188,6 @@ const registerProjectCatalogRoutes = (router) => {
 					license: { id: project.license_id, name: project.license_name },
 					tags: project.tags ? project.tags.split(",").map((tag) => tag.trim()) : [],
 					game_versions: normalizeGameVersionBranches(parseVersionArray(project.game_versions)),
-					loaders: parseVersionArray(project.loaders),
 					gallery: project.featured_image ? [{ url: project.featured_image, featured: 1 }] : [],
 					owner: project.organization_slug ? {
 						id: project.organization_id,

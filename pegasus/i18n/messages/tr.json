@@ -616,7 +616,6 @@
       "versions": "Sürümler",
       "gameVersion": "Oyun sürümleri",
       "gameChannel": "Kanallar",
-      "loader": "Yükleyiciler",
       "comments": "Yorumlar",
       "issues": "Issues"
     },
@@ -655,10 +654,8 @@
     "changelog": "Değişiklik günlüğü",
     "releaseChannel": "Yayın kanalı",
     "gameVersions": "Oyun sürümleri",
-    "loaders": "Yükleyiciler",
     "file": "Dosya",
     "selectGameVersions": "Oyun sürümlerini seçin",
-    "selectLoaders": "Yükleyicileri seçin",
     "update": "Güncelle",
     "updating": "Güncelleniyor...",
     "delete": "Sil",
@@ -751,7 +748,6 @@
         "title": "Meta verileri",
         "gameVersion": "Oyun sürümü",
         "hytaleVersions": "Hytale sürümleri",
-        "platform": "Platform",
         "releaseChannel": "Yayın kanalı",
         "downloads": "İndirmeler",
         "publicationDate": "Yayın tarihi",
@@ -760,8 +756,7 @@
     },
     "filters": {
       "gameVersionsAria": "Oyun sürümlerine göre filtrele",
-      "channelsAria": "Kanallara göre filtrele",
-      "loadersAria": "Yükleyicilere göre filtrele"
+      "channelsAria": "Kanallara göre filtrele"
     },
     "gallery": {
       "thumbnails": "Galeri küçük resimleri",
@@ -1073,7 +1068,6 @@
     "showPrereleases": "Ön sürümleri göster",
     "showMoreCategories": "Daha fazla göster",
     "showLessCategories": "Daha az göster",
-    "loader": "Yükleyici",
     "categories": "Kategoriler",
     "clearFilters": "Filtreleri temizle",
     "clearAllFilters": "Tüm filtreleri temizle",
@@ -1619,7 +1613,7 @@
     },
     "versions": {
       "errors": {
-        "selectVersionsAndLoaders": "Lütfen en az bir oyun sürümü ve bir yükleyici seçin",
+        "selectGameVersion": "Lütfen en az bir oyun sürümü seçin",
         "upload": "Sürüm yüklenemedi",
         "fileTooLarge": "Dosya çok büyük. Maksimum boyut 100 MB"
       },
@@ -1670,8 +1664,7 @@
         "versionNumber": "Sürüm numarası",
         "changelog": "Değişiklik günlüğü",
         "releaseChannel": "Yayın kanalı",
-        "gameVersions": "Oyun sürümleri",
-        "loaders": "Yükleyiciler"
+        "gameVersions": "Oyun sürümleri"
       },
       "placeholders": {
         "versionNumber": "ör. 1.0",
@@ -1688,8 +1681,6 @@
       },
       "selectGameVersions": "Oyun sürümlerini seç",
       "selectedGameVersions": "{count, plural, one {# seçildi} other {# seçildi}}",
-      "selectLoaders": "Yükleyicileri seç",
-      "selectedLoaders": "{count, plural, one {# seçildi} other {# seçildi}}",
       "actions": {
         "upload": "Sürümü yükle"
       },

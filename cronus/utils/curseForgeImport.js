@@ -698,8 +698,8 @@ const importVersions = async ({ project, mod, onProgress, signal }) => {
 			try {
 				await db.query(
 					`INSERT INTO project_versions
-					(id, project_id, version_number, changelog, release_channel, file_url, quarantine_key, source_platform, source_file_id, file_size, file_sha256, game_versions, loaders, moderation_status, scan_requested_at)
-					VALUES (?, ?, ?, NULL, ?, NULL, ?, 'curseforge', ?, ?, ?, ?, ?, 'draft', NULL)`,
+					(id, project_id, version_number, changelog, release_channel, file_url, quarantine_key, source_platform, source_file_id, file_size, file_sha256, game_versions, moderation_status, scan_requested_at)
+					VALUES (?, ?, ?, NULL, ?, NULL, ?, 'curseforge', ?, ?, ?, ?, 'draft', NULL)`,
 					[
 						versionId,
 						project.id,
@@ -710,7 +710,6 @@ const importVersions = async ({ project, mod, onProgress, signal }) => {
 						size,
 						sha256,
 						JSON.stringify(gameVersions),
-						JSON.stringify(["Vanilla"]),
 					]
 				);
 			} catch(error) {

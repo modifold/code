@@ -703,7 +703,6 @@
       "versions": "Versions",
       "gameVersion": "Game Versions",
       "gameChannel": "Channels",
-      "loader": "Loaders",
       "comments": "Comments",
       "issues": "Issues"
     },
@@ -742,10 +741,8 @@
     "changelog": "Changelog",
     "releaseChannel": "Release Channel",
     "gameVersions": "Game Versions",
-    "loaders": "Loaders",
     "file": "File",
     "selectGameVersions": "Select Game Versions",
-    "selectLoaders": "Select Loaders",
     "update": "Update",
     "updating": "Updating...",
     "delete": "Delete",
@@ -838,7 +835,6 @@
         "title": "Metadata",
         "gameVersion": "Game Version",
         "hytaleVersions": "Hytale versions",
-        "platform": "Platform",
         "releaseChannel": "Release channel",
         "downloads": "Downloads",
         "publicationDate": "Publication date",
@@ -847,8 +843,7 @@
     },
     "filters": {
       "gameVersionsAria": "Filter by game versions",
-      "channelsAria": "Filter by channels",
-      "loadersAria": "Filter by loaders"
+      "channelsAria": "Filter by channels"
     },
     "gallery": {
       "thumbnails": "Gallery thumbnails",
@@ -1160,7 +1155,6 @@
     "showPrereleases": "Show pre-releases",
     "showMoreCategories": "Show more",
     "showLessCategories": "Show less",
-    "loader": "Loader",
     "categories": "Categories",
     "clearFilters": "Clear Filters",
     "clearAllFilters": "Clear all filters",
@@ -1797,7 +1791,7 @@
     },
     "versions": {
       "errors": {
-        "selectVersionsAndLoaders": "Please select at least one game version and loader",
+        "selectGameVersion": "Please select at least one game version",
         "upload": "Error uploading version",
         "fileTooLarge": "File is too large. Maximum size is 100 MB"
       },
@@ -1848,8 +1842,7 @@
         "versionNumber": "Version Number",
         "changelog": "Changelog",
         "releaseChannel": "Release Channel",
-        "gameVersions": "Game Versions",
-        "loaders": "Loaders"
+        "gameVersions": "Game Versions"
       },
       "placeholders": {
         "versionNumber": "e.g., 1.0",
@@ -1866,8 +1859,6 @@
       },
       "selectGameVersions": "Select game versions",
       "selectedGameVersions": "{count, plural, one {# selected} other {# selected}}",
-      "selectLoaders": "Select loaders",
-      "selectedLoaders": "{count, plural, one {# selected} other {# selected}}",
       "actions": {
         "upload": "Upload Version"
       },

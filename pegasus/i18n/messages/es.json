@@ -616,7 +616,6 @@
       "versions": "Versiones",
       "gameVersion": "Versiones del juego",
       "gameChannel": "Canales",
-      "loader": "Loaders",
       "comments": "Comentarios",
       "issues": "Issues"
     },
@@ -655,10 +654,8 @@
     "changelog": "Registro de cambios",
     "releaseChannel": "Canal de lanzamiento",
     "gameVersions": "Versiones del juego",
-    "loaders": "Loaders",
     "file": "Archivo",
     "selectGameVersions": "Seleccionar versiones del juego",
-    "selectLoaders": "Seleccionar loaders",
     "update": "Actualizar",
     "updating": "Actualizando...",
     "delete": "Eliminar",
@@ -751,7 +748,6 @@
         "title": "Metadatos",
         "gameVersion": "Versión del juego",
         "hytaleVersions": "Versiones de Hytale",
-        "platform": "Plataforma",
         "releaseChannel": "Canal de lanzamiento",
         "downloads": "Descargas",
         "publicationDate": "Fecha de publicación",
@@ -760,8 +756,7 @@
     },
     "filters": {
       "gameVersionsAria": "Filtrar por versiones del juego",
-      "channelsAria": "Filtrar por canales",
-      "loadersAria": "Filtrar por loaders"
+      "channelsAria": "Filtrar por canales"
     },
     "gallery": {
       "thumbnails": "Miniaturas de la galería",
@@ -1073,7 +1068,6 @@
     "showPrereleases": "Mostrar versiones preliminares",
     "showMoreCategories": "Mostrar más",
     "showLessCategories": "Mostrar menos",
-    "loader": "Loader",
     "categories": "Categorías",
     "clearFilters": "Limpiar filtros",
     "clearAllFilters": "Limpiar todos los filtros",
@@ -1619,7 +1613,7 @@
     },
     "versions": {
       "errors": {
-        "selectVersionsAndLoaders": "Selecciona al menos una versión del juego y un loader",
+        "selectGameVersion": "Selecciona al menos una versión del juego",
         "upload": "Error al subir la versión",
         "fileTooLarge": "El archivo es demasiado grande. El tamaño máximo es 100 MB"
       },
@@ -1670,8 +1664,7 @@
         "versionNumber": "Número de versión",
         "changelog": "Registro de cambios",
         "releaseChannel": "Canal de lanzamiento",
-        "gameVersions": "Versiones del juego",
-        "loaders": "Loaders"
+        "gameVersions": "Versiones del juego"
       },
       "placeholders": {
         "versionNumber": "p. ej., 1.0",
@@ -1688,8 +1681,6 @@
       },
       "selectGameVersions": "Seleccionar versiones del juego",
       "selectedGameVersions": "{count, plural, one {# seleccionada} other {# seleccionadas}}",
-      "selectLoaders": "Seleccionar loaders",
-      "selectedLoaders": "{count, plural, one {# seleccionado} other {# seleccionados}}",
       "actions": {
         "upload": "Subir versión"
       },

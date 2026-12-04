@@ -68,7 +68,7 @@ When you create or maintain an account, we may collect:
 
 When you create or manage projects/versions, we may process:
 - project metadata (title, description, tags, links, categories);
-- version metadata (version number, changelog, release channel, supported game versions/loaders);
+- version metadata (version number, changelog, release channel, supported game versions);
 - uploaded files and related metadata (filename, size, type, hashes where applicable);
 - moderation-related notes or status data.
 

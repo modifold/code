@@ -19,10 +19,6 @@ import { DEFAULT_GAME_VERSIONS, getGameVersionLabel, normalizeGameVersionBranche
 import { useVersionUpload } from "@/utils/projects/useVersionUpload";
 import { apiClient, apiFetch } from "@/utils/api/client";
 
-const loaders = [
-    "Vanilla",
-];
-
 const releaseChannels = ["release", "beta", "alpha"];
 const dependencyTypes = ["required", "optional", "incompatible", "embedded"];
 const VERSION_FILE_ACCEPT = ".jar,.zip,.rar,application/zip, application/x-rar-compressed, application/vnd.rar, application/java-archive";
@@ -80,32 +76,28 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
         changelog: "",
         release_channel: "release",
         game_versions: [],
-        loaders: [],
         dependencies: [],
     });
     const [uploadDependencyDraft, setUploadDependencyDraft] = useState(createEmptyDependencyDraft);
 
     const [isGameVersionsPopoverOpen, setIsGameVersionsPopoverOpen] = useState(false);
-    const [isLoadersPopoverOpen, setIsLoadersPopoverOpen] = useState(false);
+
     const gameVersionsRef = useRef(null);
-    const loadersRef = useRef(null);
+
     const uploadFileRef = useRef(null);
 
     const [isEditGameVersionsPopoverOpen, setIsEditGameVersionsPopoverOpen] = useState(false);
-    const [isEditLoadersPopoverOpen, setIsEditLoadersPopoverOpen] = useState(false);
+
     const editGameVersionsRef = useRef(null);
-    const editLoadersRef = useRef(null);
 
     const [isFilterGameVersionsPopoverOpen, setIsFilterGameVersionsPopoverOpen] = useState(false);
     const [isFilterChannelsPopoverOpen, setIsFilterChannelsPopoverOpen] = useState(false);
-    const [isFilterLoadersPopoverOpen, setIsFilterLoadersPopoverOpen] = useState(false);
+
     const [filterGameVersions, setFilterGameVersions] = useState([]);
     const [filterChannels, setFilterChannels] = useState([]);
-    const [filterLoaders, setFilterLoaders] = useState([]);
 
     const filterGameVersionsRef = useRef(null);
     const filterChannelsRef = useRef(null);
-    const filterLoadersRef = useRef(null);
 
     const [editModalType, setEditModalType] = useState(null);
     const [openEditActionsVersionId, setOpenEditActionsVersionId] = useState(null);
@@ -119,7 +111,6 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
         changelog: "",
         release_channel: "release",
         game_versions: [],
-        loaders: [],
         dependencies: [],
     });
     const [editDependencyDraft, setEditDependencyDraft] = useState(createEmptyDependencyDraft);
@@ -132,16 +123,8 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
                 setIsGameVersionsPopoverOpen(false);
             }
 
-            if(loadersRef.current && !loadersRef.current.contains(event.target)) {
-                setIsLoadersPopoverOpen(false);
-            }
-
             if(editGameVersionsRef.current && !editGameVersionsRef.current.contains(event.target) && !event.target.closest?.(".floating-game-version-popover")) {
                 setIsEditGameVersionsPopoverOpen(false);
-            }
-
-            if(editLoadersRef.current && !editLoadersRef.current.contains(event.target)) {
-                setIsEditLoadersPopoverOpen(false);
             }
 
             if(filterGameVersionsRef.current && !filterGameVersionsRef.current.contains(event.target)) {
@@ -150,10 +133,6 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
 
             if(filterChannelsRef.current && !filterChannelsRef.current.contains(event.target)) {
                 setIsFilterChannelsPopoverOpen(false);
-            }
-
-            if(filterLoadersRef.current && !filterLoadersRef.current.contains(event.target)) {
-                setIsFilterLoadersPopoverOpen(false);
             }
 
             if(!event.target.closest(".version-actions")) {
@@ -169,16 +148,8 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
         setIsGameVersionsPopoverOpen((prev) => !prev);
     };
 
-    const toggleLoadersPopover = () => {
-        setIsLoadersPopoverOpen((prev) => !prev);
-    };
-
     const toggleEditGameVersionsPopover = () => {
         setIsEditGameVersionsPopoverOpen((prev) => !prev);
-    };
-
-    const toggleEditLoadersPopover = () => {
-        setIsEditLoadersPopoverOpen((prev) => !prev);
     };
 
     const toggleFilterGameVersionsPopover = () => {
@@ -189,10 +160,6 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
         setIsFilterChannelsPopoverOpen((prev) => !prev);
     };
 
-    const toggleFilterLoadersPopover = () => {
-        setIsFilterLoadersPopoverOpen((prev) => !prev);
-    };
-
     const handleToggleFilterGameVersion = (version) => {
         setFilterGameVersions((prev) => (prev.includes(version) ? prev.filter((v) => v !== version) : [...prev, version]));
     };
@@ -201,22 +168,10 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
         setFilterChannels((prev) => (prev.includes(channel) ? prev.filter((c) => c !== channel) : [...prev, channel]));
     };
 
-    const handleToggleFilterLoader = (loader) => {
-        const normalized = String(loader || "").toLowerCase();
-        setFilterLoaders((prev) => (prev.includes(normalized) ? prev.filter((l) => l !== normalized) : [...prev, normalized]));
-    };
-
     const handleToggleGameVersion = (version) => {
         setFormData((prev) => ({
             ...prev,
             game_versions: prev.game_versions.includes(version) ? prev.game_versions.filter((v) => v !== version) : [...prev.game_versions, version],
-        }));
-    };
-
-    const handleToggleLoader = (loader) => {
-        setFormData((prev) => ({
-            ...prev,
-            loaders: prev.loaders.includes(loader) ? prev.loaders.filter((l) => l !== loader) : [...prev.loaders, loader],
         }));
     };
 
@@ -239,8 +194,8 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
             return;
         }
 
-        if(formData.game_versions.length === 0 || formData.loaders.length === 0) {
-            setUploadError(t("versions.errors.selectVersionsAndLoaders"));
+        if(formData.game_versions.length === 0) {
+            setUploadError(t("versions.errors.selectGameVersion"));
             return;
         }
 
@@ -253,7 +208,6 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
         formDataToSend.append("changelog", formData.changelog);
         formDataToSend.append("release_channel", formData.release_channel);
         formDataToSend.append("game_versions", JSON.stringify(formData.game_versions));
-        formDataToSend.append("loaders", JSON.stringify(formData.loaders));
         formDataToSend.append("dependencies", JSON.stringify((formData.dependencies || []).map((dependency) => ({
             slug: dependency.project_slug || "",
             version_id: dependency.version_id || "",
@@ -386,7 +340,6 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
     const openEditModal = async (versionId, modalType) => {
         const selectedVersion = versions.find((version) => version.id === versionId);
         const initialGameVersions = normalizeGameVersionBranches(parseVersionList(selectedVersion?.game_versions));
-        const initialLoaders = parseVersionList(selectedVersion?.loaders);
         const initialDependencies = parseDependencies(selectedVersion?.dependencies);
 
         setOpenEditActionsVersionId(null);
@@ -401,7 +354,6 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
             changelog: selectedVersion?.changelog || "",
             release_channel: selectedVersion?.release_channel || "release",
             game_versions: initialGameVersions,
-            loaders: initialLoaders,
             dependencies: initialDependencies,
         });
         setEditDependencyDraft(createEmptyDependencyDraft());
@@ -416,14 +368,12 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
 
             const version = res.data;
             const nextGameVersions = normalizeGameVersionBranches(parseVersionList(version.game_versions));
-            const nextLoaders = parseVersionList(version.loaders);
             const nextDependencies = parseDependencies(version.dependencies);
             setEditFormData({
                 version_number: version.version_number || "",
                 changelog: version.changelog || "",
                 release_channel: version.release_channel || "release",
                 game_versions: nextGameVersions,
-                loaders: nextLoaders,
                 dependencies: nextDependencies,
             });
             setEditVersionFile({
@@ -446,14 +396,12 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
         setEditLoading(false);
         setEditVersionFile({ url: "", size: null });
         setIsEditGameVersionsPopoverOpen(false);
-        setIsEditLoadersPopoverOpen(false);
         setEditDependencyDraft(createEmptyDependencyDraft());
         setEditFormData({
             version_number: "",
             changelog: "",
             release_channel: "release",
             game_versions: [],
-            loaders: [],
             dependencies: [],
         });
     };
@@ -465,9 +413,9 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
 
 		if(confirmUploadDiscard) {
 			setConfirmUploadDiscard(false);
-		} else if(uploadFile || formData.version_number || formData.changelog || formData.game_versions.length || formData.loaders.length || formData.dependencies.length || uploadDependencyDraft.project_id || formData.release_channel !== "release") {
+		} else if(uploadFile || formData.version_number || formData.changelog || formData.game_versions.length || formData.dependencies.length || uploadDependencyDraft.project_id || formData.release_channel !== "release") {
 			setIsGameVersionsPopoverOpen(false);
-			setIsLoadersPopoverOpen(false);
+
 			setConfirmUploadDiscard(true);
 		} else {
 			setShowUpload(false);
@@ -597,13 +545,6 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
         }));
     };
 
-    const handleEditToggleLoader = (loader) => {
-        setEditFormData((prev) => ({
-            ...prev,
-            loaders: prev.loaders.includes(loader) ? prev.loaders.filter((l) => l !== loader) : [...prev.loaders, loader],
-        }));
-    };
-
     const handleSelectEditReleaseChannel = (channel) => {
         setEditFormData((prev) => ({ ...prev, release_channel: channel }));
     };
@@ -614,7 +555,7 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
             return;
         }
 
-        if(editFormData.game_versions.length === 0 || editFormData.loaders.length === 0) {
+        if(editFormData.game_versions.length === 0) {
             toast.error(tProject("fillRequiredFields"));
             return;
         }
@@ -626,7 +567,6 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
         formDataToSend.append("changelog", editFormData.changelog);
         formDataToSend.append("release_channel", editFormData.release_channel);
         formDataToSend.append("game_versions", JSON.stringify(editFormData.game_versions));
-        formDataToSend.append("loaders", JSON.stringify(editFormData.loaders));
         formDataToSend.append("dependencies", JSON.stringify((editFormData.dependencies || []).map((dependency) => ({
             slug: dependency.project_slug || "",
             version_id: dependency.version_id || "",
@@ -702,9 +642,9 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
     };
 
     const gameVersionsLabel = formData.game_versions.length > 0 ? t("versions.selectedGameVersions", { count: formData.game_versions.length }) : t("versions.selectGameVersions");
-    const loadersLabel = formData.loaders.length > 0 ? t("versions.selectedLoaders", { count: formData.loaders.length }) : t("versions.selectLoaders");
+
     const editGameVersionsLabel = editFormData.game_versions.length > 0 ? t("versions.selectedGameVersions", { count: editFormData.game_versions.length }) : t("versions.selectGameVersions");
-    const editLoadersLabel = editFormData.loaders.length > 0 ? t("versions.selectedLoaders", { count: editFormData.loaders.length }) : t("versions.selectLoaders");
+
     const [versions, setVersions] = useState(project?.versions || []);
 
     useEffect(() => {
@@ -757,12 +697,11 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
             changelog: "",
             release_channel: "release",
             game_versions: [],
-            loaders: [],
             dependencies: [],
         });
 
         setIsGameVersionsPopoverOpen(false);
-        setIsLoadersPopoverOpen(false);
+
         setIsUploadDragActive(false);
         setUploadFile(null);
         setUploadDependencyDraft(createEmptyDependencyDraft());
@@ -804,23 +743,6 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
         return [...new Set(items)].filter((channel) => releaseChannels.includes(channel));
     }, [versions]);
 
-    const availableLoaders = useMemo(() => {
-        const items = versions.flatMap((version) => {
-            if(!version?.loaders) {
-                return [];
-            }
-
-            const raw = String(version.loaders);
-            if(!raw.trim() || raw === "null") {
-                return [];
-            }
-
-            return raw.toLowerCase().split(",").map((l) => l.trim()).filter(Boolean);
-        });
-
-        return [...new Set(items)].sort();
-    }, [versions]);
-
     const filteredVersions = useMemo(() => {
         return versions.filter((version) => {
             const gameVersionsMatch = filterGameVersions.length === 0 || (version?.game_versions && filterGameVersions.some((filterVersion) => {
@@ -831,11 +753,9 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
 
             const channelMatch = filterChannels.length === 0 || filterChannels.includes(version?.release_channel);
 
-            const loadersMatch = filterLoaders.length === 0 || (version?.loaders && filterLoaders.some((filterLoader) => String(version.loaders).toLowerCase().split(",").map((l) => l.trim()).includes(filterLoader)));
-
-            return gameVersionsMatch && channelMatch && loadersMatch;
+            return gameVersionsMatch && channelMatch;
         });
-    }, [versions, filterGameVersions, filterChannels, filterLoaders]);
+    }, [versions, filterGameVersions, filterChannels]);
 
     const formatDate = (dateString) => {
         const date = new Date(dateString);
@@ -895,28 +815,6 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
                                         {availableChannels.map((channel) => (
                                             <div key={channel} className={`context-list-option ${filterChannels.includes(channel) ? "context-list-option--selected" : ""}`} onClick={() => handleToggleFilterChannel(channel)}>
                                                 <div className="context-list-option__label">{channel.charAt(0).toUpperCase() + channel.slice(1)}</div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="field field--default" ref={filterLoadersRef}>
-                            <button style={{ display: "flex", gap: "4px" }} type="button" className="button button--size-m button--type-secondary" onClick={toggleFilterLoadersPopover} aria-label={tProject("filters.loadersAria")}>
-                                {tProject("tabs.loader") || "Loader"}
-
-                                <svg className="icon icon--chevron_down" width="20" height="20" viewBox="0 0 24 24">
-                                    <path fillRule="evenodd" clipRule="evenodd" d="M17.707 8.793a1 1 0 0 1 0 1.414l-5 5a1 1 0 0 1-1.414 0l-5-5a1 1 0 1 1 1.414-1.414L12 13.086l4.293-4.293a1 1 0 0 1 1.414 0Z" fill="currentColor"></path>
-                                </svg>
-                            </button>
-
-                            {isFilterLoadersPopoverOpen && (
-                                <div className="popover">
-                                    <div className="context-list" style={{ maxHeight: "200px" }}>
-                                        {availableLoaders.map((loader) => (
-                                            <div key={loader} className={`context-list-option ${filterLoaders.includes(loader) ? "context-list-option--selected" : ""}`} onClick={() => handleToggleFilterLoader(loader)}>
-                                                <div className="context-list-option__label">{loader.charAt(0).toUpperCase() + loader.slice(1)}</div>
                                             </div>
                                         ))}
                                     </div>
@@ -1032,16 +930,6 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
                                     <span className="version__title">
                                         {version.version_number}
 
-                                        {version.loaders && version.loaders.trim() && version.loaders !== "null" ? (
-                                            version.loaders.split(",").map((loader, index) => (
-                                                <span key={index} className="version__game-platform">
-                                                    {loader.trim()}
-                                                </span>
-                                            ))
-                                        ) : (
-                                            <span className="version__game-platform">{tProject("versions.notSpecified")}</span>
-                                        )}
-
                                         <VersionDisplay gameVersions={version.game_versions ? version.game_versions.split(",").map((v) => v.trim()).filter(Boolean) : []} allGameVersions={gameVersionItems} />
                                     </span>
 
@@ -1101,12 +989,6 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
                 gameVersions={gameVersionItems}
                 handleToggleGameVersion={handleToggleGameVersion}
                 gameVersionsLabel={gameVersionsLabel}
-                loadersRef={loadersRef}
-                toggleLoadersPopover={toggleLoadersPopover}
-                isLoadersPopoverOpen={isLoadersPopoverOpen}
-                loaders={loaders}
-                handleToggleLoader={handleToggleLoader}
-                loadersLabel={loadersLabel}
                 dependencyTypes={dependencyTypes}
                 uploadDependencyDraft={uploadDependencyDraft}
                 handleUploadDependencyDraftChange={handleUploadDependencyDraftChange}
@@ -1133,12 +1015,6 @@ export default function VersionsSettings({ project, authToken, gameVersions = DE
                 gameVersions={gameVersionItems}
                 handleEditToggleGameVersion={handleEditToggleGameVersion}
                 editGameVersionsLabel={editGameVersionsLabel}
-                editLoadersRef={editLoadersRef}
-                toggleEditLoadersPopover={toggleEditLoadersPopover}
-                isEditLoadersPopoverOpen={isEditLoadersPopoverOpen}
-                loaders={loaders}
-                handleEditToggleLoader={handleEditToggleLoader}
-                editLoadersLabel={editLoadersLabel}
             />
 
             <VersionEditDetailsModal

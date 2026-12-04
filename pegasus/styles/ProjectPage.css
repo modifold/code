@@ -1334,18 +1334,6 @@ body.prefab-preview-fullscreen-open .header-mobile {
     border-radius: 999px;
     color: var(--theme-color-text-secondary);
 }
-.version__game-platform {
-    background: var(--theme-color-background);
-    font-size: 14px;
-    font-weight: 500;
-    padding-top: 2px;
-    padding-bottom: 2px;
-    padding-left: 6px;
-    padding-right: 6px;
-    line-height: 19px;
-    border-radius: 999px;
-    color: var(--theme-color-text-secondary);
-}
 .version-download-modal .modal-window {
 	max-width: 860px;
 }
@@ -1901,7 +1889,7 @@ body.prefab-preview-fullscreen-open .header-mobile {
 .version-page__compat-grid {
 	display: grid;
 	gap: 12px;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-template-columns: 1fr;
 }
 .version-page__compat-card,
 .version-page__changelog-card {

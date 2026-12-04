@@ -703,7 +703,6 @@
       "versions": "Версии",
       "gameVersion": "Версии игры",
       "gameChannel": "Каналы",
-      "loader": "Загрузчики",
       "comments": "Комментарии",
       "issues": "Проблемы"
     },
@@ -742,10 +741,8 @@
     "changelog": "Список изменений",
     "releaseChannel": "Канал релиза",
     "gameVersions": "Версии игры",
-    "loaders": "Загрузчики",
     "file": "Файл",
     "selectGameVersions": "Выберите версии игры",
-    "selectLoaders": "Выберите загрузчики",
     "update": "Обновить",
     "updating": "Обновление...",
     "delete": "Удалить",
@@ -838,7 +835,6 @@
         "title": "Метаданные",
         "gameVersion": "Версия игры",
         "hytaleVersions": "Версии Hytale",
-        "platform": "Платформа",
         "releaseChannel": "Канал релиза",
         "downloads": "Скачивания",
         "publicationDate": "Дата публикации",
@@ -847,8 +843,7 @@
     },
     "filters": {
       "gameVersionsAria": "Фильтр по версиям игры",
-      "channelsAria": "Фильтр по каналам",
-      "loadersAria": "Фильтр по загрузчикам"
+      "channelsAria": "Фильтр по каналам"
     },
     "gallery": {
       "thumbnails": "Миниатюры галереи",
@@ -1160,7 +1155,6 @@
     "showPrereleases": "Показывать пре-релизы",
     "showMoreCategories": "Показать ещё",
     "showLessCategories": "Скрыть",
-    "loader": "Загрузчик",
     "categories": "Категории",
     "clearFilters": "Сбросить фильтры",
     "clearAllFilters": "Сбросить все фильтры",
@@ -1797,7 +1791,7 @@
     },
     "versions": {
       "errors": {
-        "selectVersionsAndLoaders": "Выберите хотя бы одну версию игры и загрузчик",
+        "selectGameVersion": "Выберите хотя бы одну версию игры",
         "upload": "Ошибка при загрузке версии",
         "fileTooLarge": "Файл слишком большой. Максимальный размер — 100 МБ"
       },
@@ -1848,8 +1842,7 @@
         "versionNumber": "Номер версии",
         "changelog": "Список изменений",
         "releaseChannel": "Канал релиза",
-        "gameVersions": "Версии игры",
-        "loaders": "Загрузчики"
+        "gameVersions": "Версии игры"
       },
       "placeholders": {
         "versionNumber": "например, 1.0",
@@ -1866,8 +1859,6 @@
       },
       "selectGameVersions": "Выберите версии игры",
       "selectedGameVersions": "{count, plural, one {# выбран} few {# выбрано} many {# выбрано} other {# выбрано}}",
-      "selectLoaders": "Выберите загрузчики",
-      "selectedLoaders": "{count, plural, one {# выбран} few {# выбрано} many {# выбрано} other {# выбрано}}",
       "actions": {
         "upload": "Загрузить версию"
       },

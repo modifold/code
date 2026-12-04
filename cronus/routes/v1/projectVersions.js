@@ -73,7 +73,6 @@ const logVersionRequest = (req, res, next) => {
 			viaApiToken: req.user?.viaApiToken === true,
 			versionNumber: summarizeVersionLogValue(req.body?.version_number),
 			gameVersions: summarizeVersionLogValue(req.body?.game_versions),
-			loaders: summarizeVersionLogValue(req.body?.loaders),
 			hasFile: Boolean(req.file),
 			fileSize: req.file?.size || null,
 			response: responseBody,
@@ -331,7 +330,7 @@ const registerProjectVersionRoutes = (router) => {
 			}
 
 			const [version] = await db.query(
-				'SELECT id, project_id, version_number, downloads, changelog, release_channel, game_versions, loaders, file_url, file_size, created_at, moderation_status, moderation_reason FROM project_versions WHERE project_id = ? AND id = ?',
+				'SELECT id, project_id, version_number, downloads, changelog, release_channel, game_versions, file_url, file_size, created_at, moderation_status, moderation_reason FROM project_versions WHERE project_id = ? AND id = ?',
 				[project[0].id, version_number]
 			);
 
@@ -373,7 +372,6 @@ const registerProjectVersionRoutes = (router) => {
 			res.json({
 				...safeVersion,
 				game_versions: normalizeGameVersionBranches(parseVersionArray(version[0].game_versions)),
-				loaders: parseVersionArray(version[0].loaders),
 				...getVersionFileFields(versionWithFileAccess),
 				dependencies,
 			});

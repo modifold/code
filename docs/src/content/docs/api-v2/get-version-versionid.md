@@ -37,9 +37,6 @@ Status: `200`
   "game_versions": [
     "0.5.0-pre.9.1"
   ],
-  "loaders": [
-    "vanilla"
-  ],
   "file_url": "https://cdn.modifold.com/projects/FlmWzw/example.jar",
   "file_size": 1870358,
   "created_at": "2026-06-15T00:00:00.000Z",

@@ -828,7 +828,6 @@ router.get('/:slug', optionalAuth, async (req, res) => {
 			v.file_url,
 			v.file_size,
 			v.created_at,
-			v.loaders,
 			v.game_versions,
 			v.moderation_status,
 			v.moderation_reason
@@ -882,13 +881,11 @@ router.get('/:slug', optionalAuth, async (req, res) => {
 
 		const formattedVersions = await Promise.all(versionsWithPrivateKeys.map(async (version) => {
 			const gameVersions = normalizeGameVersionBranches(parseVersionArray(version.game_versions)).join(",");
-			const loaders = parseVersionArray(version.loaders).join(",");
 			const versionWithFileAccess = await getVersionWithPrivateFileAccess(version, canViewModerationFields);
 
 			return sanitizeVersionForPublicResponse({
 				...versionWithFileAccess,
 				game_versions: gameVersions,
-				loaders: loaders,
 				...getVersionFileFields(versionWithFileAccess),
 				dependencies: versionDependencies.get(String(version.id || "").trim()) || [],
 			}, { includeModeration: canViewModerationFields });
@@ -927,7 +924,6 @@ router.get('/:slug', optionalAuth, async (req, res) => {
 			followers: creatorAggregates.followersCount,
             color: projectData.color,
 			game_versions: projectData.game_versions ? normalizeGameVersionBranches(projectData.game_versions.split(',')) : [],
-			loaders: projectData.loaders ? projectData.loaders.split(',') : [],
 			versions: formattedVersions,
 			versions_pagination: buildVersionsPagination({
 				limit: versionsLimit,

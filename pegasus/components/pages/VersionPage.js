@@ -30,10 +30,6 @@ import { apiClient } from "@/utils/api/client";
 import { getVersionDownloadUrl, getVersionPrimaryFile } from "@/utils/projects/downloads";
 import { getVersionDownloadHref } from "@/utils/projects/downloadTracking";
 
-const loaders = [
-    "Vanilla",
-];
-
 const releaseChannels = ["release", "beta", "alpha"];
 const dependencyTypes = ["required", "optional", "incompatible", "embedded"];
 const VERSION_FILE_ACCEPT = ".jar,.zip,.rar,application/zip, application/x-rar-compressed, application/vnd.rar, application/java-archive";
@@ -197,14 +193,12 @@ export default function VersionPage({ project, version, authToken, gameVersions 
         changelog: "",
         release_channel: "release",
         game_versions: [],
-        loaders: [],
         dependencies: [],
     });
     const [editDependencyDraft, setEditDependencyDraft] = useState(createEmptyDependencyDraft);
     const [isEditGameVersionsPopoverOpen, setIsEditGameVersionsPopoverOpen] = useState(false);
-    const [isEditLoadersPopoverOpen, setIsEditLoadersPopoverOpen] = useState(false);
+
     const editGameVersionsRef = useRef(null);
-    const editLoadersRef = useRef(null);
 
     const gameVersionItems = useMemo(() => normalizeGameVersionItemsPayload({ game_versions: gameVersions }), [gameVersions]);
 
@@ -219,10 +213,6 @@ export default function VersionPage({ project, version, authToken, gameVersions 
         const handleClickOutside = (event) => {
 			if(editGameVersionsRef.current && !editGameVersionsRef.current.contains(event.target) && !event.target.closest?.(".floating-game-version-popover")) {
                 setIsEditGameVersionsPopoverOpen(false);
-            }
-
-            if(editLoadersRef.current && !editLoadersRef.current.contains(event.target)) {
-                setIsEditLoadersPopoverOpen(false);
             }
 
             if(!event.target.closest(".version-actions")) {
@@ -354,7 +344,6 @@ export default function VersionPage({ project, version, authToken, gameVersions 
 	const embeddedContent = dependencies.filter((dependency) => dependency.dependency_type === "embedded").map(buildDependencyContent);
 	const incompatibleContent = dependencies.filter((dependency) => dependency.dependency_type === "incompatible").map(buildDependencyContent);
     const gameVersionList = normalizeGameVersionBranches(parseList(currentVersion.game_versions));
-    const loaderList = parseList(currentVersion.loaders);
     const hasChangelog = Boolean(currentVersion.changelog);
 	const legacyCanManageVersion = Boolean(project.permissions?.can_manage_versions || project.permissions?.can_edit || project.permissions?.can_edit_details);
 	const canEditProjectVersion = Boolean(canEditVersion || (authToken && (project.permissions?.can_edit_versions ?? legacyCanManageVersion)));
@@ -454,7 +443,6 @@ export default function VersionPage({ project, version, authToken, gameVersions 
 
     const openEditModal = async (versionId, modalType) => {
         const initialGameVersions = normalizeGameVersionBranches(parseList(currentVersion.game_versions));
-        const initialLoaders = parseList(currentVersion.loaders);
         const initialDependencies = parseDependencies(currentVersion.dependencies);
 
         setOpenEditActionsVersionId(null);
@@ -469,7 +457,6 @@ export default function VersionPage({ project, version, authToken, gameVersions 
             changelog: currentVersion.changelog || "",
             release_channel: currentVersion.release_channel || "release",
             game_versions: initialGameVersions,
-            loaders: initialLoaders,
             dependencies: initialDependencies,
         });
         setEditDependencyDraft(createEmptyDependencyDraft());
@@ -489,7 +476,6 @@ export default function VersionPage({ project, version, authToken, gameVersions 
                 changelog: version.changelog || "",
                 release_channel: version.release_channel || "release",
                 game_versions: normalizeGameVersionBranches(parseList(version.game_versions)),
-                loaders: parseList(version.loaders),
                 dependencies: parseDependencies(version.dependencies),
             });
             setEditVersionFile({
@@ -512,14 +498,12 @@ export default function VersionPage({ project, version, authToken, gameVersions 
         setEditLoading(false);
         setEditVersionFile({ url: "", size: null });
         setIsEditGameVersionsPopoverOpen(false);
-        setIsEditLoadersPopoverOpen(false);
         setEditDependencyDraft(createEmptyDependencyDraft());
         setEditFormData({
             version_number: "",
             changelog: "",
             release_channel: "release",
             game_versions: [],
-            loaders: [],
             dependencies: [],
         });
     };
@@ -554,13 +538,6 @@ export default function VersionPage({ project, version, authToken, gameVersions 
         }));
     };
 
-    const handleEditToggleLoader = (loader) => {
-        setEditFormData((prev) => ({
-            ...prev,
-            loaders: prev.loaders.includes(loader) ? prev.loaders.filter((l) => l !== loader) : [...prev.loaders, loader],
-        }));
-    };
-
     const handleSelectEditReleaseChannel = (channel) => {
         setEditFormData((prev) => ({ ...prev, release_channel: channel }));
     };
@@ -571,7 +548,7 @@ export default function VersionPage({ project, version, authToken, gameVersions 
             return;
         }
 
-        if(editFormData.game_versions.length === 0 || editFormData.loaders.length === 0) {
+        if(editFormData.game_versions.length === 0) {
             toast.error(t("fillRequiredFields"));
             return;
         }
@@ -583,7 +560,6 @@ export default function VersionPage({ project, version, authToken, gameVersions 
         formDataToSend.append("changelog", editFormData.changelog);
         formDataToSend.append("release_channel", editFormData.release_channel);
         formDataToSend.append("game_versions", JSON.stringify(editFormData.game_versions));
-        formDataToSend.append("loaders", JSON.stringify(editFormData.loaders));
         formDataToSend.append("dependencies", JSON.stringify((editFormData.dependencies || []).map((dependency) => ({
             slug: dependency.project_slug || "",
             version_id: dependency.version_id || "",
@@ -644,7 +620,6 @@ export default function VersionPage({ project, version, authToken, gameVersions 
     };
 
     const editGameVersionsLabel = editFormData.game_versions.length > 0 ? tSettings("versions.selectedGameVersions", { count: editFormData.game_versions.length }) : tSettings("versions.selectGameVersions");
-    const editLoadersLabel = editFormData.loaders.length > 0 ? tSettings("versions.selectedLoaders", { count: editFormData.loaders.length }) : tSettings("versions.selectLoaders");
 
     return (
         <>
@@ -819,17 +794,6 @@ export default function VersionPage({ project, version, authToken, gameVersions 
                                         )}
                                     </div>
                                 </div>
-
-                                <div className="version-page__compat-card">
-                                    <h3>{t("versions.metadata.platform")}</h3>
-                                    <div className="version-page__pills">
-                                        {loaderList.length > 0 ? loaderList.map((loader) => (
-                                            <span key={loader} className="version__game-platform">
-                                                {loader.trim()}
-                                            </span>
-                                        )) : <span className="version-page__pill">{t("versions.notSpecified")}</span>}
-                                    </div>
-                                </div>
                             </div>
                         </section>
 
@@ -880,11 +844,7 @@ export default function VersionPage({ project, version, authToken, gameVersions 
 										autoFocus
 									/>
 								) : hasChangelog ? (
-                                    <Markdown
-                                        remarkPlugins={[remarkGfm]}
-										rehypePlugins={userMarkdownPlugins}
-										components={projectDescriptionMarkdownComponents}
-                                    >
+                                    <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={userMarkdownPlugins} components={projectDescriptionMarkdownComponents}>
                                         {prepareProjectDescriptionMarkdown(currentVersion.changelog)}
                                     </Markdown>
                                 ) : (
@@ -919,12 +879,6 @@ export default function VersionPage({ project, version, authToken, gameVersions 
                 gameVersions={gameVersionItems}
                 handleEditToggleGameVersion={handleEditToggleGameVersion}
                 editGameVersionsLabel={editGameVersionsLabel}
-                editLoadersRef={editLoadersRef}
-                toggleEditLoadersPopover={() => setIsEditLoadersPopoverOpen((prev) => !prev)}
-                isEditLoadersPopoverOpen={isEditLoadersPopoverOpen}
-                loaders={loaders}
-                handleEditToggleLoader={handleEditToggleLoader}
-                editLoadersLabel={editLoadersLabel}
             />
 
             <VersionEditDetailsModal

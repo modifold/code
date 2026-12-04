@@ -65,9 +65,6 @@ Status: `200`
   "game_versions": [
     "0.5.0-pre.9.1"
   ],
-  "loaders": [
-    "vanilla"
-  ],
   "tags": "Adventure",
   "user_id": "string",
   "showProjectBackground": true,
@@ -107,7 +104,6 @@ Status: `200`
       "file_url": "https://example.com",
       "file_size": 20,
       "game_versions": "0.5.0-pre.9.1",
-      "loaders": "vanilla",
       "downloads": 20,
       "created_at": "string"
     }

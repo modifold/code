@@ -613,7 +613,6 @@
       "versions": "Версії",
       "gameVersion": "Версії гри",
       "gameChannel": "Канали",
-      "loader": "Лоадери",
       "comments": "Коментарі",
       "issues": "Проблеми"
     },
@@ -652,10 +651,8 @@
     "changelog": "Список змін",
     "releaseChannel": "Канал релізу",
     "gameVersions": "Версії гри",
-    "loaders": "Лоадери",
     "file": "Файл",
     "selectGameVersions": "Виберіть версії гри",
-    "selectLoaders": "Виберіть лоадери",
     "update": "Оновити",
     "updating": "Оновлення...",
     "delete": "Видалити",
@@ -748,7 +745,6 @@
         "title": "Метадані",
         "gameVersion": "Версія гри",
         "hytaleVersions": "Версії Hytale",
-        "platform": "Платформа",
         "releaseChannel": "Канал релізу",
         "downloads": "Завантаження",
         "publicationDate": "Дата публікації",
@@ -757,8 +753,7 @@
     },
     "filters": {
       "gameVersionsAria": "Фільтр за версіями гри",
-      "channelsAria": "Фільтр за каналами",
-      "loadersAria": "Фільтр за лоадерами"
+      "channelsAria": "Фільтр за каналами"
     },
     "gallery": {
       "thumbnails": "Мініатюри галереї",
@@ -1070,7 +1065,6 @@
     "showPrereleases": "Показувати пре-релізи",
     "showMoreCategories": "Показати ще",
     "showLessCategories": "Згорнути",
-    "loader": "Лоадер",
     "categories": "Категорії",
     "clearFilters": "Очистити фільтри",
     "clearAllFilters": "Очистити всі фільтри",
@@ -1616,7 +1610,7 @@
     },
     "versions": {
       "errors": {
-        "selectVersionsAndLoaders": "Будь ласка, виберіть щонайменше одну версію гри та лоадер",
+        "selectGameVersion": "Виберіть хоча б одну версію гри",
         "upload": "Помилка завантаження версії",
         "fileTooLarge": "Файл занадто великий. Максимальний розмір — 100 МБ"
       },
@@ -1667,8 +1661,7 @@
         "versionNumber": "Номер версії",
         "changelog": "Список змін",
         "releaseChannel": "Канал релізу",
-        "gameVersions": "Версії гри",
-        "loaders": "Лоадери"
+        "gameVersions": "Версії гри"
       },
       "placeholders": {
         "versionNumber": "наприклад, 1.0",
@@ -1685,8 +1678,6 @@
       },
       "selectGameVersions": "Вибрати версії гри",
       "selectedGameVersions": "{count, plural, one {# вибрано} other {# вибрано}}",
-      "selectLoaders": "Вибрати лоадери",
-      "selectedLoaders": "{count, plural, one {# вибрано} other {# вибрано}}",
       "actions": {
         "upload": "Завантажити версію"
       },

@@ -58,18 +58,17 @@ export default function VersionsPage({ project, authToken, gameVersions = DEFAUL
 
     const [isFilterGameVersionsPopoverOpen, setIsFilterGameVersionsPopoverOpen] = useState(false);
     const [isFilterChannelsPopoverOpen, setIsFilterChannelsPopoverOpen] = useState(false);
-    const [isFilterLoadersPopoverOpen, setIsFilterLoadersPopoverOpen] = useState(false);
-    const { filterGameVersions, filterChannels, filterLoaders, requestedPage } = useMemo(() => ({
+
+    const { filterGameVersions, filterChannels, requestedPage } = useMemo(() => ({
         filterGameVersions: searchParams.getAll("v"),
         filterChannels: searchParams.getAll("channel"),
-        filterLoaders: searchParams.getAll("loader").map((loader) => loader.toLowerCase()),
+
         requestedPage: Math.max(1, parseInt(searchParams.get("page"), 10) || 1),
     }), [searchParams]);
     const versionsPerPage = 15;
 
     const filterGameVersionsRef = useRef(null);
     const filterChannelsRef = useRef(null);
-    const filterLoadersRef = useRef(null);
 
     const gameVersionNames = gameVersions.map((item) => item.version);
     const availableGameVersions = sortByKnownGameVersions(normalizeGameVersionBranches(project.versions.flatMap((version) => parseVersionList(version.game_versions))), gameVersionNames);
@@ -80,11 +79,10 @@ export default function VersionsPage({ project, authToken, gameVersions = DEFAUL
             const versionBranches = normalizeGameVersionBranches(parseVersionList(version.game_versions));
 			const gameVersionsMatch = filterGameVersions.length === 0 || filterGameVersions.some((filterVersion) => versionBranches.includes(filterVersion));
             const channelMatch = filterChannels.length === 0 || filterChannels.includes(version.release_channel);
-            const loadersMatch = filterLoaders.length === 0 || (version.loaders && filterLoaders.some(filterLoader => version.loaders.toLowerCase().split(",").map(l => l.trim()).includes(filterLoader)));
 
-            return gameVersionsMatch && channelMatch && loadersMatch;
+            return gameVersionsMatch && channelMatch;
         });
-    }, [project.versions, filterGameVersions, filterChannels, filterLoaders]);
+    }, [project.versions, filterGameVersions, filterChannels]);
 
     const totalVersions = filteredVersions.length;
     const totalPages = Math.ceil(totalVersions / versionsPerPage);
@@ -106,7 +104,7 @@ export default function VersionsPage({ project, authToken, gameVersions = DEFAUL
 
     const toggleFilter = (key, value) => replaceVersionQuery((params) => {
         const values = params.getAll(key);
-        const matches = (entry) => (key === "loader" ? entry.toLowerCase() : entry) === value;
+        const matches = (entry) => entry === value;
         if(values.some(matches)) {
             params.delete(key);
             values.filter((entry) => !matches(entry)).forEach((entry) => params.append(key, entry));
@@ -125,10 +123,6 @@ export default function VersionsPage({ project, authToken, gameVersions = DEFAUL
             if(filterChannelsRef.current && !filterChannelsRef.current.contains(event.target)) {
                 setIsFilterChannelsPopoverOpen(false);
             }
-
-            if(filterLoadersRef.current && !filterLoadersRef.current.contains(event.target)) {
-                setIsFilterLoadersPopoverOpen(false);
-            }
         };
 
         document.addEventListener("mousedown", handleClickOutside);
@@ -145,16 +139,6 @@ export default function VersionsPage({ project, authToken, gameVersions = DEFAUL
 
     const handleToggleFilterGameVersion = (version) => toggleFilter("v", version);
     const handleToggleFilterChannel = (channel) => toggleFilter("channel", channel);
-    const handleToggleFilterLoader = (loader) => toggleFilter("loader", loader.toLowerCase());
-
-    const toggleFilterLoadersPopover = () => {
-        setIsFilterLoadersPopoverOpen((prev) => !prev);
-    };
-
-    const availableLoaders = useMemo(() => {
-        const loaders = project.versions.flatMap((version) => version.loaders && version.loaders.trim() && version.loaders !== "null" ? version.loaders.split(",").map(l => l.trim().toLowerCase()) : []);
-        return [...new Set(loaders)].sort();
-    }, [project.versions]);
 
     const formatDate = (dateString) => {
         const date = new Date(dateString);
@@ -273,30 +257,6 @@ export default function VersionsPage({ project, authToken, gameVersions = DEFAUL
                                         {availableChannels.map((channel) => (
                                             <div key={channel} className={`context-list-option ${filterChannels.includes(channel) ? "context-list-option--selected" : ""}`} onClick={() => handleToggleFilterChannel(channel)}>
                                                 <div className="context-list-option__label">{channel.charAt(0).toUpperCase() + channel.slice(1)}</div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="field field--default" ref={filterLoadersRef}>
-                            <button style={{ display: "flex", gap: "4px" }} type="button" className="button button--size-m button--type-secondary" onClick={toggleFilterLoadersPopover} aria-label={t("filters.loadersAria")}>
-                                {t("tabs.loader")}
-
-                                <svg className={`icon icon--chevron_down ${isFilterLoadersPopoverOpen ? "rotate" : ""}`} width="20" height="20" viewBox="0 0 24 24">
-                                    <path fillRule="evenodd" clipRule="evenodd" d="M17.707 8.793a1 1 0 0 1 0 1.414l-5 5a1 1 0 0 1-1.414 0l-5-5a1 1 0 1 1 1.414-1.414L12 13.086l4.293-4.293a1 1 0 0 1 1.414 0Z" fill="currentColor"></path>
-                                </svg>
-                            </button>
-
-                            {isFilterLoadersPopoverOpen && (
-                                <div className="popover" style={{ "--top": "calc(100% + 10px)" }}>
-                                    <div className="context-list" style={{ maxHeight: "200px" }}>
-                                        {availableLoaders.map((loader) => (
-                                            <div key={loader} className={`context-list-option ${filterLoaders.includes(loader) ? "context-list-option--selected" : ""}`} onClick={() => handleToggleFilterLoader(loader)}>
-                                                <div className="context-list-option__label">
-                                                    {loader.charAt(0).toUpperCase() + loader.slice(1)}
-                                                </div>
                                             </div>
                                         ))}
                                     </div>

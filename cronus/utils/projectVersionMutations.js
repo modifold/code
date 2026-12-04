@@ -56,12 +56,12 @@ const lockProjectForVersionMutation = async (connection, projectId, userId, perm
 };
 
 const createProjectVersion = async ({ userId, projectId, versionId, file, fields }) => {
-	const { version_number, changelog, release_channel, game_versions, loaders, dependencies } = fields;
+	const { version_number, changelog, release_channel, game_versions, dependencies } = fields;
 	const uploadedQuarantineKey = file?.objectKey || null;
 	let commitAttempted = false;
 
 	try {
-		if(!file || !version_number || !game_versions || !loaders) {
+		if(!file || !version_number || !game_versions) {
 			throw Object.assign(new Error("Missing required fields or file"), { statusCode: 400 });
 		}
 
@@ -88,7 +88,7 @@ const createProjectVersion = async ({ userId, projectId, versionId, file, fields
 
 			const resolvedDependencies = await resolveVersionDependencies({ connection, dependenciesRaw: dependencies });
 
-			await connection.query("INSERT INTO project_versions (id, project_id, version_number, changelog, release_channel, file_url, quarantine_key, file_size, file_sha256, game_versions, loaders, moderation_status, scan_requested_at) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)", [
+			await connection.query("INSERT INTO project_versions (id, project_id, version_number, changelog, release_channel, file_url, quarantine_key, file_size, file_sha256, game_versions, moderation_status, scan_requested_at) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)", [
 				versionId,
 				project.id,
 				safeVersionNumber,
@@ -98,7 +98,6 @@ const createProjectVersion = async ({ userId, projectId, versionId, file, fields
 				file.size,
 				file.sha256,
 				JSON.stringify(normalizedGameVersions),
-				loaders,
 				moderationStatus,
 				moderationStatus === "pending" ? new Date() : null,
 			]);
@@ -132,7 +131,7 @@ const createProjectVersion = async ({ userId, projectId, versionId, file, fields
 };
 
 const updateProjectVersion = async ({ userId, projectId, versionId, file, fields }) => {
-	const { version_number, changelog, release_channel, game_versions, loaders, dependencies } = fields;
+	const { version_number, changelog, release_channel, game_versions, dependencies } = fields;
 	const result = { success: true };
 	const uploadedQuarantineKey = file?.objectKey || null;
 	let commitAttempted = false;
@@ -171,14 +170,12 @@ const updateProjectVersion = async ({ userId, projectId, versionId, file, fields
 				"changelog = ?",
 				"release_channel = ?",
 				"game_versions = ?",
-				"loaders = ?",
 			];
 			const updateParams = [
 				version_number ? sanitizePlainText(version_number) : version_number,
 				changelog ? sanitizeMarkdownText(changelog) : null,
 				release_channel || "release",
 				JSON.stringify(normalizedGameVersions),
-				loaders || "[]",
 			];
 
 			if(uploadedQuarantineKey) {
