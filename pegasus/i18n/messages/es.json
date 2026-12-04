@@ -415,13 +415,14 @@
     },
     "safety": {
       "badge": "Cuidamos de tu seguridad",
-      "title": "Cada archivo pasa por moderación",
-      "lead": "Nuestros sistemas inspeccionan cada archivo. Un moderador real revisa los resultados y toma la decisión final de publicar o rechazar.",
-		"queuedTitle": "Versión enviada a moderación",
-		"reviewingTitle": "Un moderador está revisando la versión",
-		"publishedTitle": "Versión publicada",
-		"uploadedLabel": "Subido",
-		"animationLabel": "Demostración"
+      "title": "La seguridad es lo primero",
+      "lead": "Cada archivo subido se revisa antes de llegar a los jugadores.",
+      "scanTitle": "Análisis automático",
+      "scanText": "Los archivos se analizan para detectar contenido sospechoso y posibles riesgos.",
+      "reviewTitle": "Revisión humana",
+      "reviewText": "Un moderador examina los resultados y revisa la versión.",
+      "decisionTitle": "Una decisión informada",
+      "decisionText": "El moderador decide si publicar o bloquear la versión."
     },
     "openSource": {
       "badge": "Plataforma abierta",

@@ -415,13 +415,14 @@
     },
     "safety": {
       "badge": "Keeping you safe",
-      "title": "Every file goes through moderation",
-      "lead": "Our systems inspect every uploaded file. A real moderator reviews the results and makes the final publish or reject decision.",
-		"queuedTitle": "Version sent for moderation",
-		"reviewingTitle": "A moderator is reviewing the version",
-		"publishedTitle": "Version published",
-		"uploadedLabel": "Uploaded",
-		"animationLabel": "Demonstration"
+      "title": "Safety comes first",
+      "lead": "Every uploaded file goes through a review before it reaches players.",
+      "scanTitle": "Automated analysis",
+      "scanText": "Files are scanned for suspicious content and potential risks.",
+      "reviewTitle": "Human review",
+      "reviewText": "A moderator examines the results and reviews the version.",
+      "decisionTitle": "A considered decision",
+      "decisionText": "The moderator decides whether to publish or block the version."
     },
     "openSource": {
       "badge": "Open platform",

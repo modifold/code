@@ -164,108 +164,53 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 					</div>
 				</section>
 
-				<section className="home-safety-section">
-					<div className="home-safety-upload-demo" role="img" aria-label={t("safety.animationLabel")}>
-						<svg className="home-safety-upload-demo__animation" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 310" fill="none" aria-hidden="true">
-							<g className="home-safety-upload-demo__target" transform="translate(280 110)">
-								<g className="home-safety-upload-demo__upload-target">
-									<circle className="home-safety-upload-demo__target-background" r="45"/>
-									<circle className="home-safety-upload-demo__progress" r="45" pathLength="100" transform="rotate(-90)"/>
-									<g transform="translate(-18 -18) scale(1.5)" strokeWidth="2">
-										<path d="M12 3v12"/>
-										<path d="m17 8-5-5-5 5"/>
-										<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-									</g>
-								</g>
-
-								<g className="home-safety-upload-demo__success-icon">
-									<circle r="50"/>
-									<g transform="translate(-24 -24) scale(2)">
-										<path d="M20 6 9 17l-5-5"/>
-									</g>
-								</g>
-
-								<g className="home-safety-upload-demo__moderator-icon">
-									<circle r="50"/>
-									<g transform="translate(-18 -18) scale(1.5)">
-										<path d="m3 6 3 1m0 0-3 9a5 5 0 0 0 6.001 0M6 7l3 9M6 7l6-2m6 2 3-1m-3 1-3 9a5 5 0 0 0 6.001 0M18 7l3 9m-3-9-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/>
-									</g>
-								</g>
-							</g>
-
-							<g transform="translate(190 188)">
-								<g className="home-safety-upload-demo__file">
-									<rect className="home-safety-upload-demo__file-background" width="180" height="74" rx="16"/>
-									<g className="home-safety-upload-demo__file-icon" transform="translate(20 15) scale(1.7)">
-										<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/>
-										<path d="M14 2v5a1 1 0 0 0 1 1h5"/>
-									</g>
-									<path className="home-safety-upload-demo__file-line" d="M78 29h70"/>
-									<path className="home-safety-upload-demo__file-line" d="M78 45h52"/>
-								</g>
-							</g>
-
-							<g transform="translate(380 245)">
-								<g className="home-safety-upload-demo__cursor">
-									<path className="home-safety-upload-demo__cursor-fill" d="M2 2v31l8-8 8 17 8-4-8-17h12z"/>
-									<circle className="home-safety-upload-demo__cursor-click" cx="1" cy="1" r="14"/>
-								</g>
-							</g>
+				<section className="home-safety-section" aria-labelledby="home-safety-title">
+					<div className="home-safety-section__backdrop" aria-hidden="true">
+						<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="0.7" strokeLinecap="round" strokeLinejoin="round">
+							<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
 						</svg>
-
-						<div className="home-safety-upload-demo__transfer-progress" aria-hidden="true">
-							<div className="home-safety-upload-demo__transfer-copy">
-								<span>{t("safety.uploadedLabel")}</span>
-								<strong>
-									<span className="home-safety-upload-demo__transfer-values">
-										<span>64 KB / 10 MB</span>
-										<span>2.6 MB / 10 MB</span>
-										<span>5.1 MB / 10 MB</span>
-										<span>7.8 MB / 10 MB</span>
-										<span>10 MB / 10 MB</span>
-									</span>
-								</strong>
-							</div>
-
-							<span className="home-safety-upload-demo__transfer-track">
-								<span/>
-							</span>
-						</div>
-
-						<div className="home-safety-upload-demo__statuses">
-							<div className="home-safety-upload-demo__status home-safety-upload-demo__status--queued">
-								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-									<circle cx="12" cy="12" r="10"/>
-									<path d="M12 6v6l4 2"/>
-								</svg>
-
-								<strong>{t("safety.queuedTitle")}</strong>
-							</div>
-
-							<div className="home-safety-upload-demo__status home-safety-upload-demo__status--reviewing">
-								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-									<path d="m3 6 3 1m0 0-3 9a5 5 0 0 0 6.001 0M6 7l3 9M6 7l6-2m6 2 3-1m-3 1-3 9a5 5 0 0 0 6.001 0M18 7l3 9m-3-9-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/>
-								</svg>
-								
-								<strong>{t("safety.reviewingTitle")}</strong>
-							</div>
-
-							<div className="home-safety-upload-demo__status home-safety-upload-demo__status--published">
-								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-									<path d="M20 6 9 17l-5-5"/>
-								</svg>
-
-								<strong>{t("safety.publishedTitle")}</strong>
-							</div>
-						</div>
 					</div>
 
 					<div className="home-safety-section__copy">
 						<span className="home-pill home-pill--safety">{t("safety.badge")}</span>
 						
-						<h2 className="home-section-title">{t("safety.title")}</h2>
+						<h2 className="home-section-title" id="home-safety-title">{t("safety.title")}</h2>
 						
 						<p className="home-section-lead">{t("safety.lead")}</p>
+					</div>
+
+					<div className="home-safety-section__grid">
+						<article className="home-player-tool home-safety-tool">
+							<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+								<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/>
+							</svg>
+
+							<h3>{t("safety.scanTitle")}</h3>
+							
+							<p>{t("safety.scanText")}</p>
+						</article>
+
+						<article className="home-player-tool home-safety-tool">
+							<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+								<circle cx="12" cy="8" r="4"/>
+								<path d="M5 21a7 7 0 0 1 14 0"/>
+							</svg>
+							
+							<h3>{t("safety.reviewTitle")}</h3>
+							
+							<p>{t("safety.reviewText")}</p>
+						</article>
+
+						<article className="home-player-tool home-safety-tool">
+							<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+								<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/>
+								<path d="m9 12 2 2 4-4"/>
+							</svg>
+							
+							<h3>{t("safety.decisionTitle")}</h3>
+							
+							<p>{t("safety.decisionText")}</p>
+						</article>
 					</div>
 				</section>
 
@@ -357,7 +302,6 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 					</div>
 				</section>
 			</main>
-
 		</HomeAuthActions>
 	);
 }

@@ -415,13 +415,14 @@
     },
     "safety": {
       "badge": "Güvenliğinizi koruyoruz",
-      "title": "Her dosya moderasyondan geçer",
-      "lead": "Sistemlerimiz yüklenen her dosyayı inceler. Gerçek bir moderatör sonuçları değerlendirir ve yayınlama ya da reddetme kararını verir.",
-		"queuedTitle": "Sürüm moderasyona gönderildi",
-		"reviewingTitle": "Bir moderatör sürümü inceliyor",
-		"publishedTitle": "Sürüm yayınlandı",
-		"uploadedLabel": "Yüklendi",
-		"animationLabel": "Gösterim"
+      "title": "Önce güvenlik",
+      "lead": "Yüklenen her dosya oyunculara ulaşmadan önce incelemeden geçer.",
+      "scanTitle": "Otomatik analiz",
+      "scanText": "Dosyalar şüpheli içerik ve olası riskler için taranır.",
+      "reviewTitle": "Moderatör incelemesi",
+      "reviewText": "Bir moderatör analiz sonuçlarını ve sürümü inceler.",
+      "decisionTitle": "Dikkatli bir karar",
+      "decisionText": "Moderatör, sürümü yayınlamaya veya engellemeye karar verir."
     },
     "openSource": {
       "badge": "Açık platform",
