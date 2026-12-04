@@ -53,8 +53,8 @@ const startServer = async () => {
 
 	app.disable("x-powered-by");
 	app.set("query parser", "extended");
-	const trustedProxies = String(process.env.TRUSTED_PROXY_CIDRS || "").split(",").map((value) => value.trim()).filter(Boolean);
-	app.set("trust proxy", trustedProxies.length ? trustedProxies : false);
+	// Nginx is the only proxy connected to Cronus and forwards the client IP
+	app.set("trust proxy", process.env.CLOUDFLARE_INTEGRATION === "true" ? 1 : false);
 	app.use(requestObservability);
 
 	const credentialOrigins = new Set([
