@@ -1,5 +1,7 @@
 "use client";
 
+import { formatAnalyticsDate } from "@/utils/date/analytics";
+
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import NumberFlow from "@number-flow/react";
@@ -14,22 +16,8 @@ const getTimeRangeHref = (project, range) => {
 	return range === "7d" ? base : `${base}?time_range=${range}`;
 };
 
-export const formatChartDate = (date, locale) => {
-	const normalized = typeof date === "string" && date.includes("T") ? date : `${date}T00:00:00Z`;
-	const value = new Date(normalized);
-	return value.toLocaleDateString(locale, { day: "numeric", month: "short" });
-};
-
-export const formatChartDateTime = (date, locale) => {
-	const normalized = typeof date === "string" && date.includes("T") ? date : `${date}T00:00:00Z`;
-	const value = new Date(normalized);
-	return value.toLocaleString(locale, {
-		day: "numeric",
-		month: "short",
-		hour: "2-digit",
-		minute: "2-digit",
-	});
-};
+export const formatChartDate = (date, locale) => formatAnalyticsDate(date, locale, { utcDateOnly: true });
+export const formatChartDateTime = (date, locale) => formatAnalyticsDate(date, locale, { utcDateOnly: true, includeTime: true });
 
 export const getCumulativeSeries = (data) => {
 	let total = 0;

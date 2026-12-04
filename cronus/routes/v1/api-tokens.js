@@ -31,7 +31,7 @@ router.get('/', auth, async (req, res) => {
 
         res.json({ tokens: masked });
     } catch (err) {
-        logger.error(err);
+        logger.error({ event: "api_token_query_failed", code: err.code }, "API token query failed");
         res.status(500).json({ error: 'Database error' });
     }
 });
@@ -70,7 +70,7 @@ router.post('/', auth, async (req, res) => {
             message: 'Token created successfully. Save it now — it will not be shown again!'
         });
     } catch (err) {
-        logger.error(err);
+        logger.error({ event: "api_token_query_failed", code: err.code }, "API token query failed");
         res.status(500).json({ error: 'Failed to create token' });
     }
 });
@@ -96,7 +96,7 @@ router.delete('/:id', auth, async (req, res) => {
             message: 'API token has been permanently deleted' 
         });
     } catch (err) {
-        logger.error(err);
+        logger.error({ event: "api_token_query_failed", code: err.code }, "API token query failed");
         res.status(500).json({ error: 'Server error' });
     }
 });

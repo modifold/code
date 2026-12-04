@@ -9,33 +9,40 @@
 		"build": "next build",
     "start": "next start -p ${PORT:-3000}",
     "startDev": "next start -p 3122",
-    "lint": "next lint"
+    "lint": "eslint ."
   },
   "dependencies": {
-    "@number-flow/react": "^0.6.1",
-    "@tanstack/react-query": "^5.101.2",
-    "axios": "^1.21.1",
-    "eslint-config-next": "16.4.6",
+    "@number-flow/react": "^0.6.2",
+    "@tanstack/react-query": "^5.108.4",
+    "axios": "^1.22.0",
     "gray-matter": "^4.0.3",
-    "js-cookie": "^3.0.8",
-    "mermaid": "^12.3.0",
-    "next": "16.4.6",
-    "next-intl": "^4.15.3",
+    "mermaid": "^12.4.1",
+    "next": "16.5.0",
+    "next-intl": "^4.16.2",
     "prism-react-renderer": "^2.4.1",
     "qrcode": "^1.5.4",
-    "react": "19.2.8",
-    "react-dom": "19.2.8",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "react-markdown": "^10.1.0",
     "react-modal": "^3.16.3",
-    "react-toastify": "^11.0.5",
-    "recharts": "^3.3.0",
+    "react-toastify": "^11.2.0",
+    "recharts": "^3.11.3",
     "rehype-raw": "^7.0.0",
+    "rehype-sanitize": "^6.0.0",
     "rehype-stringify": "^10.0.1",
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
     "remark-rehype": "^11.1.2",
     "sanitize-html": "^2.18.2",
-    "three": "^0.185.1",
+    "skullet": "^0.0.3",
+    "three": "^0.187.0",
     "unified": "^11.0.5"
-  }
+  },
+	"devDependencies": {
+		"eslint": "9.39.2",
+		"eslint-config-next": "16.5.0"
+	},
+	"overrides": {
+		"cross-spawn": "^7.1.0"
+	}
 }

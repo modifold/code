@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useTranslations } from "next-intl";
 import UserName from "@/components/ui/UserName";
 import { getCategoryLabel } from "@/utils/categoryLabels";
@@ -88,7 +88,8 @@ function LatestProjectCardPreview({ preview, tCategoryLabels }) {
 	);
 }
 
-export default function LatestProjects({ projects, t, viewAllHref }) {
+export default function LatestProjects({ projects, viewAllHref }) {
+	const t = useTranslations("DiscoverPage");
 	const tCategoryLabels = useTranslations("CategoryLabels");
 	const shellRef = useRef(null);
 	const closePreviewTimerRef = useRef(null);

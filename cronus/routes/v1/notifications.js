@@ -76,45 +76,30 @@ router.get("/", auth, async (req, res) => {
 
     try {
 		const { page, limit, offset } = parsePagination(req.query, { defaultLimit: 20, maxLimit: 100 });
-        const [groupRows] = await db.query(
-            `SELECT
-            event_type,
-            object_type,
-            object_id,
-            CASE
-                WHEN event_type = 'follow' THEN FLOOR((created_at - ?) / ${daySeconds})
-                ELSE 0
-            END AS group_bucket,
-            MAX(created_at) AS latest_at,
-            COUNT(*) AS total_count
-            FROM notification_events ne
-            WHERE ne.recipient_user_id = ?
-			AND ${getVisibleNotificationPredicate("ne")}
-            GROUP BY event_type, object_type, object_id,
-                CASE
-                    WHEN event_type = 'follow' THEN FLOOR((created_at - ?) / ${daySeconds})
-                    ELSE 0
-                END
-            ORDER BY latest_at DESC
-            LIMIT ? OFFSET ?`,
-            [tzOffsetSeconds, userId, tzOffsetSeconds, limit, offset]
-        );
-
-        const [[{ totalGroups }]] = await db.query(
-            `SELECT COUNT(*) AS totalGroups
-            FROM (
-            SELECT event_type, object_type, object_id
-            FROM notification_events ne
-            WHERE ne.recipient_user_id = ?
-			AND ${getVisibleNotificationPredicate("ne")}
-            GROUP BY event_type, object_type, object_id,
-                CASE
-                    WHEN event_type = 'follow' THEN FLOOR((created_at - ?) / ${daySeconds})
-                    ELSE 0
-                END
-            ) AS grouped`,
-            [userId, tzOffsetSeconds]
-        );
+		const [notificationGroups] = await db.query(
+			`WITH grouped AS (
+				SELECT ne.event_type, ne.object_type, ne.object_id,
+					CASE WHEN ne.event_type = 'follow' THEN FLOOR((ne.created_at - ?) / ${daySeconds}) ELSE 0 END AS group_bucket,
+					MAX(ne.created_at) AS latest_at,
+					COUNT(*) AS total_count
+				FROM notification_events ne
+				WHERE ne.recipient_user_id = ?
+				AND ${getVisibleNotificationPredicate("ne")}
+				GROUP BY ne.event_type, ne.object_type, ne.object_id, group_bucket
+			),
+			page_groups AS (
+				SELECT * FROM grouped
+				ORDER BY latest_at DESC, event_type, object_type, object_id, group_bucket
+				LIMIT ? OFFSET ?
+			)
+			SELECT page_groups.*, totals.totalGroups
+			FROM (SELECT COUNT(*) AS totalGroups FROM grouped) totals
+			LEFT JOIN page_groups ON TRUE
+			ORDER BY latest_at DESC, event_type, object_type, object_id, group_bucket`,
+			[tzOffsetSeconds, userId, limit, offset]
+		);
+		const totalGroups = notificationGroups[0]?.totalGroups ?? 0;
+		const groupRows = notificationGroups.filter((row) => row.event_type !== null);
 
         const projectIds = groupRows.filter((row) => row.object_type === "project" && row.object_id).map((row) => row.object_id);
         const projectVersionIds = groupRows.filter((row) => row.object_type === "project_version" && row.object_id).map((row) => row.object_id);

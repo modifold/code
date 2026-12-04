@@ -30,5 +30,5 @@ export default async function Page({ params }) {
         console.error("Failed to fetch tags:", error);
     }
 
-    return <TagsSettings project={project} authToken={authToken} availableTags={availableTags} />;
+    return <TagsSettings key={project.slug} project={project} authToken={Boolean(authToken)} availableTags={availableTags} />;
 }

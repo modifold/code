@@ -1,3 +1,4 @@
+import { getRequestSessionToken } from "@/utils/auth/requestSession";
 import { cache } from "react";
 import { after } from "next/server";
 import { forbidden, notFound } from "next/navigation";
@@ -63,7 +64,7 @@ export const getProjectBySlug = cache(async (slug, authToken = "", versionsLimit
 
 export const getProjectSettingsForRequest = cache(async (slug) => {
 	const cookieStore = await cookies();
-	const authToken = cookieStore.get("authToken")?.value || "";
+	const authToken = (await getRequestSessionToken(cookieStore)) || "";
 
 	if(!authToken) {
 		return { project: null, authToken, status: 401 };
@@ -100,20 +101,27 @@ export const getProjectSettingsForRequest = cache(async (slug) => {
 
 export const getProjectForRequest = cache(async (slug, versionsLimit = 0, versionsOffset = 0) => {
 	const cookieStore = await cookies();
-	const authToken = cookieStore.get("authToken")?.value || "";
+	const authToken = (await getRequestSessionToken(cookieStore)) || "";
 	const project = await getProjectBySlug(slug, authToken, versionsLimit, versionsOffset);
 
 	return { project, authToken };
 });
 
-export const recordProjectView = (slug, clientIp) => {
-    after(() => {
-        serverApiFetch(`${serverApiBase}/projects/${slug}/view`, {
+export const recordProjectView = (slug, requestHeaders) => {
+	const purpose = requestHeaders.get("sec-purpose") || requestHeaders.get("purpose") || "";
+	if(purpose.includes("prefetch") || requestHeaders.has("next-router-prefetch") || requestHeaders.has("next-router-segment-prefetch")) {
+		return;
+	}
+
+	const xff = requestHeaders.get("x-forwarded-for");
+	const clientIp = (xff?.split(",")[0] || requestHeaders.get("x-real-ip") || "").trim();
+	after(() => (
+        serverApiFetch(`${serverApiBase}/projects/${encodeURIComponent(slug)}/view`, {
             method: "POST",
             headers: {
                 ...(clientIp ? { "x-forwarded-for": clientIp } : {}),
             },
             cache: "no-store",
-        }).catch(console.error);
-    });
+        }).catch(console.error)
+    ));
 };

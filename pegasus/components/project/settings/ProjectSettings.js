@@ -1,10 +1,12 @@
 ﻿"use client";
 
+import useOwnedPreviewUrls from "@/components/ui/useOwnedPreviewUrls";
+import { apiClient } from "@/utils/api/client";
+
 import { useState, useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useAuth } from "../../providers/AuthProvider";
 import { useRouter } from "next/navigation";
-import axios from "axios";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useTranslations } from "next-intl";
@@ -35,6 +37,8 @@ export default function ProjectSettings({ project, analyticsConnected = false })
     const [formData, setFormData] = useState(getInitialFormData(project));
     const [savedFormData, setSavedFormData] = useState(getInitialFormData(project));
     const [isSaving, setIsSaving] = useState(false);
+	const [saveError, setSaveError] = useState("");
+	const [deleteError, setDeleteError] = useState("");
     const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
     const [isDeletingProject, setIsDeletingProject] = useState(false);
 	const [isIconEditorOpen, setIsIconEditorOpen] = useState(false);
@@ -42,6 +46,7 @@ export default function ProjectSettings({ project, analyticsConnected = false })
 
     const [previewIcon, setPreviewIcon] = useState("");
     const [savedPreviewIcon, setSavedPreviewIcon] = useState(project?.icon_url || "");
+    const ownPreviewUrl = useOwnedPreviewUrls(previewIcon, savedPreviewIcon);
     const iconInputRef = useRef(null);
 	const iconMenuRef = useRef(null);
 	const iconMenuTriggerRef = useRef(null);
@@ -95,7 +100,7 @@ export default function ProjectSettings({ project, analyticsConnected = false })
         }
 
         setFormData((prev) => ({ ...prev, icon: file }));
-        setPreviewIcon(file ? URL.createObjectURL(file) : project.icon_url || "");
+        setPreviewIcon(file ? ownPreviewUrl(file) : project.icon_url || "");
     };
 
 	const handleIconMenuToggle = () => {
@@ -143,7 +148,7 @@ export default function ProjectSettings({ project, analyticsConnected = false })
 	};
 
 	const handleEditorIconSaved = (iconUrl) => {
-		setPreviewIcon(iconUrl);
+		setPreviewIcon(ownPreviewUrl(iconUrl));
 		setSavedPreviewIcon(iconUrl);
 		setFormData((current) => ({ ...current, icon: null }));
 		setSavedFormData((current) => ({ ...current, icon: null }));
@@ -187,8 +192,9 @@ export default function ProjectSettings({ project, analyticsConnected = false })
 		if(!canEditDetails || isSaving || !isDirty) {
             return;
         }
+		setSaveError("");
 		if(containsEmoji(formData.title)) {
-			toast.error(tCommon("nameEmoji"));
+			document.getElementById("project-settings-name")?.focus();
 			return;
 		}
 
@@ -210,15 +216,14 @@ export default function ProjectSettings({ project, analyticsConnected = false })
         try {
             const slugValidation = validateSlug(formData.slug, { currentSlug: savedFormData.slug });
             if(!slugValidation.valid) {
-                toast.error(slugValidation.reason === "too_short" ? "URL must be at least 4 characters" : t("general.errors.save"));
+                setSaveError(slugValidation.reason === "too_short" ? t("general.errors.shortUrl") : t("general.errors.save"));
                 setIsSaving(false);
                 return;
             }
 
             const previousSlug = savedFormData.slug || project.slug;
-            const response = await axios.put(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.id}`, data, {
+            const response = await apiClient.put(`/projects/${project.id}`, data, {
                 headers: {
-                    Authorization: `Bearer ${localStorage.getItem("authToken")}`,
                     "Content-Type": "multipart/form-data",
                 },
             });
@@ -237,26 +242,26 @@ export default function ProjectSettings({ project, analyticsConnected = false })
                 router.refresh();
             }
         } catch (err) {
-            toast.error(err.response?.data?.message || t("general.errors.save"));
+            setSaveError(err.response?.data?.message || t("general.errors.save"));
         } finally {
             setIsSaving(false);
         }
     };
 
     const handleDelete = async () => {
+		if(isDeletingProject) {
+			return;
+		}
+		setDeleteError("");
         try {
             setIsDeletingProject(true);
-            await axios.delete(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}`, {
-                headers: {
-                    Authorization: `Bearer ${localStorage.getItem("authToken")}`,
-                },
-            });
+            await apiClient.delete(`/projects/${project.slug}`, {});
 
             toast.success(t("general.success.deleted"));
             setIsDeleteConfirmOpen(false);
             router.push("/dashboard");
         } catch (err) {
-            toast.error(err.response?.data?.message || t("general.errors.delete"));
+            setDeleteError(err.response?.data?.message || t("general.errors.delete"));
         } finally {
             setIsDeletingProject(false);
         }
@@ -333,37 +338,37 @@ export default function ProjectSettings({ project, analyticsConnected = false })
 
                                     <input type="file" id="icon" name="icon" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleFileChange} ref={iconInputRef} style={{ display: "none" }} />
 
-                                    <p style={{ marginTop: "12px" }} className="blog-settings__field-title">
+                                    <label htmlFor="project-settings-name" style={{ marginTop: "12px" }} className="blog-settings__field-title">
                                         {t("general.fields.name")}
-                                    </p>
+                                    </label>
 
                                     <div className="field field--default blog-settings__input">
                                         <label style={{ marginBottom: "10px" }} className="field__wrapper">
-											<input type="text" name="title" value={formData.title} onChange={handleInputChange} placeholder={t("general.placeholders.name")} className="text-input" maxLength="70" aria-invalid={containsEmoji(formData.title)} aria-describedby={containsEmoji(formData.title) ? "project-name-error" : undefined} />
-                                            <div className="counter">{formData.title.length}/70</div>
+											<input id="project-settings-name" type="text" name="title" value={formData.title} onChange={handleInputChange} placeholder={t("general.placeholders.name")} className="text-input" maxLength="70" aria-invalid={containsEmoji(formData.title)} aria-describedby={containsEmoji(formData.title) ? "project-name-error" : undefined} />
+                                            <div aria-hidden="true" className="counter">{formData.title.length}/70</div>
                                         </label>
                                     </div>
 
 									{containsEmoji(formData.title) && <p id="project-name-error" className="field-error" role="alert">{tCommon("nameEmoji")}</p>}
 
-                                    <p className="blog-settings__field-title">{t("general.fields.summary")}</p>
+                                    <label htmlFor="project-settings-summary" className="blog-settings__field-title">{t("general.fields.summary")}</label>
                                     <div className="field field--default textarea blog-settings__input">
                                         <label style={{ marginBottom: "10px" }} className="field__wrapper">
-                                            <textarea name="summary" value={formData.summary} onChange={handleInputChange} placeholder={t("general.placeholders.summary")} className="autosize textarea__input" style={{ height: "256px" }} minLength={30} maxLength={256} />
+                                            <textarea id="project-settings-summary" aria-describedby="project-settings-summary-hint" name="summary" value={formData.summary} onChange={handleInputChange} placeholder={t("general.placeholders.summary")} className="autosize textarea__input" style={{ height: "256px" }} minLength={30} maxLength={256} />
                                         </label>
 
-                                        <p>{t("general.hints.summary")}</p>
+                                        <p id="project-settings-summary-hint">{t("general.hints.summary")}</p>
                                     </div>
 
-                                    <p style={{ marginTop: "12px" }} className="blog-settings__field-title">{t("general.fields.url")}</p>
+                                    <label htmlFor="project-settings-url" style={{ marginTop: "12px" }} className="blog-settings__field-title">{t("general.fields.url")}</label>
                                     <div className="field field--default blog-settings__input">
                                         <label style={{ marginBottom: "10px" }} className="field__wrapper">
-                                            <input type="text" name="slug" value={formData.slug} onChange={(e) => { const value = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30); setFormData((prev) => ({ ...prev, slug: value })); }} placeholder={t("general.placeholders.url")} className="text-input" maxLength="30" />
+                                            <input id="project-settings-url" aria-describedby="project-settings-url-hint" type="text" name="slug" value={formData.slug} onChange={(e) => { const value = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30); setFormData((prev) => ({ ...prev, slug: value })); }} placeholder={t("general.placeholders.url")} className="text-input" maxLength="30" />
 
-                                            <div className="counter">{formData.slug.length}/30</div>
+                                            <div aria-hidden="true" className="counter">{formData.slug.length}/30</div>
                                         </label>
 
-                                        <p>{t("general.hints.url")}</p>
+                                        <p id="project-settings-url-hint">{t("general.hints.url")}</p>
                                     </div>
 
                                     <p className="blog-settings__field-title">{t("general.fields.visibility")}</p>
@@ -469,7 +474,7 @@ export default function ProjectSettings({ project, analyticsConnected = false })
 								</> : null}
 
 								{canDeleteProject ? <div style={{ marginTop: canEditDetails ? "18px" : 0, display: "flex", gap: "10px" }}>
-                                    <button type="button" className="button button--size-m button--type-negative" onClick={() => setIsDeleteConfirmOpen(true)}>
+                                    <button type="button" className="button button--size-m button--type-negative" onClick={() => { setDeleteError(""); setIsDeleteConfirmOpen(true); }}>
                                         {t("general.actions.delete")}
                                     </button>
 								</div> : null}
@@ -489,8 +494,10 @@ export default function ProjectSettings({ project, analyticsConnected = false })
             <UnsavedChangesBar
 				isDirty={canEditDetails && isDirty}
                 isSaving={isSaving}
+				error={saveError}
                 onSave={handleSubmit}
                 onReset={() => {
+					setSaveError("");
                     setFormData({ ...savedFormData, icon: null });
                     setPreviewIcon(savedPreviewIcon);
                     setIsIssuesMenuOpen(false);
@@ -512,6 +519,7 @@ export default function ProjectSettings({ project, analyticsConnected = false })
 				confirmLabel={t("general.actions.delete")}
 				cancelLabel={tProject("cancel")}
 				isLoading={isDeletingProject}
+				error={deleteError}
 				onConfirm={handleDelete}
 				onRequestClose={() => {
 					if(!isDeletingProject) {

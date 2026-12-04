@@ -1,14 +1,13 @@
 ﻿"use client";
+import { apiClient } from "@/utils/api/client";
 
 import { useState } from "react";
-import Modal from "react-modal";
-import axios from "axios";
+import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useRouter } from "next/navigation";
 import { useAuth } from "./providers/AuthProvider";
 import { useTranslations } from "next-intl";
 
-Modal.setAppElement("body");
 
 export default function DeleteAccountSection() {
     const t = useTranslations("DeleteAccountSection");
@@ -25,15 +24,10 @@ export default function DeleteAccountSection() {
         setIsDeleting(true);
 
         try {
-            await axios.delete(`${process.env.NEXT_PUBLIC_API_BASE}/users/me`, {
-                headers: {
-                    Authorization: `Bearer ${localStorage.getItem("authToken")}`,
-                },
-            });
+            await apiClient.delete(`/users/me`, {});
 
             toast.success(t("success"));
 
-            localStorage.removeItem("authToken");
             logout();
 
             setTimeout(() => {

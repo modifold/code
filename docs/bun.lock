@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "@modifold-website/code/docs",
+      "name": "@modifold/code/docs",
       "dependencies": {
         "gray-matter": "^4.0.3",
         "js-yaml": "^4.3.2",

@@ -1,6 +1,6 @@
-"use client";
+import { HomePublishButton } from "@/components/pages/HomeAuthActions";
 
-export default function HomeAnalyticsSection({ t, onPublish }) {
+export default function HomeAnalyticsSection({ t }) {
 	return (
 		<section className="home-creators-section">
 			<div className="home-creators-section__copy">
@@ -10,7 +10,7 @@ export default function HomeAnalyticsSection({ t, onPublish }) {
 				
 				<p className="home-section-lead">{t("creatorSection.lead")}</p>
 
-				<button className="button button--size-xl button--type-primary button--with-icon button--active-transform" type="button" onClick={onPublish}>
+				<HomePublishButton className="button button--size-xl button--type-primary button--with-icon button--active-transform" type="button">
 					<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
 						<path d="M12 3v12"/>
 						<path d="m17 8-5-5-5 5"/>
@@ -18,7 +18,7 @@ export default function HomeAnalyticsSection({ t, onPublish }) {
 					</svg>
 					
 					{t("analyticsSection.cta")}
-				</button>
+				</HomePublishButton>
 			</div>
 
 			<div className="home-creator-tools">

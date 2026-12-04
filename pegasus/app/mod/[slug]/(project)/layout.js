@@ -17,7 +17,7 @@ export default async function Layout({ children, params }) {
 
             <div className="layout">
                 <div className="project-page">
-                    <ProjectMasthead project={project} authToken={authToken} />
+                    <ProjectMasthead project={project} authToken={Boolean(authToken)} />
 
 					<ProjectArchiveBanner project={project} />
 

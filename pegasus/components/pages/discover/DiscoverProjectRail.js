@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useLocale, useTranslations } from "next-intl";
 import DownloadCount from "@/components/ui/DownloadCount";
 import Tooltip from "@/components/ui/Tooltip";
@@ -199,7 +199,9 @@ function DiscoverProjectCardPreview({ preview, tCategoryLabels }) {
 	);
 }
 
-export default function DiscoverProjectRail({ title, titleIcon = null, projects, t, tCategoryLabels, viewAllHref }) {
+export default function DiscoverProjectRail({ title, titleIcon = null, projects, viewAllHref }) {
+	const t = useTranslations("DiscoverPage");
+	const tCategoryLabels = useTranslations("CategoryLabels");
 	const shellRef = useRef(null);
 	const scrollerRef = useRef(null);
 	const hasUserInteractedRef = useRef(false);
@@ -238,7 +240,14 @@ export default function DiscoverProjectRail({ title, titleIcon = null, projects,
 				hasUserInteractedRef.current = true;
 			}
 		};
-		const handleScroll = () => window.requestAnimationFrame(() => updateScrollState({ markMoved: hasUserInteractedRef.current }));
+		let frame = null;
+		const handleScroll = () => {
+			if(frame !== null) return;
+			frame = window.requestAnimationFrame(() => {
+				frame = null;
+				updateScrollState({ markMoved: hasUserInteractedRef.current });
+			});
+		};
 		const handleResize = () => {
 			setPreview(null);
 			updateScrollState();
@@ -251,6 +260,7 @@ export default function DiscoverProjectRail({ title, titleIcon = null, projects,
 		scroller.addEventListener("scroll", handleScroll, { passive: true });
 
 		return () => {
+			if(frame !== null) window.cancelAnimationFrame(frame);
 			window.removeEventListener("resize", handleResize);
 			scroller.removeEventListener("wheel", markUserInteraction);
 			scroller.removeEventListener("pointerdown", markUserInteraction);

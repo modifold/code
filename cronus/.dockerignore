@@ -4,6 +4,7 @@ bun-debug.log*
 .env
 .env.local
 tmp
+migrations/
 Dockerfile
 .dockerignore
 

@@ -1,9 +1,6 @@
-"use client";
-
-import ReactMarkdown from "react-markdown";
+import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
-import { usePathname } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 
 const getSafeMarkdownHref = (href) => {
     if(typeof href !== "string") {
@@ -71,7 +68,7 @@ When you create or maintain an account, we may collect:
 
 When you create or manage projects/versions, we may process:
 - project metadata (title, description, tags, links, categories);
-- version metadata (version number, changelog, release channel, supported game versions/loaders);
+- version metadata (version number, changelog, release channel, supported game versions);
 - uploaded files and related metadata (filename, size, type, hashes where applicable);
 - moderation-related notes or status data.
 
@@ -212,7 +209,7 @@ If you believe your data is being processed unlawfully, you may also contact a c
 `;
 
 export default function PrivacyPolicy() {
-    const pathname = usePathname();
+    const pathname = "/legal/privacy";
     const isActive = (href) => pathname === href;
 
     return (
@@ -247,7 +244,7 @@ export default function PrivacyPolicy() {
                 </div>
 
                 <div className="content content--padding markdown-body">
-                    <ReactMarkdown
+                    <Markdown
                         remarkPlugins={[remarkGfm]}
                         components={{
                             a: ({ href, children }) => {
@@ -266,7 +263,7 @@ export default function PrivacyPolicy() {
                         }}
                     >
                         {privacyPolicy}
-                    </ReactMarkdown>
+                    </Markdown>
                 </div>
             </div>
         </div>

@@ -17,5 +17,5 @@ export default async function Page({ params }) {
 
     const gameVersions = await fetchGameVersionItems();
 
-    return <VersionsSettings project={project} authToken={authToken} gameVersions={gameVersions} />;
+    return <VersionsSettings key={project.slug} project={project} authToken={Boolean(authToken)} gameVersions={gameVersions} />;
 }

@@ -23,7 +23,6 @@ curl -X POST "https://api.modifold.com/projects/example-project/versions" \
   -F "changelog=string" \
   -F "release_channel=release" \
   -F "game_versions=[\"0.5.0-pre.9.1\",\"0.5.0-pre.9\"]" \
-  -F "loaders=vanilla" \
   -F "dependencies=[{\"slug\":\"mermaids\",\"version_id\":\"oCK3bg\",\"type\":\"required\"}]" \
   -F "file=@file.png"
 ```
@@ -36,13 +35,14 @@ curl -X POST "https://api.modifold.com/projects/example-project/versions" \
 
 ### Request Body
 
+For backward compatibility, a legacy `loaders` field is ignored.
+
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | version_number | string | yes | - |
 | changelog | string | no | - |
 | release_channel | string | no | Allowed values: `release`, `beta`, `alpha`<br>Default: `release` |
 | game_versions | string | yes | JSON-stringified array of supported game versions from GET /tags/game-versions. Early Access is not used. |
-| loaders | string | yes | JSON-stringified array of supported loaders |
 | dependencies | string | no | JSON-stringified array of dependencies |
 | file | string (binary) | yes | Format: `binary` |
 

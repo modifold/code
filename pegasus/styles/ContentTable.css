@@ -1,0 +1,44 @@
+.content-table-scroll {
+	--_table-divider: color-mix(in srgb, var(--theme-color-text-primary) 10%, transparent);
+	contain: inline-size;
+	max-inline-size: 100%;
+	overflow: auto;
+	border: 1px solid var(--_table-divider);
+	border-radius: 14px;
+	scrollbar-width: thin;
+}
+.content-table-scroll:focus-visible {
+	outline: 2px solid var(--theme-color-link);
+	outline-offset: 2px;
+}
+.content-table-scroll > table {
+	inline-size: 100%;
+	border-collapse: collapse;
+	font-size: 14px;
+	line-height: 20px;
+}
+.content-table-scroll > table > caption {
+	padding: 10px 14px;
+	text-align: start;
+}
+.content-table-scroll > table > thead,
+.content-table-scroll > table:not(:has(> thead)) > tbody:first-of-type > tr:first-child:has(> th):not(:has(> td, > th[scope="row"])) {
+	background: color-mix(in srgb, var(--theme-color-text-primary) 5%, transparent);
+	color: var(--theme-color-text-secondary);
+}
+.content-table-scroll > table > :is(thead, tbody, tfoot) > tr + tr,
+.content-table-scroll > table > :is(thead, tbody, tfoot) + :is(tbody, tfoot) > tr:first-child {
+	border-block-start: 1px solid var(--_table-divider);
+}
+.content-table-scroll > table > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+	min-inline-size: 4.5rem;
+	padding: 10px 14px;
+	vertical-align: middle;
+	overflow-wrap: anywhere;
+}
+:where(.content-table-scroll > table > :is(thead, tbody, tfoot) > tr > :is(th, td):not([align])) {
+	text-align: start;
+}
+.content-table-scroll > table > :is(thead, tbody, tfoot) > tr > th {
+	font-weight: 500;
+}

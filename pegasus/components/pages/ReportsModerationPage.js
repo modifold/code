@@ -1,21 +1,20 @@
 "use client";
+import { apiClient } from "@/utils/api/client";
+import { useModerationQueue } from "@/utils/moderation/hooks";
 
 import React, { useEffect, useRef, useState } from "react";
 import { useAuth } from "../providers/AuthProvider";
-import axios from "axios";
 import { toast } from "react-toastify";
 import { useLocale, useTranslations } from "next-intl";
 import UserName from "../ui/UserName";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { getProjectPathByType } from "@/utils/projectRoutes";
 
-export default function ReportsModerationPage({ authToken, initialReports, initialTotalPages }) {
+export default function ReportsModerationPage({ initialViewerId, initialReports, initialTotalPages }) {
     const t = useTranslations("ReportsModerationPage");
     const locale = useLocale();
     const { user } = useAuth();
 
-    const [reports, setReports] = useState(initialReports || []);
-    const [totalPages, setTotalPages] = useState(initialTotalPages || 1);
     const [page, setPage] = useState(1);
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("open");
@@ -46,33 +45,24 @@ export default function ReportsModerationPage({ authToken, initialReports, initi
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
+    const [querySearch, setQuerySearch] = useState(search);
     useEffect(() => {
-        const fetchReports = async () => {
-            try {
-                const response = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE}/moderation/reports`, {
-                    headers: { Authorization: `Bearer ${authToken}` },
-                    params: {
-                        page,
-                        limit: 20,
-                        search,
-                        status: statusFilter,
-                        reason: reasonFilter,
-                        sort,
-                    },
-                });
-
-                setReports(response.data.reports || []);
-                setTotalPages(response.data.totalPages || 1);
-            } catch (error) {
-                toast.error(t("errors.fetch"));
-            }
-        };
-
-        const timer = setTimeout(fetchReports, 250);
+        const timer = setTimeout(() => setQuerySearch(search), 250);
         return () => clearTimeout(timer);
-    }, [authToken, page, reasonFilter, search, sort, statusFilter, t]);
+    }, [search]);
+
+    const { rows: reports, totalPages, updateRows: setReports, error: queueError } = useModerationQueue({
+        endpoint: "reports", collection: "reports",
+        params: { page, limit: 20, search: querySearch, status: statusFilter, reason: reasonFilter, sort },
+        initialViewerId, initialRows: initialReports, initialTotalPages,
+        useInitialData: page === 1 && !querySearch && statusFilter === "open" && reasonFilter === "all" && sort === "newest",
+    });
+    useEffect(() => {
+        if(queueError) toast.error(t("errors.fetch"));
+    }, [queueError, t]);
 
     const handleDecision = async (reportId, nextStatus) => {
+        if(decisionLoadingId !== null) return;
         const moderatorNoteInput = prompt(t("actions.notePrompt"));
         if(moderatorNoteInput === null) {
             return;
@@ -82,10 +72,10 @@ export default function ReportsModerationPage({ authToken, initialReports, initi
 
         try {
             setDecisionLoadingId(reportId);
-            await axios.post(
-                `${process.env.NEXT_PUBLIC_API_BASE}/moderation/reports/${reportId}/decision`,
+            await apiClient.post(
+                `/moderation/reports/${reportId}/decision`,
                 { status: nextStatus, moderator_note: moderatorNote },
-                { headers: { Authorization: `Bearer ${authToken}` } }
+                {}
             );
 
             toast.success(nextStatus === "resolved" ? t("success.resolved") : t("success.dismissed"));

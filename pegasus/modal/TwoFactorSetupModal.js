@@ -1,14 +1,10 @@
 "use client";
+import { apiFetch } from "@/utils/api/client";
 
 import { useEffect, useState } from "react";
-import Modal from "react-modal";
-import QRCode from "qrcode";
+import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
-
-if(typeof window !== "undefined") {
-    Modal.setAppElement("body");
-}
 
 export default function TwoFactorSetupModal({ isOpen, authToken, onRequestClose, onEnabled }) {
     const t = useTranslations("SettingsBlogPage");
@@ -31,10 +27,9 @@ export default function TwoFactorSetupModal({ isOpen, authToken, onRequestClose,
         const fetchSetup = async () => {
             try {
                 setIsLoading(true);
-                const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/auth/2fa/setup`, {
+                const res = await apiFetch(`/auth/2fa/setup`, {
                     method: "POST",
                     headers: {
-                        Authorization: `Bearer ${authToken}`,
                         "Content-Type": "application/json",
                     },
                 });
@@ -46,6 +41,7 @@ export default function TwoFactorSetupModal({ isOpen, authToken, onRequestClose,
 
                 setSecret(data.secret || "");
                 if(data.otpauth) {
+                    const { default: QRCode } = await import("qrcode");
                     const qr = await QRCode.toDataURL(data.otpauth, { width: 220, margin: 1 });
                     setQrDataUrl(qr);
                 }
@@ -68,10 +64,9 @@ export default function TwoFactorSetupModal({ isOpen, authToken, onRequestClose,
 
         try {
             setIsLoading(true);
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/auth/2fa/confirm`, {
+            const res = await apiFetch(`/auth/2fa/confirm`, {
                 method: "POST",
                 headers: {
-                    Authorization: `Bearer ${authToken}`,
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({ code: code.trim() }),

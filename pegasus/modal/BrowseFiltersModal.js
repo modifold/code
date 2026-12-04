@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import BrowseFiltersSidebar from "@/components/pages/browse/BrowseFiltersSidebar";
 
 function FilterSelection({ t, filters, sidebarProps, onApply, onClose }) {
@@ -95,7 +95,6 @@ function FilterSelection({ t, filters, sidebarProps, onApply, onClose }) {
 }
 
 export default function BrowseFiltersModal({ isOpen, onClose, onApply, t, filters, sidebarProps }) {
-	const appElement = typeof document !== "undefined" ? document.querySelector(".browse-page") : undefined;
 
 	useEffect(() => {
 		if(!isOpen) {
@@ -115,15 +114,17 @@ export default function BrowseFiltersModal({ isOpen, onClose, onApply, t, filter
 			element.inert = true;
 		});
 		desktop.addEventListener("change", handleResize);
+		window.addEventListener("popstate", onClose);
 
 		return () => {
 			siblings.forEach((element, index) => { element.inert = previous[index]; });
 			desktop.removeEventListener("change", handleResize);
+			window.removeEventListener("popstate", onClose);
 		};
 	}, [isOpen, onClose]);
 
 	return (
-		<Modal isOpen={isOpen} onRequestClose={onClose} closeTimeoutMS={150} appElement={appElement} contentLabel={t("mobileFilters.title")} className="modal active browse-filters-modal" overlayClassName="modal-overlay browse-filters-overlay" bodyOpenClassName="ReactModal__Body--open browse-filters-open">
+		<Modal isOpen={isOpen} onRequestClose={onClose} closeTimeoutMS={150} contentLabel={t("mobileFilters.title")} className="modal active browse-filters-modal" overlayClassName="modal-overlay browse-filters-overlay" bodyOpenClassName="ReactModal__Body--open browse-filters-open">
 			<FilterSelection t={t} filters={filters} sidebarProps={sidebarProps} onApply={onApply} onClose={onClose} />
 		</Modal>
 	);

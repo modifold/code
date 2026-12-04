@@ -1,26 +1,20 @@
 "use client";
+import { apiClient, apiFetch } from "@/utils/api/client";
 
-import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import PaginationPages from "@/components/ui/PaginationPages";
+
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "@/components/ui/AppLink";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../providers/AuthProvider";
-import { useTranslations, useLocale } from "next-intl";
+import { useTranslations, useLocale, useNow } from "next-intl";
 import { toast } from "react-toastify";
 import IssueTemplatePickerModal from "@/modal/IssueTemplatePickerModal";
 import ConfirmModal from "@/modal/ConfirmModal";
 import { getProjectBasePath } from "@/utils/projectRoutes";
-
-const formatDate = (timestamp, locale) => {
-    if(!timestamp) {
-        return "";
-    }
-
-    const date = new Date(Number(timestamp));
-    const isCurrentYear = date.getFullYear() === new Date().getFullYear();
-    const options = isCurrentYear ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" };
-
-    return date.toLocaleDateString(locale, options);
-};
+import { formatIssueTimestamp } from "@/utils/date/issueTimestamp";
+import { useHydrationTimeZone } from "@/utils/date/useHydrationTimeZone";
 
 const applyLabelStyle = (label) => ({
     background: `${label.color}22`,
@@ -29,10 +23,13 @@ const applyLabelStyle = (label) => ({
     padding: "3px 10px"
 });
 
-export default function IssuesPage({ project, initialIssues, templates = [] }) {
+export default function IssuesPage({ project, initialIssues, initialViewerId, templates = [] }) {
     const t = useTranslations("Issues");
     const locale = useLocale();
-    const { isLoggedIn } = useAuth();
+    const now = useNow();
+    const timeZone = useHydrationTimeZone();
+    const { isLoggedIn, user } = useAuth();
+    const queryClient = useQueryClient();
     const router = useRouter();
     const searchParams = useSearchParams();
 
@@ -42,32 +39,26 @@ export default function IssuesPage({ project, initialIssues, templates = [] }) {
 
     const basePath = getProjectBasePath(project.project_type);
     const issuesPath = `${basePath}/${project.slug}/issues`;
-    const [issueItems, setIssueItems] = useState(initialIssues.issues || []);
     const [isPinUpdating, setIsPinUpdating] = useState(null);
     const [isDeleteUpdating, setIsDeleteUpdating] = useState(null);
     const [pendingDeleteIssueId, setPendingDeleteIssueId] = useState(null);
 
-    useEffect(() => {
-        setIssueItems(initialIssues.issues || []);
-    }, [initialIssues.issues]);
-
-    const pagination = useMemo(() => {
-        const currentPage = Number(initialIssues.page || 1);
-        const totalPages = Number(initialIssues.totalPages || 1);
-        const buttons = [];
-        const maxButtons = 8;
-        let start = Math.max(1, currentPage - Math.floor(maxButtons / 2));
-        let end = Math.min(totalPages, start + maxButtons - 1);
-        if(end - start + 1 < maxButtons) {
-            start = Math.max(1, end - maxButtons + 1);
-        }
-
-        for(let i = start; i <= end; i++) {
-            buttons.push(i);
-        }
-
-        return { currentPage, totalPages, buttons };
-    }, [initialIssues]);
+    const currentPage = Number(initialIssues.page || 1);
+    const limit = initialIssues.limit || 20;
+    const issueListRoot = ["issue-list", user?.id, project.slug];
+    const { data: issues = {} } = useQuery({
+        queryKey: [...issueListRoot, status, sort, currentPage, limit],
+        queryFn: async ({ signal }) => {
+            const response = await apiClient.get(`/projects/${project.slug}/issues`, {
+                params: { status, sort, page: currentPage, limit }, signal,
+            });
+            return response.data;
+        },
+        initialData: user?.id === initialViewerId ? initialIssues : undefined,
+    });
+    const issueItems = issues.issues || [];
+    const pagination = { currentPage, totalPages: Number(issues.totalPages || 1) };
+    const refreshIssues = () => queryClient.invalidateQueries({ queryKey: issueListRoot });
 
     const openPicker = () => {
         if(!isLoggedIn) {
@@ -114,19 +105,16 @@ export default function IssuesPage({ project, initialIssues, templates = [] }) {
         event.preventDefault();
         event.stopPropagation();
 
-        if(!initialIssues.canManage) {
+        if(!issues.canManage) {
             return;
         }
 
         try {
             setIsPinUpdating(issueId);
-            const token = localStorage.getItem("authToken");
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/issues/${issueId}`, {
+
+            const res = await apiFetch(`/projects/${project.slug}/issues/${issueId}`, {
                 method: "PATCH",
-                headers: token ? {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                } : {
+                headers: {
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({ action: isPinned ? "unpin" : "pin" }),
@@ -137,17 +125,7 @@ export default function IssuesPage({ project, initialIssues, templates = [] }) {
                 throw new Error(data.message || "Failed");
             }
 
-            const issuesRes = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/issues?status=${encodeURIComponent(status)}&sort=${encodeURIComponent(sort)}&page=${encodeURIComponent(pagination.currentPage)}&limit=${encodeURIComponent(initialIssues.limit || 20)}`, {
-                headers: token ? {
-                    Accept: "application/json",
-                    Authorization: `Bearer ${token}`,
-                } : { Accept: "application/json" },
-            });
-
-            const data = issuesRes.ok ? await issuesRes.json() : null;
-            if(data?.issues) {
-                setIssueItems(data.issues);
-            }
+            await refreshIssues();
         } catch (error) {
             toast.error(error.message || t("errors.pin"));
         } finally {
@@ -159,7 +137,7 @@ export default function IssuesPage({ project, initialIssues, templates = [] }) {
         event.preventDefault();
         event.stopPropagation();
 
-        if(!initialIssues.canManage) {
+        if(!issues.canManage) {
             return;
         }
 
@@ -167,19 +145,16 @@ export default function IssuesPage({ project, initialIssues, templates = [] }) {
     };
 
     const confirmDeleteIssue = async () => {
-        if(!pendingDeleteIssueId || !initialIssues.canManage) {
+        if(!pendingDeleteIssueId || !issues.canManage) {
             return;
         }
 
         try {
             setIsDeleteUpdating(pendingDeleteIssueId);
-            const token = localStorage.getItem("authToken");
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/issues/${pendingDeleteIssueId}`, {
+
+            const res = await apiFetch(`/projects/${project.slug}/issues/${pendingDeleteIssueId}`, {
                 method: "DELETE",
-                headers: token ? {
-                    Accept: "application/json",
-                    Authorization: `Bearer ${token}`,
-                } : { Accept: "application/json" },
+                headers: { Accept: "application/json" },
             });
 
             if(!res.ok) {
@@ -187,17 +162,7 @@ export default function IssuesPage({ project, initialIssues, templates = [] }) {
                 throw new Error(data.message || "Failed");
             }
 
-            const issuesRes = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/issues?status=${encodeURIComponent(status)}&sort=${encodeURIComponent(sort)}&page=${encodeURIComponent(pagination.currentPage)}&limit=${encodeURIComponent(initialIssues.limit || 20)}`, {
-                headers: token ? {
-                    Accept: "application/json",
-                    Authorization: `Bearer ${token}`,
-                } : { Accept: "application/json" },
-            });
-
-            const data = issuesRes.ok ? await issuesRes.json() : null;
-            if(data?.issues) {
-                setIssueItems(data.issues);
-            }
+            await refreshIssues();
             setPendingDeleteIssueId(null);
             toast.success(t("actions.deleteSuccess"));
         } catch (error) {
@@ -226,7 +191,7 @@ export default function IssuesPage({ project, initialIssues, templates = [] }) {
                                         <span>{t("filters.open")}</span>
                                     </span>
 
-                                    <span className="issues-filter-link__count">{initialIssues.openCount}</span>
+                                    <span className="issues-filter-link__count">{issues.openCount}</span>
                                 </div>
                             ) : (
                                 <Link prefetch={false} href={buildUrl({ status: "open", page: "1" })} scroll={false} className="issues-filter-link" data-ripple>
@@ -239,7 +204,7 @@ export default function IssuesPage({ project, initialIssues, templates = [] }) {
                                         <span>{t("filters.open")}</span>
                                     </span>
 
-                                    <span className="issues-filter-link__count">{initialIssues.openCount}</span>
+                                    <span className="issues-filter-link__count">{issues.openCount}</span>
                                 </Link>
                             )}
 
@@ -254,7 +219,7 @@ export default function IssuesPage({ project, initialIssues, templates = [] }) {
                                         <span>{t("filters.closed")}</span>
                                     </span>
 
-                                    <span className="issues-filter-link__count">{initialIssues.closedCount}</span>
+                                    <span className="issues-filter-link__count">{issues.closedCount}</span>
                                 </div>
                             ) : (
                                 <Link prefetch={false} href={buildUrl({ status: "closed", page: "1" })} scroll={false} className="issues-filter-link" data-ripple>
@@ -267,7 +232,7 @@ export default function IssuesPage({ project, initialIssues, templates = [] }) {
                                         <span>{t("filters.closed")}</span>
                                     </span>
 
-                                    <span className="issues-filter-link__count">{initialIssues.closedCount}</span>
+                                    <span className="issues-filter-link__count">{issues.closedCount}</span>
                                 </Link>
                             )}
                         </div>
@@ -393,22 +358,22 @@ export default function IssuesPage({ project, initialIssues, templates = [] }) {
                                                     </div>
                                                 )}
 
-                                                <span>{formatDate(issue.created_at, locale)}</span>
+                                                <span>{formatIssueTimestamp(issue.created_at, locale, now, timeZone)}</span>
                                             </div>
                                         </div>
                                     </div>
 
                                     <div className="issue-card__comments">
-                                        {initialIssues.canManage && (
+                                        {issues.canManage && (
                                             <button type="button" className={`issue-card__pin ${issue.is_pinned ? "is-pinned" : ""}`} onClick={(event) => handleTogglePin(event, issue.id, issue.is_pinned)} aria-label={issue.is_pinned ? t("actions.unpin") : t("actions.pin")} title={issue.is_pinned ? t("actions.unpin") : t("actions.pin")} aria-pressed={issue.is_pinned} disabled={isPinUpdating === issue.id || isDeleteUpdating === issue.id}>
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                                     <path d="M12 17v5"/>
                                                     <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>
                                                 </svg>
                                             </button>
                                         )}
 
-                                        {initialIssues.canManage && (
+                                        {issues.canManage && (
                                             <button type="button" className="issue-card__delete" onClick={(event) => handleDeleteIssue(event, issue.id)} aria-label={t("actions.delete")} title={t("actions.delete")} disabled={isDeleteUpdating === issue.id || isPinUpdating === issue.id}>
                                                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                                     <path d="M10 11v6"/>
@@ -421,7 +386,7 @@ export default function IssuesPage({ project, initialIssues, templates = [] }) {
                                         )}
 
                                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                            <path d="M21.0083 16.3419C20.8613 16.7129 20.8285 17.1193 20.9143 17.5089L21.9793 20.7989C22.0136 20.9658 22.0048 21.1386 21.9535 21.3011C21.9023 21.4635 21.8104 21.6102 21.6866 21.7272C21.5628 21.8442 21.4112 21.9276 21.2461 21.9696C21.081 22.0115 20.9079 22.0106 20.7433 21.9669L17.3303 20.9689C16.9626 20.896 16.5818 20.9279 16.2313 21.0609C14.0959 22.0582 11.6769 22.2691 9.40116 21.6567C7.12537 21.0442 5.13904 19.6476 3.79261 17.7133C2.44618 15.779 1.82619 13.4313 2.04201 11.0845C2.25784 8.73763 3.29561 6.54241 4.97224 4.88613C6.64887 3.22986 8.85661 2.21898 11.2059 2.03183C13.5552 1.84469 15.8952 2.49332 17.8129 3.86328C19.7306 5.23323 21.1028 7.23648 21.6874 9.51958C22.2721 11.8027 22.0315 14.2189 21.0083 16.3419Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                            <path d="M21.0083 16.3419C20.8613 16.7129 20.8285 17.1193 20.9143 17.5089L21.9793 20.7989C22.0136 20.9658 22.0048 21.1386 21.9535 21.3011C21.9023 21.4635 21.8104 21.6102 21.6866 21.7272C21.5628 21.8442 21.4112 21.9276 21.2461 21.9696C21.081 22.0115 20.9079 22.0106 20.7433 21.9669L17.3303 20.9689C16.9626 20.896 16.5818 20.9279 16.2313 21.0609C14.0959 22.0582 11.6769 22.2691 9.40116 21.6567C7.12537 21.0442 5.13904 19.6476 3.79261 17.7133C2.44618 15.779 1.82619 13.4313 2.04201 11.0845C2.25784 8.73763 3.29561 6.54241 4.97224 4.88613C6.64887 3.22986 8.85661 2.21898 11.2059 2.03183C13.5552 1.84469 15.8952 2.49332 17.8129 3.86328C19.7306 5.23323 21.1028 7.23648 21.6874 9.51958C22.2721 11.8027 22.0315 14.2189 21.0083 16.3419Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
                                         </svg>
 
                                         {issue.comments_count}
@@ -437,11 +402,11 @@ export default function IssuesPage({ project, initialIssues, templates = [] }) {
                                 {t("pagination.prev")}
                             </Link>
 
-                            {pagination.buttons.map((page) => (
-                                <Link prefetch={false} key={page} href={buildUrl({ page: String(page) })} className={`button button--size-m pagination-button ${pagination.currentPage === page ? "button--type-primary" : "button--type-secondary"}`}>
+                            <PaginationPages currentPage={pagination.currentPage} totalPages={pagination.totalPages} renderPage={(page) => (
+                                <Link prefetch={false} key={page} href={buildUrl({ page: String(page) })} className={`button button--size-m pagination-button ${pagination.currentPage === page ? "button--type-primary" : "button--type-secondary"}`} aria-current={pagination.currentPage === page ? "page" : undefined}>
                                     {page}
                                 </Link>
-                            ))}
+                            )} />
 
                             <Link prefetch={false} href={buildUrl({ page: String(Math.min(pagination.totalPages, pagination.currentPage + 1)) })} className="button button--size-m button--type-secondary">
                                 {t("pagination.next")}

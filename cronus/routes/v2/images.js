@@ -2,10 +2,11 @@ const { logger } = require("../../packages/shared/logger");
 
 const crypto = require("crypto");
 const express = require("express");
-const sharp = require("sharp");
 
 const { db } = require("../../config/db");
 const auth = require("../../middleware/auth");
+const { boundImageInput } = require("../../middleware/imageUpload");
+const { IMAGE_FORMATS, processImage } = require("../../utils/images");
 const { getPublicUrl, uploadBuffer } = require("../../utils/fileHosting");
 const { ORG_PROJECT_PERMISSIONS, PROJECT_COLLABORATOR_PERMISSION_KEYS, hasProjectPermission, resolveProjectAccess } = require("../../utils/organizations");
 const { canAccessRestrictedProject } = require("../../utils/projectVisibility");
@@ -13,19 +14,10 @@ const { canAccessRestrictedProject } = require("../../utils/projectVisibility");
 const router = express.Router();
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-const MAX_IMAGE_PIXELS = 40_000_000;
-const IMAGE_FORMATS = {
-	gif: { extension: "gif", mimeType: "image/gif" },
-	jpeg: { extension: "jpg", mimeType: "image/jpeg" },
-	jpg: { extension: "jpg", mimeType: "image/jpeg" },
-	png: { extension: "png", mimeType: "image/png" },
-	webp: { extension: "webp", mimeType: "image/webp" },
-};
-
-const rawImageBody = express.raw({
+const rawImageBody = boundImageInput(express.raw({
 	type: ["application/octet-stream", "image/gif", "image/jpeg", "image/png", "image/webp"],
 	limit: MAX_IMAGE_BYTES,
-});
+}));
 
 const getProject = async (identifier) => {
 	const [projects] = await db.query(
@@ -36,34 +28,12 @@ const getProject = async (identifier) => {
 	return projects[0] || null;
 };
 
-const optimizeImage = async (buffer, format) => {
-	const image = sharp(buffer, {
-		animated: format === "gif",
-		limitInputPixels: MAX_IMAGE_PIXELS,
-		sequentialRead: true,
-	}).rotate();
-
-	if(format === "jpeg") {
-		return image.jpeg({ quality: 85, mozjpeg: true }).toBuffer();
-	}
-
-	if(format === "png") {
-		return image.png({ compressionLevel: 9 }).toBuffer();
-	}
-
-	if(format === "webp") {
-		return image.webp({ quality: 85, effort: 4 }).toBuffer();
-	}
-
-	return image.gif({ effort: 4 }).toBuffer();
-};
-
-router.post("/", auth, rawImageBody, async (req, res) => {
+const authorizeImage = async (req, res, next) => {
 	try {
 		const context = String(req.query?.context || "").trim().toLowerCase();
 		const projectIdentifier = String(req.query?.project_id || "").trim();
 		const requestedExtension = String(req.query?.ext || "").trim().replace(/^\./, "").toLowerCase();
-		const requestedFormat = IMAGE_FORMATS[requestedExtension];
+		const expectedFormat = requestedExtension === "jpg" ? "jpeg" : requestedExtension;
 
 		if(!["project", "issue"].includes(context)) {
 			return res.status(400).json({ message: "Context must be project or issue" });
@@ -73,12 +43,8 @@ router.post("/", auth, rawImageBody, async (req, res) => {
 			return res.status(400).json({ message: "project_id is required" });
 		}
 
-		if(!requestedFormat) {
+		if(!Object.hasOwn(IMAGE_FORMATS, expectedFormat)) {
 			return res.status(400).json({ message: "Unsupported image extension" });
-		}
-
-		if(!Buffer.isBuffer(req.body) || req.body.length === 0) {
-			return res.status(400).json({ message: "Image body is required" });
 		}
 
 		const project = await getProject(projectIdentifier);
@@ -96,29 +62,30 @@ router.post("/", auth, rawImageBody, async (req, res) => {
 			return res.status(403).json({ message: "You do not have permission to upload project images" });
 		}
 
-		let metadata;
-		try {
-			metadata = await sharp(req.body, { animated: true, limitInputPixels: MAX_IMAGE_PIXELS }).metadata();
-		} catch {
-			return res.status(415).json({ message: "Invalid image file" });
-		}
+		req.imageTarget = { context, project, expectedFormat };
+		return next();
+	} catch(error) {
+		return next(error);
+	}
+};
 
-		const detectedFormat = metadata.format === "jpg" ? "jpeg" : metadata.format;
-		const expectedFormat = requestedExtension === "jpg" ? "jpeg" : requestedExtension;
-		if(!IMAGE_FORMATS[detectedFormat] || detectedFormat !== expectedFormat) {
-			return res.status(415).json({ message: "Image content does not match its extension" });
-		}
+router.post("/", auth, authorizeImage, rawImageBody, async (req, res) => {
+	const { context, project, expectedFormat } = req.imageTarget;
+	if(!Buffer.isBuffer(req.body) || req.body.length === 0) {
+		return res.status(400).json({ message: "Image body is required" });
+	}
 
-		const optimizedImage = await optimizeImage(req.body, detectedFormat);
+	try {
+		const { buffer: optimizedImage, extension, mimeType } = await processImage(req.body, { keepFormat: true, expectedFormat });
 		const hash = crypto.createHash("sha1").update(optimizedImage).digest("hex");
-		const fileName = `${hash}.${requestedFormat.extension}`;
+		const fileName = `${hash}.${extension}`;
 		const objectKey = context === "issue"
 			? `projects/${project.id}/issues/${req.user.id}/${fileName}`
 			: `projects/${project.id}/cached_images/${fileName}`;
 		await uploadBuffer({
 			key: objectKey,
 			body: optimizedImage,
-			contentType: requestedFormat.mimeType,
+			contentType: mimeType,
 		});
 		const url = getPublicUrl(objectKey);
 
@@ -127,13 +94,13 @@ router.post("/", auth, rawImageBody, async (req, res) => {
 			url,
 			raw_url: url,
 			size: optimizedImage.length,
-			mime_type: requestedFormat.mimeType,
+			mime_type: mimeType,
 			context,
 			project_id: project.id,
 		});
 	} catch(error) {
-		if(error?.name === "InputImageError" || /pixel limit|unsupported image format/i.test(String(error?.message || ""))) {
-			return res.status(415).json({ message: "Invalid or unsupported image file" });
+		if(error.statusCode) {
+			return res.status(error.statusCode).json({ message: error.message });
 		}
 
 		logger.error("Error uploading project description image:", error);

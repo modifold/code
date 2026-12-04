@@ -1,7 +1,8 @@
 "use client";
+import { apiFetch } from "@/utils/api/client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 import { LICENSES } from "@/components/Licenses";
@@ -222,11 +223,10 @@ export default function DisclosuresSettings({ project, authToken }) {
 				},
 				archive,
 			};
-			const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/disclosures`, {
+			const response = await apiFetch(`/projects/${project.slug}/disclosures`, {
 				method: "PUT",
 				headers: {
 					"Content-Type": "application/json",
-					Authorization: `Bearer ${authToken}`,
 				},
 				body: JSON.stringify(payload),
 			});

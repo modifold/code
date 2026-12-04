@@ -1,6 +1,7 @@
 const { logger } = require("../../packages/shared/logger");
 
 const express = require("express");
+const { randomUUID } = require("node:crypto");
 const { db } = require("../../config/db");
 const { clickhouse } = require("../../config/clickhouse");
 const auth = require("../../middleware/auth");
@@ -8,9 +9,12 @@ const { sanitizePlainText } = require("../../utils/sanitize");
 const { fanoutVersionReleaseNotifications, sendVersionModerationOwnerNotification } = require("../../utils/versionNotifications");
 const { awardFirstApprovedProjectAchievement } = require("../../utils/achievements");
 const { bumpProjectCacheVersion } = require("../../utils/projectCache");
-const { deleteObject, getPrivateObjectDownloadUrl, normalizeObjectKey, promotePrivateObject } = require("../../utils/fileHosting");
+const { getPrivateObjectDownloadUrl, getPublicObjectKeyFromUrl, normalizeObjectKey, promotePrivateObject, quarantinePublicObject } = require("../../utils/fileHosting");
 const { normalizeEnum, normalizeSearch, parsePagination } = require("../../utils/queryPagination");
 const { normalizeGameVersionBranches } = require("../../utils/gameVersionBranches");
+const { argusModerationStatus, canApproveScannedVersion } = require("../../utils/argusPolicy");
+const { queuePublicVersionDelete, queueStorageDelete, queueUnclaimedVersionObject } = require("../../utils/storageCleanupJobs");
+const { matchesArtifactBytes, matchesArtifactIdentity } = require("../../utils/argusIdentity");
 const router = express.Router();
 router.use("/project-analytics", require("./projectAnalyticsModeration"));
 const PROJECT_TYPE_PATH_SEGMENTS = {
@@ -174,10 +178,10 @@ const getVersionForModeration = async (versionId) => {
 		v.file_url,
 		v.quarantine_key,
 		v.file_size,
+		v.file_sha256,
 		v.downloads,
 		v.created_at,
 		v.game_versions,
-		v.loaders,
 		v.moderation_status,
 		v.moderation_reason,
 		v.argus_report,
@@ -253,7 +257,6 @@ const mapVersionReview = (version) => ({
 	downloads: Number(version.downloads || 0),
 	created_at: version.created_at,
 	game_versions: normalizeGameVersionBranches(parseMaybeJsonArray(version.game_versions)),
-	loaders: parseMaybeJsonArray(version.loaders),
 	moderation_status: version.moderation_status,
 	moderation_reason: version.moderation_reason,
 	argus_report: parseMaybeJsonObject(version.argus_report),
@@ -280,16 +283,20 @@ const promoteVersionFile = async (version) => {
 		throw new Error("Invalid version quarantine key");
 	}
 
-	const destinationKey = quarantineKey.slice("quarantine/".length);
-	const promoted = await promotePrivateObject({
-		key: quarantineKey,
-		destinationKey,
-	});
+	const destinationKey = `projects/${version.project_id}/versions/${version.id}/${randomUUID()}/${quarantineKey.split("/").at(-1)}`;
+	await queueUnclaimedVersionObject(version.id, destinationKey, "public");
+	return promotePrivateObject({ key: quarantineKey, destinationKey });
+};
 
-	return {
-		...promoted,
-		quarantineKey,
-	};
+const quarantineVersionFile = async (version) => {
+	const publicKey = getPublicObjectKeyFromUrl(version.file_url);
+	if(!publicKey?.startsWith(`projects/${version.project_id}/`)) {
+		throw Object.assign(new Error("Cannot relocate the published archive"), { statusCode: 409 });
+	}
+
+	const destinationKey = `quarantine/projects/${version.project_id}/versions/${version.id}/${randomUUID()}/${publicKey.split("/").at(-1)}`;
+	await queueUnclaimedVersionObject(version.id, destinationKey, "private");
+	return quarantinePublicObject({ key: publicKey, destinationKey });
 };
 
 const notifyVersionApproved = async ({ version, createdAt }) => {
@@ -329,7 +336,7 @@ router.post("/argus/versions/:versionId/report", async (req, res) => {
 		typeof rawReport === "string" ? rawReport : null,
 		rawReport && typeof rawReport === "object" ? rawReport.error : null,
 	].filter(Boolean).join(" "));
-	const status = verdict === "error" && !notificationFailure ? "error" : "needs_review";
+	const status = argusModerationStatus(verdict, notificationFailure, rawReport);
 	const moderationReason = notificationFailure ? "Argus notification failed after scan. Manual review is required." : reason;
 
 	try {
@@ -337,6 +344,12 @@ router.post("/argus/versions/:versionId/report", async (req, res) => {
 		if(!version) {
 			return res.status(404).json({ message: "Version not found" });
 		}
+		const parsedReport = parseMaybeJsonObject(rawReport);
+		if(!matchesArtifactIdentity(parsedReport, version.quarantine_key, version.file_url)) {
+			return res.json({ success: true, ignored: true });
+		}
+
+		const contentMismatch = status !== "error" && !matchesArtifactBytes(parsedReport, version);
 
 		await db.query(
 			`UPDATE project_versions
@@ -344,8 +357,13 @@ router.post("/argus/versions/:versionId/report", async (req, res) => {
 			moderation_reason = ?,
 			argus_report = ?,
 			scanned_at = NOW()
-			WHERE id = ? AND moderation_status IN ('pending', 'scanning')`,
-			[status, moderationReason, report, versionId]
+			WHERE id = ? AND moderation_status IN ('pending', 'scanning')
+			AND quarantine_key <=> ? AND file_url <=> ? AND file_sha256 <=> ?`,
+			[
+				contentMismatch ? "error" : status,
+				contentMismatch ? "Argus content does not match the uploaded archive" : moderationReason,
+				report, versionId, version.quarantine_key, version.file_url, version.file_sha256,
+			]
 		);
 
 		return res.json({ success: true });
@@ -411,7 +429,6 @@ router.get("/technical-review", auth, async (req, res) => {
 			v.downloads,
 			v.created_at,
 			v.game_versions,
-			v.loaders,
 			v.moderation_status,
 			v.moderation_reason,
 			v.argus_report,
@@ -476,8 +493,6 @@ router.post("/technical-review/:versionId/decision", auth, async (req, res) => {
 	}
 
 	const createdAt = Math.floor(Date.now() / 1000);
-	let promotion = null;
-	let previousModerationStatus = null;
 
 	try {
 		const version = await getVersionForModeration(versionId);
@@ -485,11 +500,39 @@ router.post("/technical-review/:versionId/decision", auth, async (req, res) => {
 			return res.status(404).json({ message: "Version not found" });
 		}
 
+		let promotion = null;
+		let quarantineKey = version.quarantine_key;
+		let publicUrl = version.file_url;
+		const previouslyApproved = version.moderation_status === "approved";
+
+		if(decision === "approved" && !previouslyApproved) {
+			if(!publicUrl && !quarantineKey) {
+				return res.status(409).json({ message: "Version file is unavailable" });
+			}
+			if(!canApproveScannedVersion(version.moderation_status, version.scanned_at, version.argus_report)) {
+				return res.status(409).json({ message: "Version must complete the Argus scan before approval" });
+			}
+			promotion = await promoteVersionFile(version);
+			if(promotion) {
+				publicUrl = promotion.url;
+				quarantineKey = null;
+			}
+		}
+
+		if(decision === "blocked" && publicUrl) {
+			quarantineKey ||= await quarantineVersionFile(version);
+			publicUrl = null;
+		}
+
 		const connection = await db.getConnection();
 		try {
 			await connection.beginTransaction();
+			const [[project]] = await connection.query("SELECT id FROM projects WHERE id = ? FOR UPDATE", [version.project_id]);
+			if(!project) {
+				throw Object.assign(new Error("Project not found"), { statusCode: 404 });
+			}
 			const [lockedVersions] = await connection.query(
-				`SELECT moderation_status, file_url, quarantine_key, scanned_at
+				`SELECT moderation_status, file_url, quarantine_key, scanned_at, argus_report
 				FROM project_versions
 				WHERE id = ?
 				FOR UPDATE`,
@@ -503,22 +546,12 @@ router.post("/technical-review/:versionId/decision", auth, async (req, res) => {
 				throw error;
 			}
 
-			previousModerationStatus = lockedVersion.moderation_status;
-
-			if(decision === "approved" && previousModerationStatus !== "approved") {
-				if(!lockedVersion.file_url && !lockedVersion.quarantine_key) {
-					const error = new Error("Version file is unavailable");
-					error.statusCode = 409;
-					throw error;
-				}
-
-				if(previousModerationStatus !== "needs_review" || !lockedVersion.scanned_at) {
-					const error = new Error("Version must complete the Argus scan before approval");
-					error.statusCode = 409;
-					throw error;
-				}
-
-				promotion = await promoteVersionFile({ ...version, ...lockedVersion });
+			if(lockedVersion.moderation_status !== version.moderation_status
+				|| lockedVersion.file_url !== version.file_url
+				|| lockedVersion.quarantine_key !== version.quarantine_key
+				|| String(lockedVersion.scanned_at) !== String(version.scanned_at)
+				|| JSON.stringify(lockedVersion.argus_report) !== JSON.stringify(version.argus_report)) {
+				throw Object.assign(new Error("Version changed during moderation. Reload and try again."), { statusCode: 409 });
 			}
 
 			await connection.query(
@@ -527,12 +560,20 @@ router.post("/technical-review/:versionId/decision", auth, async (req, res) => {
 				moderation_reason = ?,
 				moderated_by = ?,
 				moderated_at = NOW(),
-				file_url = COALESCE(?, file_url)
+				file_url = ?,
+				quarantine_key = ?
 				WHERE id = ?`,
-				[decision, decision === "blocked" ? reason : null, req.user.id, promotion?.url || null, versionId]
+				[decision, decision === "blocked" ? reason : null, req.user.id, publicUrl, quarantineKey, versionId]
 			);
 
-			if(decision === "approved" && previousModerationStatus !== "approved") {
+			if(promotion) {
+				await queueStorageDelete(connection, version.quarantine_key, "private");
+			}
+			if(decision === "blocked" && version.file_url !== publicUrl) {
+				await queuePublicVersionDelete(connection, version.file_url, version.project_id);
+			}
+
+			if(decision === "approved" && !previouslyApproved) {
 				await connection.query("UPDATE projects SET updated_at = NOW() WHERE id = ?", [version.project_id]);
 				await fanoutVersionReleaseNotifications({
 					connection,
@@ -552,32 +593,13 @@ router.post("/technical-review/:versionId/decision", auth, async (req, res) => {
 
 			await connection.commit();
 		} catch(error) {
-			if(promotion) {
-				await deleteObject(promotion.key, "public").catch((cleanupError) => {
-					logger.warn(`Failed to roll back uncommitted public version file: ${cleanupError.message}`);
-				});
-				promotion = null;
-			}
-
 			await connection.rollback();
 			throw error;
 		} finally {
 			connection.release();
 		}
 
-		if(promotion) {
-			try {
-				await deleteObject(promotion.quarantineKey, "private");
-				await db.query(
-					"UPDATE project_versions SET quarantine_key = NULL WHERE id = ? AND quarantine_key = ?",
-					[versionId, promotion.quarantineKey]
-				);
-			} catch (cleanupError) {
-				logger.warn(`Failed to remove promoted quarantine file: ${cleanupError.message}`);
-			}
-		}
-
-		if(decision === "approved" && previousModerationStatus !== "approved") {
+		if(decision === "approved" && !previouslyApproved) {
 			await bumpProjectCacheVersion(version.project_slug).catch((error) => {
 				logger.warn(`Failed to bump project cache after approving version: ${error.message}`);
 			});

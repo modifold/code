@@ -23,6 +23,7 @@ router.get("/markdown-image", async (req, res) => {
                 "User-Agent": "ModifoldMediaProxy/1.0",
             },
             signal: controller.signal,
+            redirect: "error",
         });
 
         if(!upstream.ok) {
@@ -30,7 +31,8 @@ router.get("/markdown-image", async (req, res) => {
         }
 
         const contentType = upstream.headers.get("content-type") || "";
-        if(!contentType.toLowerCase().startsWith("image/")) {
+        if(!/^image\/(gif|jpeg|png|webp|avif)(?:;|$)/i.test(contentType)) {
+            await upstream.body?.cancel();
             return res.status(415).json({ error: "unsupported_content_type" });
         }
 
@@ -59,9 +61,22 @@ router.get("/markdown-image", async (req, res) => {
         }
 
         const bodyStream = Readable.fromWeb(upstream.body);
-        await pipeline(bodyStream, res);
+        await pipeline(bodyStream, async function* (source) {
+            let bytes = 0;
+            for await (const chunk of source) {
+                bytes += chunk.length;
+                if(bytes > 20 * 1024 * 1024) {
+                    throw new Error("Proxied image exceeds the size limit");
+                }
+                yield chunk;
+            }
+        }, res);
         return;
     } catch (error) {
+        if(res.destroyed || res.headersSent) {
+            res.destroy();
+            return;
+        }
         const statusCode = error?.name === "AbortError" ? 504 : 502;
         return res.status(statusCode).json({ error: "image_proxy_unavailable" });
     } finally {

@@ -699,7 +699,7 @@ export async function buildOptimizedPrefabMesh(prefab, options) {
 		}
 
 		if(index % 8_000 === 0) {
-			await new Promise((resolve) => window.setTimeout(resolve, 0));
+			await new Promise((resolve) => setTimeout(resolve, 0));
 		}
 	}
 
@@ -719,7 +719,7 @@ export async function buildOptimizedPrefabMesh(prefab, options) {
 		}
 
 		if(index % 8_000 === 0) {
-			await new Promise((resolve) => window.setTimeout(resolve, 0));
+			await new Promise((resolve) => setTimeout(resolve, 0));
 		}
 	}
 
@@ -804,7 +804,7 @@ export async function buildOptimizedPrefabMesh(prefab, options) {
 
 			rendered += current.group.length;
 			onProgress(rendered, totalRenderableBlocks);
-			await new Promise((resolve) => window.setTimeout(resolve, 0));
+			await new Promise((resolve) => setTimeout(resolve, 0));
 		}
 	};
 	
@@ -812,6 +812,8 @@ export async function buildOptimizedPrefabMesh(prefab, options) {
 	const entities = Array.isArray(prefab?.entities) ? prefab.entities : [];
 	if(entities.length && !isCancelled()) {
 		const entityMesh = await buildPrefabMesh({ blocks: [], fluids: [], entities });
+		if(isCancelled()) return null;
+
 		root.add(entityMesh.root);
 		cutawayUpdates.push((height) => {
 			for(const holder of entityMesh.root.children) {
@@ -819,6 +821,8 @@ export async function buildOptimizedPrefabMesh(prefab, options) {
 			}
 		});
 	}
+
+	if(isCancelled()) return null;
 
 	return {
 		root,

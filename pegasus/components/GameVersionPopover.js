@@ -26,7 +26,7 @@ function normalizeGameVersionOption(item) {
 }
 
 export default function GameVersionPopover({ anchorRef, gameVersions, selectedVersions, onToggleVersion, releaseLabel, preReleaseLabel, floating = false, style }) {
-	const [position, setPosition] = useState(null);
+	const [placement, setPlacement] = useState(null);
 
 	const updatePosition = useCallback(() => {
 		const anchor = anchorRef?.current;
@@ -46,13 +46,13 @@ export default function GameVersionPopover({ anchorRef, gameVersions, selectedVe
 		const openAbove = availableBelow < 200 && availableAbove > availableBelow;
 		const availableHeight = openAbove ? availableAbove : availableBelow;
 
-		setPosition({
+		setPlacement({ container: modal, style: {
 			left: left - modalRect.left,
 			top: openAbove ? "auto" : rect.bottom - modalRect.top + gap,
 			bottom: openAbove ? modalRect.bottom - rect.top + gap : "auto",
 			"--width": `${width}px`,
 			"--game-version-popover-max-height": `${Math.max(80, Math.min(200, availableHeight))}px`,
-		});
+		} });
 	}, [anchorRef]);
 
 	useLayoutEffect(() => {
@@ -91,7 +91,7 @@ export default function GameVersionPopover({ anchorRef, gameVersions, selectedVe
 	) : null;
 
 	const popover = (
-		<div className={`popover game-version-popover${floating ? " floating-game-version-popover" : ""}`} style={floating ? position || { visibility: "hidden" } : style}>
+		<div className={`popover game-version-popover${floating ? " floating-game-version-popover" : ""}`} style={floating ? placement?.style : style}>
 			<div className="context-list" data-scrollable>
 				{grouped ? (
 					<>
@@ -107,6 +107,5 @@ export default function GameVersionPopover({ anchorRef, gameVersions, selectedVe
 		return popover;
 	}
 
-	const modal = anchorRef?.current?.closest(".version-game-versions-modal");
-	return modal ? createPortal(popover, modal) : null;
+	return placement ? createPortal(popover, placement.container) : null;
 }

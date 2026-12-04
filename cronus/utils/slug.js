@@ -1,3 +1,6 @@
+const slugify = require("slugify");
+const { db } = require("../config/db");
+
 const normalizeSlugInput = (value, { maxLength = 30 } = {}) => String(value ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, maxLength);
 
 const validateSlug = (value, { minLength = 4, maxLength = 30, allowLegacy = false } = {}) => {
@@ -58,7 +61,58 @@ const getSlugValidationMessage = (reason) => {
     }
 };
 
+const generateRandomSlug = () => Array.from({ length: 10 }, () => {
+    const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+    return chars.charAt(Math.floor(Math.random() * chars.length));
+}).join("");
+
+const buildSlugBase = (value) => {
+    const baseSlug = slugify(value, { lower: true });
+    if(baseSlug) {
+        return { baseSlug, useRandomFallback: false };
+    }
+
+    return { baseSlug: generateRandomSlug(), useRandomFallback: true };
+};
+
+async function createUniqueSlug(value, fallbackId = null) {
+    const { baseSlug, useRandomFallback } = buildSlugBase(value);
+    let slug = baseSlug;
+    let attempts = 0;
+    const maxAttempts = 10;
+
+    while(attempts < maxAttempts) {
+        const [existingSlug] = await db.query("SELECT id FROM users WHERE slug = ? LIMIT 1", [slug]);
+
+        if(existingSlug.length === 0) {
+            return slug;
+        }
+
+        if(useRandomFallback) {
+            slug = generateRandomSlug();
+        } else {
+            const randomNum = Math.floor(Math.random() * 10000) + 1;
+            slug = `${baseSlug}-${randomNum}`;
+        }
+
+        attempts++;
+    }
+
+    if(fallbackId) {
+        const fallbackSlug = `id${fallbackId}`;
+        const [existingFallbackSlug] = await db.query("SELECT id FROM users WHERE slug = ? LIMIT 1", [fallbackSlug]);
+        if(existingFallbackSlug.length === 0) {
+            return fallbackSlug;
+        }
+    }
+
+    return generateRandomSlug();
+}
+
 module.exports = {
+    createUniqueSlug,
+    buildSlugBase,
+    generateRandomSlug,
     normalizeSlugInput,
     validateSlug,
     getSlugValidationMessage,

@@ -1,18 +1,16 @@
+const { imageUpload } = require("../../middleware/imageUpload");
+const { commitRequestImages, processImage, storeImageForRequest } = require("../../utils/images");
 const { logger } = require("../../packages/shared/logger");
 
 const crypto = require("crypto");
 const express = require("express");
-const fs = require("fs/promises");
-const multer = require("multer");
-const path = require("path");
-const sharp = require("sharp");
 const slugify = require("slugify");
 const { db } = require("../../config/db");
 const auth = require("../../middleware/auth");
 const { sanitizeExternalUrl, sanitizeMarkdownText, sanitizePlainText } = require("../../utils/sanitize");
 const { getSlugValidationMessage, validateSlug } = require("../../utils/slug");
 const { bumpProjectCacheVersionById } = require("../../utils/projectCache");
-const { deletePublicUrlWithinPrefix, getPublicUrl, getUploadTempRoot, uploadFile } = require("../../utils/fileHosting");
+const { deletePublicUrlWithinPrefix } = require("../../utils/fileHosting");
 const { normalizeEnum, normalizeSearch, parsePagination } = require("../../utils/queryPagination");
 
 const router = express.Router();
@@ -40,110 +38,12 @@ const ensureModerator = async (req, res) => {
 	return true;
 };
 
-const sanitizeFilenameStem = (value) => {
-	const normalized = String(value || "").replace(/[\u0000-\u001f\u007f]/g, "").replace(/%[0-9a-f]{2}/gi, "").replace(/\.+/g, ".").replace(/[^a-zA-Z0-9._-]+/g, "_").replace(/^[_\-.]+|[_\-.]+$/g, "");
-	return normalized || "file";
-};
+const uploadJamImages = imageUpload({ maxMiB: 8, fields: ["avatar", "cover"] });
 
-const buildSafeUploadFilename = (originalname) => {
-	const parsed = path.parse(path.basename(String(originalname || "")));
-	const safeBaseName = sanitizeFilenameStem(parsed.name);
-	const safeExtension = sanitizeFilenameStem(parsed.ext.replace(/^\./, "")).toLowerCase();
-	const uniqueSuffix = crypto.randomBytes(4).toString("hex");
-
-	return safeExtension ? `${safeBaseName}_${uniqueSuffix}.${safeExtension}` : `${safeBaseName}_${uniqueSuffix}`;
-};
-
-const storage = multer.diskStorage({
-	destination: async (req, file, cb) => {
-		try {
-			const destination = getUploadTempRoot();
-			await fs.mkdir(destination, { recursive: true });
-			cb(null, destination);
-		} catch (error) {
-			cb(error);
-		}
-	},
-	filename: (req, file, cb) => {
-		cb(null, buildSafeUploadFilename(file.originalname));
-	},
-});
-
-const upload = multer({
-	storage,
-	limits: { fileSize: 8 * 1024 * 1024 },
-	fileFilter: (req, file, cb) => {
-		const mimeType = (file.mimetype || "").toLowerCase();
-		const ext = path.extname(path.basename(String(file.originalname || ""))).toLowerCase();
-		const isAllowed = ["image/jpeg", "image/png", "image/gif", "image/webp"].includes(mimeType) || (mimeType === "application/octet-stream" && [".jpg", ".jpeg", ".png", ".gif", ".webp"].includes(ext));
-
-		if(isAllowed) {
-			cb(null, true);
-			return;
-		}
-
-		cb(new Error("Invalid file type. Allowed: JPEG, PNG, GIF, WebP."), false);
-	},
-});
-
-const convertImageToWebp = async (file) => {
-	if(!file) {
-		return file;
-	}
-
-	const mimeType = (file.mimetype || "").toLowerCase();
-	if(mimeType === "image/gif") {
-		return file;
-	}
-
-	if(mimeType === "image/webp") {
-		return {
-			...file,
-			mimetype: "image/webp",
-		};
-	}
-
-	const fileNameWithoutExt = path.parse(file.filename).name;
-	const webpFilename = `${fileNameWithoutExt}.webp`;
-	const webpPath = path.join(path.dirname(file.path), webpFilename);
-
-	await sharp(file.path).rotate().webp({ quality: 82, effort: 4 }).toFile(webpPath);
-	await fs.unlink(file.path);
-
-	return {
-		...file,
-		filename: webpFilename,
-		path: webpPath,
-		mimetype: "image/webp",
-	};
-};
-
-const rgbToInt = (r, g, b) => ((r & 255) << 16) + ((g & 255) << 8) + (b & 255);
-
-const extractDominantColorInt = async (filePath) => {
-	const { data, info } = await sharp(filePath).rotate().resize(1, 1, { fit: "cover" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-
-	if(!data || data.length < 3 || !info || info.channels < 3) {
-		return null;
-	}
-
-	return rgbToInt(data[0], data[1], data[2]);
-};
-
-const moveJamImage = async ({ file, jamId, kind }) => {
-	if(!file) {
-		return null;
-	}
-
-	const image = await convertImageToWebp(file);
-	const color = kind === "avatar" ? await extractDominantColorInt(image.path) : null;
-	const objectKey = `mod-jams/${jamId}/${kind}/${image.filename}`;
-	await uploadFile({ key: objectKey, filePath: image.path, contentType: image.mimetype });
-
-	return {
-		url: getPublicUrl(objectKey),
-		color,
-	};
+const moveJamImage = async ({ req, file, jamId, kind }) => {
+	const image = await processImage(file.buffer, { keepWebp: true, color: kind === "avatar" });
+	const url = await storeImageForRequest(req, `mod-jams/${jamId}/${kind}`, image);
+	return { url, color: image.color };
 };
 
 const parseJsonObject = (value) => {
@@ -571,7 +471,7 @@ const getUserBySlug = async (slug) => {
 	return rows[0] || null;
 };
 
-const buildJamPayload = async ({ body, files, existingJam = null, jamId }) => {
+const buildJamPayload = async ({ req, body, files, existingJam = null, jamId }) => {
 	const updates = {};
 
 	if(body.title !== undefined) {
@@ -629,13 +529,13 @@ const buildJamPayload = async ({ body, files, existingJam = null, jamId }) => {
 	}
 
 	if(files?.avatar?.[0]) {
-		const avatarImage = await moveJamImage({ file: files.avatar[0], jamId, kind: "avatar" });
+		const avatarImage = await moveJamImage({ req, file: files.avatar[0], jamId, kind: "avatar" });
 		updates.avatar_url = avatarImage.url;
 		updates.color = avatarImage.color;
 	}
 
 	if(files?.cover?.[0]) {
-		const coverImage = await moveJamImage({ file: files.cover[0], jamId, kind: "cover" });
+		const coverImage = await moveJamImage({ req, file: files.cover[0], jamId, kind: "cover" });
 		updates.cover_url = coverImage.url;
 	}
 
@@ -819,11 +719,11 @@ router.get("/", async (req, res) => {
 	}
 });
 
-router.post("/", auth, upload.fields([{ name: "avatar", maxCount: 1 }, { name: "cover", maxCount: 1 }]), async (req, res) => {
+router.post("/", auth, uploadJamImages, async (req, res) => {
 	const jamId = generateId();
 
 	try {
-		const payload = await buildJamPayload({ body: req.body, files: req.files, jamId });
+		const payload = await buildJamPayload({ req, body: req.body, files: req.files, jamId });
 
 		if(!payload.slug && payload.title) {
 			const validation = validateSlug(slugify(payload.title, { replacement: "-", lower: true, strict: true, remove: /[^a-zA-Z0-9\s]/g }).slice(0, 80), { minLength: 4, maxLength: 80 });
@@ -868,6 +768,7 @@ router.post("/", auth, upload.fields([{ name: "avatar", maxCount: 1 }, { name: "
 		}
 
 		await db.query("INSERT INTO mod_jams SET ?", [jam]);
+		commitRequestImages(req);
 
 		res.json({ success: true, mod_jam: formatJam({ ...jam, status: "draft", created_at: new Date(), updated_at: new Date() }) });
 	} catch (error) {
@@ -1072,14 +973,14 @@ router.delete("/:slug/jury/:userId", auth, async (req, res) => {
 	}
 });
 
-router.put("/:slug", auth, upload.fields([{ name: "avatar", maxCount: 1 }, { name: "cover", maxCount: 1 }]), async (req, res) => {
+router.put("/:slug", auth, uploadJamImages, async (req, res) => {
 	try {
 		const jam = await getJamBySlug(req.params.slug);
 		if(!requireJamOwner(req, res, jam)) {
 			return;
 		}
 
-		const payload = await buildJamPayload({ body: req.body, files: req.files, existingJam: jam, jamId: jam.id });
+		const payload = await buildJamPayload({ req, body: req.body, files: req.files, existingJam: jam, jamId: jam.id });
 		if(Object.keys(payload).length === 0) {
 			return res.status(400).json({ message: "No data to update" });
 		}
@@ -1098,6 +999,7 @@ router.put("/:slug", auth, upload.fields([{ name: "avatar", maxCount: 1 }, { nam
 		}
 
 		await db.query("UPDATE mod_jams SET ? WHERE id = ?", [payload, jam.id]);
+		commitRequestImages(req);
 		if(payload.avatar_url && payload.avatar_url !== jam.avatar_url) {
 			await deletePublicUrlWithinPrefix(jam.avatar_url, `mod-jams/${jam.id}`).catch((error) => {
 				logger.warn(`Failed to delete replaced mod jam avatar: ${error.message}`);

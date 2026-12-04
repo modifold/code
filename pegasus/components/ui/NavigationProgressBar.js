@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { NAVIGATION_START } from "./AppLink";
 import { usePathname, useSearchParams } from "next/navigation";
 
 function getCurrentRouteKey() {
@@ -9,46 +10,6 @@ function getCurrentRouteKey() {
 	}
 
 	return `${window.location.pathname}${window.location.search}`;
-}
-
-function isModifiedClick(event) {
-	return event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0;
-}
-
-function shouldStartNavigation(event) {
-	if(event.defaultPrevented || isModifiedClick(event)) {
-		return false;
-	}
-
-	const link = event.target.closest?.("a[href]");
-	if(!link || link.target && link.target !== "_self" || link.hasAttribute("download")) {
-		return false;
-	}
-
-	const href = link.getAttribute("href");
-	if(!href || href.startsWith("#")) {
-		return false;
-	}
-
-	const url = new URL(link.href, window.location.href);
-	if(url.origin !== window.location.origin) {
-		return false;
-	}
-
-	return `${url.pathname}${url.search}` !== getCurrentRouteKey();
-}
-
-function shouldStartHistoryNavigation(url) {
-	if(!url) {
-		return false;
-	}
-
-	const nextUrl = new URL(String(url), window.location.href);
-	if(nextUrl.origin !== window.location.origin) {
-		return false;
-	}
-
-	return `${nextUrl.pathname}${nextUrl.search}` !== getCurrentRouteKey();
 }
 
 export default function NavigationProgressBar() {
@@ -155,44 +116,18 @@ export default function NavigationProgressBar() {
 		previousRouteRef.current = getCurrentRouteKey();
 	}, []);
 
+	const handleNavigationStart = useEffectEvent(scheduleStartNavigation);
+	const resetTimers = useEffectEvent(clearTimers);
+
 	useEffect(() => {
-		const originalPushState = window.history.pushState;
-		const originalReplaceState = window.history.replaceState;
-		const handleClick = (event) => {
-			if(shouldStartNavigation(event)) {
-				scheduleStartNavigation();
-			}
-		};
-
-		const handlePopState = () => {
-			scheduleStartNavigation();
-		};
-
-		window.history.pushState = function pushState(state, title, url) {
-			if(shouldStartHistoryNavigation(url)) {
-				scheduleStartNavigation();
-			}
-
-			return originalPushState.apply(this, arguments);
-		};
-
-		window.history.replaceState = function replaceState(state, title, url) {
-			if(shouldStartHistoryNavigation(url)) {
-				scheduleStartNavigation();
-			}
-
-			return originalReplaceState.apply(this, arguments);
-		};
-
-		document.addEventListener("click", handleClick, true);
-		window.addEventListener("popstate", handlePopState);
+		const onNavigate = () => handleNavigationStart();
+		window.addEventListener(NAVIGATION_START, onNavigate);
+		window.addEventListener("popstate", onNavigate);
 
 		return () => {
-			window.history.pushState = originalPushState;
-			window.history.replaceState = originalReplaceState;
-			document.removeEventListener("click", handleClick, true);
-			window.removeEventListener("popstate", handlePopState);
-			clearTimers();
+			window.removeEventListener(NAVIGATION_START, onNavigate);
+			window.removeEventListener("popstate", onNavigate);
+			resetTimers();
 		};
 	}, []);
 

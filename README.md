@@ -1,11 +1,11 @@
 # ![Modifold Monorepo Cover](/.github/assets/monorepo_cover.png)
 
-![Issues](https://img.shields.io/github/issues-raw/modifold-website/code?color=307DF0&label=issues&style=for-the-badge)
-![Pull Requests](https://img.shields.io/github/issues-pr-raw/modifold-website/code?color=307DF0&label=PRs&style=for-the-badge)
-![Contributors](https://img.shields.io/github/contributors/modifold-website/code?color=307DF0&label=contributors&style=for-the-badge)
-![Lines](https://img.shields.io/endpoint?url=https://ghloc.vercel.app/api/modifold-website/code/badge?style=flat&logoColor=white&color=307DF0&style=for-the-badge)
-![Commit Activity](https://img.shields.io/github/commit-activity/m/modifold-website/code?color=307DF0&label=commits&style=for-the-badge)
-![Last Commit](https://img.shields.io/github/last-commit/modifold-website/code?color=307DF0&label=last%20commit&style=for-the-badge)
+![Issues](https://img.shields.io/github/issues-raw/modifold/code?color=307DF0&label=issues&style=for-the-badge)
+![Pull Requests](https://img.shields.io/github/issues-pr-raw/modifold/code?color=307DF0&label=PRs&style=for-the-badge)
+![Contributors](https://img.shields.io/github/contributors/modifold/code?color=307DF0&label=contributors&style=for-the-badge)
+![Lines](https://img.shields.io/endpoint?url=https://ghloc.vercel.app/api/modifold/code/badge?style=flat&logoColor=white&color=307DF0&style=for-the-badge)
+![Commit Activity](https://img.shields.io/github/commit-activity/m/modifold/code?color=307DF0&label=commits&style=for-the-badge)
+![Last Commit](https://img.shields.io/github/last-commit/modifold/code?color=307DF0&label=last%20commit&style=for-the-badge)
 
 # Modifold Web Platform
 

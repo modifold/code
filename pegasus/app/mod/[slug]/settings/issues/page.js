@@ -40,7 +40,7 @@ export default async function Page({ params }) {
     return (
         <IssuesSettings
             project={project}
-            authToken={authToken}
+            authToken={Boolean(authToken)}
             initialTemplates={templatesData.templates || []}
             initialLabels={labelsData.labels || []}
         />

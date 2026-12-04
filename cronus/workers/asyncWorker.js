@@ -2,16 +2,22 @@ require("dotenv").config();
 
 const crypto = require("crypto");
 const os = require("os");
+const http = require("node:http");
 
+const { cacheClient } = require("../config/cache");
+const { recordServiceMetric, startServiceMetrics } = require("../utils/serviceMetrics");
+const { closeStorageClients } = require("../utils/fileHosting");
 const { logger } = require("../packages/shared/logger");
 const { db } = require("../config/db");
 const { clickhouse, hasClickHouseConfig } = require("../config/clickhouse");
-const { claimJobs, completeJob, completeJobs, retryOrDeadLetterJob } = require("../utils/asyncJobs");
+const { ACTIVE_LEASE, claimJobs, completeJob, completeJobs, releaseJobLease, renewJobLease, retryOrDeadLetterJob } = require("../utils/asyncJobs");
 const { awardProjectDownloadAchievements } = require("../utils/achievements");
 const { bumpProjectCacheVersion } = require("../utils/projectCache");
-const { IMPORT_JOB_TYPE, markImportJobFailed, processImportJob } = require("../utils/curseForgeImport");
+const { IMPORT_JOB_TYPE, processImportJob, retryImportJob } = require("../utils/curseForgeImport");
+const { PROJECT_ANALYTICS_DELETE_JOB, deleteProjectAnalytics } = require("../utils/projectDeletion");
+const { STORAGE_DELETE_JOB, deleteQueuedStorageObject } = require("../utils/storageCleanupJobs");
+const { recoverArgusScans } = require("../utils/argus");
 
-// WIP
 const WORKER_ID = `${os.hostname()}:${process.pid}`;
 const BATCH_SIZE = 250;
 const FANOUT_BATCH_SIZE = 1000;
@@ -24,7 +30,12 @@ const COMPLETED_JOB_RETENTION_DAYS = 7;
 const FANOUT_JOB_TYPES = ["notification.project_release", "notification.version_release"];
 
 let stopping = false;
+let healthServer;
+let shutdownDeadline;
+const shutdown = new AbortController();
 let lastCleanupAt = 0;
+let lastArgusRecoveryAt = 0;
+let argusRecovery = null;
 
 const delay = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const placeholders = (values) => values.map(() => "?").join(", ");
@@ -54,9 +65,9 @@ const applyDownloadCounters = async (jobs) => {
 		const [lockedRows] = await connection.query(
 			`SELECT id, payload
 			FROM async_jobs
-			WHERE id IN (${placeholders(jobIds)}) AND counters_applied_at IS NULL
+			WHERE id IN (${placeholders(jobIds)}) AND counters_applied_at IS NULL AND ${ACTIVE_LEASE}
 			FOR UPDATE`,
-			jobIds
+			[...jobIds, jobs[0].leaseId]
 		);
 		const lockedJobs = lockedRows.map((row) => ({
 			id: row.id,
@@ -102,14 +113,14 @@ const applyDownloadCounters = async (jobs) => {
 	}
 };
 
-const applyDownloadAnalytics = async (jobs) => {
+const applyDownloadAnalytics = async (jobs, signal) => {
 	const jobIds = jobs.map((job) => job.id);
 	const [rows] = await db.query(
-		`SELECT id, payload
+		`SELECT id, payload, created_at
 		FROM async_jobs
 		WHERE id IN (${placeholders(jobIds)})
-		AND counters_applied_at IS NOT NULL AND analytics_applied_at IS NULL`,
-		jobIds
+		AND counters_applied_at IS NOT NULL AND analytics_applied_at IS NULL AND ${ACTIVE_LEASE}`,
+		[...jobIds, jobs[0].leaseId]
 	);
 	if(!rows.length) {
 		return;
@@ -121,10 +132,12 @@ const applyDownloadAnalytics = async (jobs) => {
 
 	await clickhouse.insert({
 		table: "project_events",
+		abort_signal: signal,
 		values: rows.map((row) => {
 			const payload = typeof row.payload === "string" ? JSON.parse(row.payload) : row.payload;
 			return {
 				event_id: row.id,
+				created_at: Math.floor(new Date(payload.occurredAt || row.created_at).getTime() / 1000),
 				project_slug: payload.projectSlug,
 				version_id: String(payload.versionId),
 				event_type: "download",
@@ -136,8 +149,8 @@ const applyDownloadAnalytics = async (jobs) => {
 	});
 
 	await db.query(
-		`UPDATE async_jobs SET analytics_applied_at = UTC_TIMESTAMP(3) WHERE id IN (${placeholders(rows)})`,
-		rows.map((row) => row.id)
+		`UPDATE async_jobs SET analytics_applied_at = UTC_TIMESTAMP(3) WHERE id IN (${placeholders(rows)}) AND ${ACTIVE_LEASE}`,
+		[...rows.map((row) => row.id), jobs[0].leaseId]
 	);
 };
 
@@ -147,8 +160,8 @@ const applyDownloadSideEffects = async (jobs) => {
 		`SELECT id, payload, result
 		FROM async_jobs
 		WHERE id IN (${placeholders(jobIds)})
-		AND counters_applied_at IS NOT NULL AND side_effects_applied_at IS NULL`,
-		jobIds
+		AND counters_applied_at IS NOT NULL AND side_effects_applied_at IS NULL AND ${ACTIVE_LEASE}`,
+		[...jobIds, jobs[0].leaseId]
 	);
 	if(!rows.length) {
 		return;
@@ -173,14 +186,16 @@ const applyDownloadSideEffects = async (jobs) => {
 	}
 
 	await db.query(
-		`UPDATE async_jobs SET side_effects_applied_at = UTC_TIMESTAMP(3) WHERE id IN (${placeholders(rows)})`,
-		rows.map((row) => row.id)
+		`UPDATE async_jobs SET side_effects_applied_at = UTC_TIMESTAMP(3) WHERE id IN (${placeholders(rows)}) AND ${ACTIVE_LEASE}`,
+		[...rows.map((row) => row.id), jobs[0].leaseId]
 	);
 };
 
-const processDownloadJobs = async (jobs) => {
+const processDownloadJobs = async (jobs, signal) => {
 	await applyDownloadCounters(jobs);
-	await applyDownloadAnalytics(jobs);
+	signal.throwIfAborted();
+	await applyDownloadAnalytics(jobs, signal);
+	signal.throwIfAborted();
 	await applyDownloadSideEffects(jobs);
 
 	const jobIds = jobs.map((job) => job.id);
@@ -189,10 +204,10 @@ const processDownloadJobs = async (jobs) => {
 		WHERE id IN (${placeholders(jobIds)})
 		AND counters_applied_at IS NOT NULL
 		AND analytics_applied_at IS NOT NULL
-		AND side_effects_applied_at IS NOT NULL`,
-		jobIds
+		AND side_effects_applied_at IS NOT NULL AND ${ACTIVE_LEASE}`,
+		[...jobIds, jobs[0].leaseId]
 	);
-	await completeJobs(completedRows.map((row) => row.id));
+	await completeJobs(completedRows.map((row) => row.id), jobs[0].leaseId);
 };
 
 const getNotificationDeliveryKey = ({ jobId, recipientUserId, eventType, objectId }) => crypto
@@ -238,13 +253,22 @@ const processFanoutJob = async (job) => {
 	}
 
 	if(!recipients.length) {
-		await completeJob(job.id);
+		await completeJob(job);
 		return;
 	}
 
 	const connection = await db.getConnection();
 	try {
 		await connection.beginTransaction();
+		const [[currentJob]] = await connection.query(
+			`SELECT id FROM async_jobs WHERE id = ? AND ${ACTIVE_LEASE} FOR UPDATE`,
+			[job.id, job.leaseId]
+		);
+		if(!currentJob) {
+			await connection.rollback();
+			return;
+		}
+
 		const values = recipients.map((recipient) => [
 			String(recipient.recipient_user_id),
 			String(payload.actorUserId),
@@ -338,10 +362,92 @@ const cleanupNotifications = async () => {
 	}
 };
 
-const run = async () => {
-	await db.query("SELECT id FROM async_jobs LIMIT 1");
-	logger.info(`[async-worker] ${WORKER_ID} started`);
+const processClaim = async (jobs, processJobs) => {
+	const startedAt = performance.now();
+	let failed = true;
+	for(const job of jobs) {
+		recordServiceMetric(`job_age:${job.job_type}`, Date.now() - new Date(job.created_at).getTime());
+	}
+	const lease = new AbortController();
+	let running = true;
+	let heartbeat;
+	let pendingRenewal;
+	const renew = () => {
+		pendingRenewal = renewJobLease(jobs[0].leaseId, LEASE_SECONDS).then((active) => {
+			if(!active) {
+				lease.abort(new Error("Job lease is no longer active"));
+			}
+		}).catch((error) => {
+			logger.warn({ event: "job_lease_renewal_failed", error, jobType: jobs[0].job_type }, "Failed to renew job lease");
+		}).finally(() => {
+			if(running) {
+				schedule();
+			}
+		});
+	};
+	const schedule = () => {
+		heartbeat = setTimeout(renew, Math.floor(LEASE_SECONDS * 1000 / 3));
+		heartbeat.unref();
+	};
+	schedule();
+
+	try {
+		const signal = AbortSignal.any([lease.signal, shutdown.signal]);
+		signal.throwIfAborted();
+		await processJobs(jobs, signal);
+		failed = false;
+	} finally {
+		recordServiceMetric(`job_batch:${jobs[0].job_type}`, performance.now() - startedAt, { failed });
+		running = false;
+		clearTimeout(heartbeat);
+		await pendingRenewal;
+		if(shutdown.signal.aborted) {
+			await releaseJobLease(jobs[0].leaseId).catch((error) => {
+				logger.warn({ event: "worker_release_lease_failed", jobType: jobs[0].job_type, error }, "Could not release job lease");
+			});
+		}
+	}
+};
+
+const runLane = async (jobTypes, limit, processJobs) => {
 	while(!stopping) {
+		let jobs;
+		try {
+			jobs = await claimJobs({ jobTypes, limit, leaseSeconds: LEASE_SECONDS });
+			if(jobs.length) {
+				await processClaim(jobs, processJobs);
+				continue;
+			}
+		} catch(error) {
+			if(stopping) {
+				return;
+			}
+			logger.error({ event: "worker_lane_failed", jobTypes, error }, "Job worker lane failed");
+			for(const job of jobs || []) {
+				try {
+					if(job.job_type === IMPORT_JOB_TYPE) {
+						await retryImportJob(job, error);
+					} else {
+						await retryOrDeadLetterJob(job, error);
+					}
+				} catch(retryError) {
+					logger.error({ event: "job_retry_failed", jobId: job.id, error: retryError }, "Unable to schedule job retry");
+				}
+			}
+		}
+
+		await delay(IDLE_DELAY_MS);
+	}
+};
+
+const runMaintenance = async () => {
+	while(!stopping) {
+		if(!argusRecovery && Date.now() - lastArgusRecoveryAt >= 60 * 1000) {
+			lastArgusRecoveryAt = Date.now();
+			argusRecovery = recoverArgusScans(shutdown.signal).catch((error) => {
+				logger.error("[async-worker] Argus recovery failed:", error.message);
+			}).finally(() => { argusRecovery = null; });
+		}
 		if(Date.now() - lastCleanupAt >= CLEANUP_INTERVAL_MS) {
 			lastCleanupAt = Date.now();
 			try {
@@ -349,77 +455,109 @@ const run = async () => {
 			} catch(error) {
 				logger.error("[async-worker] notification cleanup failed:", error.message);
 			}
-		}
-
-		let downloadJobs;
-		let fanoutJobs;
-		let importJobs;
-		try {
-			[downloadJobs, fanoutJobs, importJobs] = await Promise.all([
-				claimJobs({ workerId: WORKER_ID, jobTypes: ["download.account"], limit: BATCH_SIZE, leaseSeconds: LEASE_SECONDS }),
-				claimJobs({ workerId: WORKER_ID, jobTypes: FANOUT_JOB_TYPES, limit: FANOUT_JOB_BATCH_SIZE, leaseSeconds: LEASE_SECONDS }),
-				claimJobs({ workerId: WORKER_ID, jobTypes: [IMPORT_JOB_TYPE], limit: 1, leaseSeconds: 3600 }),
-			]);
-		} catch(error) {
-			logger.error("[async-worker] claim failed:", error.message);
-			await delay(IDLE_DELAY_MS);
-			continue;
-		}
-
-		if(!downloadJobs.length && !fanoutJobs.length && !importJobs.length) {
-			await delay(IDLE_DELAY_MS);
-			continue;
-		}
-
-		if(downloadJobs.length) {
 			try {
-				await processDownloadJobs(downloadJobs);
 			} catch(error) {
-				logger.error("[async-worker] download batch failed:", error.message);
-				for(const job of downloadJobs) {
+				logger.error({ event: "version_upload_cleanup_failed", error }, "Failed to clean archive upload sessions");
+			}
+		}
+		await delay(IDLE_DELAY_MS);
+	}
+
+	await argusRecovery;
+};
+
+const startWorkerReadiness = async () => {
+	const port = Number(process.env.WORKER_HEALTH_PORT);
+	if(!port) {
+		return;
+	}
+	healthServer = http.createServer(async (req, res) => {
+		if(req.url !== "/ready") {
+			res.writeHead(404).end();
+			return;
+		}
+		try {
+			shutdown.signal.throwIfAborted();
+			await db.query({ sql: "SELECT id FROM async_jobs LIMIT 1", timeout: 1500 });
+			res.writeHead(200).end();
+		} catch {
+			res.writeHead(503).end();
+		}
+	});
+	await new Promise((resolve, reject) => {
+		healthServer.once("error", reject);
+		healthServer.listen(port, "127.0.0.1", resolve);
+	});
+};
+
+const run = async () => {
+	await db.query("SELECT id FROM async_jobs LIMIT 1");
+	await startWorkerReadiness();
+	logger.info(`[async-worker] ${WORKER_ID} started`);
+	await Promise.all([
+		runLane(["download.account"], BATCH_SIZE, processDownloadJobs),
+		runLane(FANOUT_JOB_TYPES, FANOUT_JOB_BATCH_SIZE, async (jobs, signal) => {
+			for(const job of jobs) {
+				signal.throwIfAborted();
+				try {
+					await processFanoutJob(job);
+				} catch(error) {
+					logger.error({ event: "notification_job_failed", jobId: job.id, error }, "Unable to deliver notifications");
 					await retryOrDeadLetterJob(job, error);
 				}
 			}
-		}
-
-		for(const job of fanoutJobs) {
-			try {
-				await processFanoutJob(job);
-			} catch(error) {
-				logger.error(`[async-worker] ${job.job_type} failed:`, error.message);
-				await retryOrDeadLetterJob(job, error);
-			}
-		}
-
-		for(const job of importJobs) {
-			try {
-				await processImportJob(job);
-				await completeJob(job.id);
-			} catch(error) {
-				logger.error(`[async-worker] ${job.job_type} failed:`, error.message);
-				const isFinalAttempt = Number(job.attempts || 0) + 1 >= Number(job.max_attempts || 3);
-				if(isFinalAttempt) {
-					await markImportJobFailed(job, error);
-				}
-				
-				await retryOrDeadLetterJob(job, error);
-			}
-		}
-	}
+		}),
+		runLane([IMPORT_JOB_TYPE], 1, async ([job], signal) => {
+			await processImportJob(job, signal);
+			await completeJob(job);
+		}),
+		runLane([STORAGE_DELETE_JOB], 1, async ([job], signal) => {
+			await deleteQueuedStorageObject(job, signal);
+			await completeJob(job);
+		}),
+		runLane([PROJECT_ANALYTICS_DELETE_JOB], 1, async ([job], signal) => {
+			await deleteProjectAnalytics(job, signal);
+			await completeJob(job);
+		}),
+		runMaintenance(),
+	]);
 };
 
 const requestShutdown = (signal) => {
+	if(stopping) {
+		return;
+	}
 	logger.info(`[async-worker] received ${signal}, stopping`);
 	stopping = true;
+	shutdown.abort();
+	healthServer?.close();
+	shutdownDeadline = setTimeout(() => {
+		logger.error({ event: "worker_shutdown_timeout" }, "Worker shutdown deadline exceeded");
+		process.exit(1);
+	}, 8000);
+	shutdownDeadline.unref();
 };
 
 process.once("SIGTERM", () => requestShutdown("SIGTERM"));
 process.once("SIGINT", () => requestShutdown("SIGINT"));
 
-run().then(async () => {
-	await db.end();
-}).catch(async (error) => {
+const stopMetrics = startServiceMetrics();
+run().catch((error) => {
 	logger.error("[async-worker] fatal error:", error);
-	await db.end();
-	process.exit(1);
+	process.exitCode = 1;
+}).finally(async () => {
+	healthServer?.close();
+	const results = await Promise.allSettled([
+		db.end(),
+		cacheClient.quit(),
+		clickhouse?.close(),
+		Promise.resolve().then(closeStorageClients),
+	]);
+	clearTimeout(shutdownDeadline);
+	for(const result of results) {
+		if(result.status === "rejected") {
+			logger.warn({ event: "worker_dependency_close_failed", error: result.reason }, "Failed to close worker dependency");
+			process.exitCode = 1;
+		}
+	}
 });

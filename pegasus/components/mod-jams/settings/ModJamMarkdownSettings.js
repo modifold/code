@@ -1,15 +1,17 @@
 "use client";
+import { apiFetch } from "@/utils/api/client";
 
 import { useEffect, useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
+import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
-import rehypeRaw from "rehype-raw";
+import { userMarkdownPlugins } from "@/utils/markdown/userContent";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 import UnsavedChangesBar from "@/components/ui/UnsavedChangesBar";
 import { getSafeMarkdownHref, getSafeMarkdownImageSrc, prepareProjectDescriptionMarkdown } from "@/utils/projectDescriptionContent";
 import { insertMarkdownLink } from "@/utils/markdown/editor";
+import useMarkdownTextarea from "@/components/markdown/useMarkdownTextarea";
 import { MarkdownEditorToolbar } from "@/components/project/settings/DescriptionSettings";
 
 function prepareBasicMarkdown(value) {
@@ -44,31 +46,7 @@ export default function ModJamMarkdownSettings({ authToken, jam, field, title, h
 		setSavedValue(nextValue);
 	}, [field, jam]);
 
-	const resizeTextarea = () => {
-		const textarea = textareaRef.current;
-		if(!textarea) {
-			return;
-		}
-
-		textarea.style.height = "auto";
-		textarea.style.height = `${Math.max(textarea.scrollHeight, 260)}px`;
-	};
-
-	const updateTextareaValue = (nextValue, selectionStart, selectionEnd) => {
-		setValue(nextValue);
-
-		requestAnimationFrame(() => {
-			if(!textareaRef.current) {
-				return;
-			}
-
-			resizeTextarea();
-			textareaRef.current.focus({ preventScroll: true });
-			if(typeof selectionStart === "number" && typeof selectionEnd === "number") {
-				textareaRef.current.setSelectionRange(selectionStart, selectionEnd);
-			}
-		});
-	};
+	const { updateTextareaValue, resizeTextarea } = useMarkdownTextarea({ textareaRef, value: value, setValue: setValue, isPreviewVisible });
 
 	const wrapSelection = (prefix, suffix = prefix) => {
 		const textarea = textareaRef.current;
@@ -140,15 +118,7 @@ export default function ModJamMarkdownSettings({ authToken, jam, field, title, h
 		updateTextareaValue(nextValue, lineStart, lineStart + transformed.length);
 	};
 
-	useEffect(() => {
-		if(isPreviewVisible) {
-			return;
-		}
 
-		requestAnimationFrame(() => {
-			resizeTextarea();
-		});
-	}, [value, isPreviewVisible]);
 
 	const save = async (event) => {
 		if(event) {
@@ -165,9 +135,8 @@ export default function ModJamMarkdownSettings({ authToken, jam, field, title, h
 		payload.set(field, isBasicFormatting ? prepareBasicMarkdown(value) : prepareProjectDescriptionMarkdown(value));
 
 		try {
-			const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/mod-jams/${jam.slug}`, {
+			const response = await apiFetch(`/mod-jams/${jam.slug}`, {
 				method: "PUT",
-				headers: { Authorization: `Bearer ${authToken}` },
 				body: payload,
 			});
 
@@ -281,9 +250,9 @@ export default function ModJamMarkdownSettings({ authToken, jam, field, title, h
 									{isPreviewVisible && (
 										<div className="markdown-editor__preview markdown-editor__panel markdown-body">
 											<div className="markdown-editor__preview-scroll" style={{ maxHeight: "fit-content" }}>
-												<ReactMarkdown
+												<Markdown
 													remarkPlugins={[remarkGfm]}
-													rehypePlugins={[rehypeRaw]}
+													rehypePlugins={userMarkdownPlugins}
 													components={{
 														a: ({ href, children }) => {
 															const safeHref = getSafeMarkdownHref(href);
@@ -309,7 +278,7 @@ export default function ModJamMarkdownSettings({ authToken, jam, field, title, h
 													}}
 												>
 													{previewValue}
-												</ReactMarkdown>
+												</Markdown>
 											</div>
 										</div>
 									)}

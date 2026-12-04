@@ -19,7 +19,7 @@ Seeing total downloads is useful, but it is even more important to understand ho
 
 We built the **Modifold Analytics Plugin**. After integration, your project on Modifold gets expanded charts for player count and active servers.
 
-The source code is open on GitHub: [modifold-website/analytics](https://github.com/modifold-website/analytics)
+The source code is open on GitHub: [modifold/analytics](https://github.com/modifold/analytics)
 
 ### What you get
 
@@ -34,7 +34,7 @@ For the demo mod, we used:
 - Maven
 - Gson
 
-1. Copy `src/main/java/com/modifold/ModifoldAnalytics.java` from [modifold-website/analytics](https://github.com/modifold-website/analytics/blob/main/src/main/java/com/modifold/ModifoldAnalytics.java) into your mod source code.
+1. Copy `src/main/java/com/modifold/ModifoldAnalytics.java` from [modifold/analytics](https://github.com/modifold/analytics/blob/main/src/main/java/com/modifold/ModifoldAnalytics.java) into your mod source code.
 2. Update the `package` line if your project uses a different package structure.
 3. Make sure `Gson` is available in your mod runtime/build.
 4. Initialize analytics during your mod/plugin startup (setup/init phase):

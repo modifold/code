@@ -25,5 +25,5 @@ export default async function Page({ params }) {
 		forbidden();
 	}
 
-	return <DisclosuresSettings project={project} authToken={authToken} />;
+	return <DisclosuresSettings key={project.slug} project={project} authToken={Boolean(authToken)} />;
 }

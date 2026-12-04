@@ -9,7 +9,7 @@ RUN bun install --frozen-lockfile --production
 
 COPY . .
 
-RUN mkdir -p /app/tmp/downloads /app/tmp/queue /app/tmp/uploads /app/tmp/storage-cache
+RUN apk add --no-cache unzip && mkdir -p /app/tmp/downloads /app/tmp/queue /app/tmp/uploads
 
 EXPOSE 4000
 

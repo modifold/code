@@ -1,5 +1,6 @@
+import { getRequestSessionToken } from "@/utils/auth/requestSession";
+import { getViewerForRequest } from "@/utils/auth/server";
 import { serverApiFetch } from "@/utils/api/server";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import DashboardLikesClient from "@/components/pages/DashboardLikesClient";
@@ -22,8 +23,7 @@ export async function generateMetadata() {
 }
 
 export default async function DashboardLikesPage() {
-	const cookieStore = await cookies();
-	const authToken = cookieStore.get("authToken")?.value;
+	const authToken = await getRequestSessionToken();
 
 	if(!authToken) {
 		redirect("/");
@@ -52,5 +52,6 @@ export default async function DashboardLikesPage() {
 		console.error("Error fetching liked projects:", err);
 	}
 
-	return <DashboardLikesClient initialProjects={projects} initialTotalPages={totalPages} initialPage={initialPage} authToken={authToken} />;
+	const { user } = await getViewerForRequest();
+	return <DashboardLikesClient initialViewerId={user?.id} initialProjects={projects} initialTotalPages={totalPages} initialPage={initialPage} />;
 }

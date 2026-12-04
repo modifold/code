@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { useTranslations } from "next-intl";
+import GameVersionPopover from "@/components/GameVersionPopover";
 
-Modal.setAppElement("body");
 
 export default function CreateApiTokenModal({ isOpen, onRequestClose, form, onInputChange, onSelectDuration, onSubmit, isCreatingToken }) {
     const t = useTranslations("SettingsAPIPage");
     const [isDurationPopoverOpen, setIsDurationPopoverOpen] = useState(false);
     const durationRef = useRef(null);
+    const triggerRef = useRef(null);
 
     const durations = [
         { value: "1w", label: t("durations.week") },
@@ -23,7 +24,7 @@ export default function CreateApiTokenModal({ isOpen, onRequestClose, form, onIn
 
     useEffect(() => {
         const handleClickOutside = (event) => {
-            if(durationRef.current && !durationRef.current.contains(event.target)) {
+            if(durationRef.current && !durationRef.current.contains(event.target) && !event.target.closest(".token-duration-popover .floating-game-version-popover")) {
                 setIsDurationPopoverOpen(false);
             }
         };
@@ -37,15 +38,23 @@ export default function CreateApiTokenModal({ isOpen, onRequestClose, form, onIn
         onRequestClose();
     };
 
-    const handleDurationSelect = (event, value) => {
-        event.stopPropagation();
+    const handleDurationSelect = (value) => {
         setIsDurationPopoverOpen(false);
         onSelectDuration(value);
+        triggerRef.current?.focus();
+    };
+
+    const handleKeyDown = (event) => {
+        if(event.key === "Escape" && isDurationPopoverOpen) {
+            event.stopPropagation();
+            setIsDurationPopoverOpen(false);
+            triggerRef.current?.focus();
+        }
     };
 
     return (
-        <Modal closeTimeoutMS={150} isOpen={isOpen} onRequestClose={handleClose} className="modal active" overlayClassName="modal-overlay">
-            <div className="modal-window version-upload-modal">
+        <Modal aria={{ modal: true }} contentLabel={t("createToken")} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={handleClose} className="modal active version-game-versions-modal token-duration-popover" overlayClassName="modal-overlay">
+            <div className="modal-window version-upload-modal" onKeyDownCapture={handleKeyDown}>
                 <div className="modal-window__header">
                     <span style={{ fontSize: "18px", fontWeight: "500" }}>{t("createToken")}</span>
                     
@@ -58,35 +67,25 @@ export default function CreateApiTokenModal({ isOpen, onRequestClose, form, onIn
 
                 <div className="modal-window__content">
                     <form onSubmit={onSubmit}>
-                        <p className="blog-settings__field-title">{t("tokenName")}</p>
+                        <label className="blog-settings__field-title" htmlFor="api-token-name">{t("tokenName")}</label>
                         <div className="field field--default">
                             <label style={{ marginBottom: "10px" }} className="field__wrapper">
-                                <input type="text" name="name" value={form.name} onChange={onInputChange} placeholder={t("placeholders.tokenName")} className="text-input" maxLength={60} required disabled={isCreatingToken} />
+                                <input id="api-token-name" type="text" name="name" value={form.name} onChange={onInputChange} placeholder={t("placeholders.tokenName")} className="text-input" maxLength={60} required disabled={isCreatingToken} />
                             </label>
                         </div>
 
-                        <p className="blog-settings__field-title">{t("expiration")}</p>
+                        <p className="blog-settings__field-title" id="token-duration-label">{t("expiration")}</p>
                         <div className="field field--default" ref={durationRef}>
-                            <label className="field__wrapper" onClick={() => setIsDurationPopoverOpen(!isDurationPopoverOpen)} style={{ marginBottom: "10px" }}>
-                                <div className="field__wrapper-body">
-                                    <div className="select">
-                                        <div className="select__selected">{currentDurationLabel}</div>
-                                    </div>
-                                </div>
-                            </label>
+                            <button ref={triggerRef} type="button" className="field__wrapper token-duration-trigger" aria-labelledby="token-duration-label token-duration-value" aria-expanded={isDurationPopoverOpen} aria-haspopup="true" disabled={isCreatingToken} onClick={() => setIsDurationPopoverOpen((open) => !open)}>
+                                <span className="field__wrapper-body">
+                                    <span className="select">
+                                        <span className="select__selected" id="token-duration-value">{currentDurationLabel}</span>
+                                    </span>
+                                </span>
+                            </button>
 
                             {isDurationPopoverOpen && (
-                                <div className="popover" onClick={(event) => event.stopPropagation()}>
-                                    <div className="context-list" data-scrollable style={{ maxHeight: "280px", overflowY: "auto" }}>
-                                        {durations.map((opt) => (
-                                            <div key={opt.value} className={`context-list-option ${form.duration === opt.value ? "context-list-option--selected" : ""}`} onClick={(event) => handleDurationSelect(event, opt.value)}>
-                                                <div className="context-list-option__label">
-                                                    {opt.label}
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
+                                <GameVersionPopover floating anchorRef={durationRef} gameVersions={durations.map(({ value, label }) => ({ version: value, label }))} selectedVersions={[form.duration]} onToggleVersion={handleDurationSelect} />
                             )}
                         </div>
 

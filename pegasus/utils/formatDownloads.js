@@ -21,5 +21,3 @@ export const formatDownloads = (value, locale = "en-US") => {
 		maximumFractionDigits: 2,
 	}).format(count);
 };
-
-export const formatCompactDownloadCount = formatDownloads;

@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { assetUrl } from "./BlockCatalog.js";
 
-export const BLOCK_MODEL_UNITS = 32;
-export const CHARACTER_MODEL_UNITS = 64;
+const BLOCK_MODEL_UNITS = 32;
+const CHARACTER_MODEL_UNITS = 64;
 
-export function isCharacterDensityModel(modelPath) {
+function isCharacterDensityModel(modelPath) {
 	const p = String(modelPath || "").replace(/\\/g, "/").replace(/^.*?\/(?:Common\/)?(?=(?:Characters|Items|NPC)\/)/i, "");
 	if(!p) {
 		return false;
@@ -29,7 +29,7 @@ export function isCharacterDensityModel(modelPath) {
 	return true;
 }
 
-export function modelRootScale(modelPath) {
+function modelRootScale(modelPath) {
 	return 1 / (isCharacterDensityModel(modelPath) ? CHARACTER_MODEL_UNITS : BLOCK_MODEL_UNITS);
 }
 
@@ -37,6 +37,12 @@ const textureCache = new Map();
 const textureRequestCache = new Map();
 const modelDocumentCache = new Map();
 const modelCache = new Map();
+const SOURCE_CACHE_LIMIT = 128;
+
+function retainSource(cache, key, value) {
+	cache.set(key, value);
+	if(cache.size > SOURCE_CACHE_LIMIT) cache.delete(cache.keys().next().value);
+}
 
 function texturePixelSize(tex) {
 	const fromUser = tex?.userData;
@@ -165,7 +171,7 @@ async function loadTexture(url) {
 	textureRequestCache.set(url, request);
 	try {
 		const texture = await request;
-		textureCache.set(url, texture);
+		retainSource(textureCache, url, texture);
 		return texture;
 	} finally {
 		textureRequestCache.delete(url);
@@ -193,7 +199,10 @@ async function loadModelDocument(modelPath) {
 		}
 	})();
 
-	modelDocumentCache.set(modelUrl, request);
+	retainSource(modelDocumentCache, modelUrl, request);
+	void request.then((document) => {
+		if(!document && modelDocumentCache.get(modelUrl) === request) modelDocumentCache.delete(modelUrl);
+	});
 	return request;
 }
 
@@ -683,13 +692,36 @@ export async function loadBlockyModel(modelPath, texturePath = null, tintHex = n
 	}
 }
 
-export function clearModelCaches() {
-	for(const tex of textureCache.values()) {
-		tex.dispose();
-	}
+// Each editable scene owns its Three.js resources. Prefab instances can share the cached originals.
+export function ownBlockyModelResources(model) {
+	const geometries = new Map();
+	const materials = new Map();
+	const textures = new Map();
 
-	textureCache.clear();
-	textureRequestCache.clear();
-	modelDocumentCache.clear();
-	modelCache.clear();
+	model.traverse((child) => {
+		if(!child.isMesh) return;
+		if(!geometries.has(child.geometry)) geometries.set(child.geometry, child.geometry.clone());
+		child.geometry = geometries.get(child.geometry);
+
+		function ownMaterial(material) {
+			if(!materials.has(material)) {
+				const owned = material.clone();
+				for(const [key, value] of Object.entries(owned)) {
+					if(!value?.isTexture) continue;
+					if(!textures.has(value)) {
+						const texture = value.clone();
+						texture.needsUpdate = true;
+						textures.set(value, texture);
+					}
+					owned[key] = textures.get(value);
+				}
+				materials.set(material, owned);
+			}
+			return materials.get(material);
+		}
+
+		child.material = Array.isArray(child.material) ? child.material.map(ownMaterial) : ownMaterial(child.material);
+	});
+
+	return model;
 }

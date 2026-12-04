@@ -1,5 +1,5 @@
+import { getRequestSessionToken } from "@/utils/auth/requestSession";
 import { serverApiFetch } from "@/utils/api/server";
-import { cookies } from "next/headers";
 import { forbidden } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import ModJamsDashboardPage from "@/components/mod-jams/ModJamsDashboardPage";
@@ -16,8 +16,7 @@ export async function generateMetadata() {
 }
 
 export default async function DashboardJamsRoute() {
-	const cookieStore = await cookies();
-	const authToken = cookieStore.get("authToken")?.value;
+	const authToken = await getRequestSessionToken();
 
 	if(!authToken) {
 		forbidden();
@@ -41,5 +40,5 @@ export default async function DashboardJamsRoute() {
 		console.error("Error fetching user mod jams:", error);
 	}
 
-	return <ModJamsDashboardPage authToken={authToken} initialJams={modJams} />;
+	return <ModJamsDashboardPage authToken={Boolean(authToken)} initialJams={modJams} />;
 }

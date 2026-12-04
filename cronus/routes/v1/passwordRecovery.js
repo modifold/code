@@ -1,4 +1,5 @@
 const express = require("express");
+const { updatePassword } = require("../../utils/authStorage");
 const crypto = require("crypto");
 const { db } = require("../../config/db");
 const { sendMail } = require("../../utils/smtpMailer");
@@ -18,9 +19,22 @@ router.use((req, res, next) => {
 });
 router.use(createRateLimiter({ namespace: "password-recovery", requestsPerMinute: 3, burstSize: 5 }));
 
-router.post("/request", async (req, res) => {
-	const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
-	if(email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+const recoveryEmail = (req) => typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+const isRecoveryEmail = (email) => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+const recoveryAccountLimiter = createRateLimiter({
+	namespace: "recovery-account",
+	requestsPerMinute: 3,
+	burstSize: 3,
+	failClosed: true,
+	getSubject: (req) => {
+		const email = recoveryEmail(req);
+		return isRecoveryEmail(email) && crypto.createHmac("sha256", process.env.JWT_SECRET).update(email).digest("hex");
+	},
+});
+
+router.post("/request", recoveryAccountLimiter, async (req, res) => {
+	const email = recoveryEmail(req);
+	if(!isRecoveryEmail(email)) {
 		return res.status(400).json({ success: false, code: "invalid_email" });
 	}
 
@@ -132,7 +146,7 @@ router.post("/confirm", async (req, res) => {
 			return invalidLink(res);
 		}
 
-		await connection.query("UPDATE users SET password_hash = ? WHERE id = ?", [newHash, user.id]);
+		await updatePassword(connection, { id: user.id, hash: newHash });
 		await connection.query("UPDATE password_recoveries SET token_hash = NULL WHERE user_id = ?", [user.id]);
 		await connection.commit();
 		

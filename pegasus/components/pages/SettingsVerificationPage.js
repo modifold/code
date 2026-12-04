@@ -1,49 +1,35 @@
 "use client";
+import { apiClient } from "@/utils/api/client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useEffect, useState } from "react";
 import { useAuth } from "../providers/AuthProvider";
-import axios from "axios";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
 
-export default function SettingsVerificationPage({ initialUser = null, initialVerification = null }) {
+export default function SettingsVerificationPage({ initialViewerId, initialVerification = null }) {
 	const t = useTranslations("SettingsVerificationPage");
-	const { isLoggedIn, user } = useAuth();
-	const effectiveUser = user || initialUser;
+	const { user } = useAuth();
 
-	const [verificationStatus, setVerificationStatus] = useState(() => ({
-		isVerified: initialVerification?.isVerified || false,
-		eligibility: initialVerification?.eligibility || null,
-		loading: !initialVerification,
-	}));
 	const [isSubmitting, setIsSubmitting] = useState(false);
 
-	const fetchVerificationStatus = async () => {
-		try {
-			const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE}/verification/me`, {
-				headers: { Authorization: `Bearer ${localStorage.getItem("authToken")}` },
-			});
-
-			setVerificationStatus({
-				isVerified: res.data.isVerified === 1,
-				eligibility: res.data.eligibility || null,
-				loading: false,
-			});
-		} catch (err) {
-			setVerificationStatus((prev) => ({ ...prev, loading: false }));
-			toast.error(t("errors.fetch"));
-		}
-	};
+	const queryClient = useQueryClient();
+	const queryKey = ["account-verification", user?.id];
+	const { data: verificationStatus = { isVerified: false, eligibility: null }, error } = useQuery({
+		queryKey,
+		queryFn: async ({ signal }) => {
+			const response = await apiClient.get("/verification/me", { signal });
+			return { isVerified: response.data.isVerified === 1, eligibility: response.data.eligibility || null };
+		},
+		enabled: Boolean(user?.id),
+		initialData: user?.id === initialViewerId ? initialVerification ?? undefined : undefined,
+	});
 
 	useEffect(() => {
-		if(!initialVerification) {
-			fetchVerificationStatus();
-		}
-	}, [initialVerification]);
+		if(error) toast.error(t("errors.fetch"));
+	}, [error, t]);
 
-	if(!isLoggedIn && !initialUser) {
-		return null;
-	}
+	if(!user) return null;
 
 	const publishedProjects = Number(verificationStatus?.eligibility?.publishedProjects) || 0;
 	const minProjects = Number(verificationStatus?.eligibility?.requirements?.minProjects) || 3;
@@ -58,14 +44,14 @@ export default function SettingsVerificationPage({ initialUser = null, initialVe
 		try {
 			setIsSubmitting(true);
 
-			await axios.post(
-				`${process.env.NEXT_PUBLIC_API_BASE}/verification/request`,
+			await apiClient.post(
+				`/verification/request`,
 				{},
-				{ headers: { Authorization: `Bearer ${localStorage.getItem("authToken")}` } }
+				{}
 			);
 
 			toast.success(t("success.claimed"));
-			await fetchVerificationStatus();
+			await queryClient.invalidateQueries({ queryKey });
 		} catch (error) {
 			const message = error?.response?.data?.message;
 			if(message === "Requirements not met") {
@@ -98,14 +84,14 @@ export default function SettingsVerificationPage({ initialUser = null, initialVe
 							<div className="author__avatar">
 								<div className="andropov-media andropov-media--rounded andropov-media--bordered andropov-media--loaded andropov-media--has-preview andropov-image" style={{ aspectRatio: "1.77778 / 1", width: "30px", height: "30px", maxWidth: "none" }}>
 									<picture>
-										<img alt={t("promoCard.avatarAlt")} src={effectiveUser?.avatar || "/images/no-project-icon.svg"} />
+										<img alt={t("promoCard.avatarAlt")} src={user?.avatar || "/images/no-project-icon.svg"} />
 									</picture>
 								</div>
 							</div>
 
 							<div className="author__main" style={{ fontWeight: 500 }}>
 								<span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-									<span>{effectiveUser?.username || effectiveUser?.slug || t("promoCard.usernameFallback")}</span>
+									<span>{user?.username || user?.slug || t("promoCard.usernameFallback")}</span>
 									<img alt={t("status.verified")} src="/badges/creator.webp" style={{ width: "18px", display: "inline-block" }} />
 								</span>
 							</div>
@@ -128,13 +114,13 @@ export default function SettingsVerificationPage({ initialUser = null, initialVe
 					<div style={{ background: "var(--theme-color-background)", borderRadius: "16px", padding: "16px", marginBottom: "14px" }}>
 						<p className="blog-settings__field-title" style={{ marginBottom: "8px" }}>{t("requirementsTitle")}</p>
 						<div style={{ display: "grid", gap: "8px" }}>
-							<div style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--theme-color-text-secondary)" }}>
+							<div className="creator-badge-requirement">
 								{hasMinProjects ? (
-									<svg style={{ fill: "none", color: "#4caf50" }} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+									<svg style={{ fill: "none", color: "#4caf50" }} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 										<path d="M20 6 9 17l-5-5"/>
 									</svg>
 								) : (
-									<svg style={{ fill: "none", color: "#d84545" }} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+									<svg style={{ fill: "none", color: "#d84545" }} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 										<path d="M18 6 6 18"/>
 										<path d="m6 6 12 12"/>
 									</svg>
@@ -143,13 +129,13 @@ export default function SettingsVerificationPage({ initialUser = null, initialVe
 								<span>{t("requirementsList.projects", { required: minProjects })}</span>
 							</div>
 
-							<div style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--theme-color-text-secondary)" }}>
+							<div className="creator-badge-requirement">
 								{hasMinDownloads ? (
-									<svg style={{ fill: "none", color: "#4caf50" }} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+									<svg style={{ fill: "none", color: "#4caf50" }} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 										<path d="M20 6 9 17l-5-5"/>
 									</svg>
 								) : (
-									<svg style={{ fill: "none", color: "#d84545" }} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+									<svg style={{ fill: "none", color: "#d84545" }} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 										<path d="M18 6 6 18"/>
 										<path d="m6 6 12 12"/>
 									</svg>

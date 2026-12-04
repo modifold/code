@@ -1,7 +1,10 @@
 "use client";
 
+import { getSafeReturnPath } from "@/utils/auth/returnPath";
+import { consumeSignInState } from "@/utils/auth/signInState";
+
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { commitPendingSignInProvider } from "@/utils/authSignInProvider";
 
@@ -12,18 +15,6 @@ function parseHashParams() {
 
     const hash = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : window.location.hash;
     return new URLSearchParams(hash);
-}
-
-function getSafeNextPath(nextPath) {
-    if(!nextPath || typeof nextPath !== "string") {
-        return "/";
-    }
-
-    if(!nextPath.startsWith("/") || nextPath.startsWith("//")) {
-        return "/";
-    }
-
-    return nextPath;
 }
 
 export default function AuthCallbackClient() {
@@ -44,10 +35,22 @@ export default function AuthCallbackClient() {
         const twoFactorToken = params.get("twofactor_token");
         const error = params.get("error");
 		const providerLinked = params.get("provider_linked") || params.get("hytale_linked");
-        const nextPath = getSafeNextPath(params.get("next"));
+        window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+        const returnPath = params.get("next");
 
         if(error) {
             setErrorMessage(error);
+            return;
+        }
+
+        if(providerLinked) {
+            window.location.replace(getSafeReturnPath(returnPath));
+            return;
+        }
+
+        const nextPath = consumeSignInState(returnPath);
+        if(!nextPath) {
+            setErrorMessage("Sign-in has expired. Start again from the sign-in dialog.");
             return;
         }
 
@@ -57,17 +60,13 @@ export default function AuthCallbackClient() {
             return;
         }
 
-		if(providerLinked) {
-            window.location.replace(nextPath);
-            return;
-        }
-
         if(!token) {
             setErrorMessage("Authentication result is missing.");
             return;
         }
 
-        completeLogin(token).then(() => {
+        completeLogin(token).then((user) => {
+            if(!user) return;
             commitPendingSignInProvider();
 			window.location.replace(nextPath);
         }).catch((loginError) => {

@@ -1,7 +1,8 @@
+import { loadViewer } from "@/utils/auth/server";
+import { getRequestSessionToken } from "@/utils/auth/requestSession";
 import { serverApiFetch } from "@/utils/api/server";
 const serverApiBase = process.env.API_BASE || process.env.NEXT_PUBLIC_API_BASE;
 
-import { cookies } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import SettingsAPIPage from "@/components/pages/SettingsAPIPage";
 
@@ -15,8 +16,8 @@ export async function generateMetadata() {
 }
 
 export default async function Page() {
-    const cookieStore = await cookies();
-    const authToken = cookieStore.get("authToken")?.value;
+    const authToken = await getRequestSessionToken();
+    const { user } = await loadViewer(authToken);
 
     let initialTokens = null;
 
@@ -37,5 +38,5 @@ export default async function Page() {
         console.error("Failed to preload API tokens:", error);
     }
 
-    return <SettingsAPIPage initialTokens={initialTokens} authToken={authToken} />;
+    return <SettingsAPIPage key={user?.id} initialViewerId={user?.id} initialTokens={initialTokens} />;
 }

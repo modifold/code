@@ -1,7 +1,8 @@
 "use client";
+import { apiFetch } from "@/utils/api/client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
@@ -22,9 +23,8 @@ export default function ModJamModerationSettings({ authToken, jam }) {
 		setSaving(true);
 
 		try {
-			const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/mod-jams/${jam.slug}/submit-review`, {
+			const response = await apiFetch(`/mod-jams/${jam.slug}/submit-review`, {
 				method: "POST",
-				headers: { Authorization: `Bearer ${authToken}` },
 			});
 			const data = await response.json().catch(() => ({}));
 

@@ -1,7 +1,7 @@
+import { getRequestSessionToken } from "@/utils/auth/requestSession";
 import { serverApiFetch } from "@/utils/api/server";
 const serverApiBase = process.env.API_BASE || process.env.NEXT_PUBLIC_API_BASE;
 
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import DashboardClient from "@/components/pages/DashboardClient";
@@ -22,8 +22,7 @@ export async function generateMetadata() {
 }
 
 export default async function DashboardPage() {
-    const cookieStore = await cookies();
-    const authToken = cookieStore.get("authToken")?.value;
+    const authToken = await getRequestSessionToken();
 
     if(!authToken) {
         redirect("/");
@@ -51,5 +50,5 @@ export default async function DashboardPage() {
         console.error("Error fetching user projects:", err);
     }
 
-    return <DashboardClient initialProjects={projects} initialTotalPages={totalPages} initialPage={initialPage} authToken={authToken} />;
+    return <DashboardClient initialProjects={projects} initialTotalPages={totalPages} initialPage={initialPage} authToken={Boolean(authToken)} />;
 }

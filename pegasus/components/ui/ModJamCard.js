@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useLocale, useTranslations } from "next-intl";
 
 function formatDate(value, locale, hideCurrentYear = false) {
@@ -66,7 +66,7 @@ export default function ModJamCard({ jam }) {
 					</div>
 
 					<div className="media-project-stat media-project-updated">
-						<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" className="lucide lucide-heart-icon lucide-update">
+						<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" className="lucide lucide-heart-icon lucide-update">
 							<path d="M3 3v5h5"></path>
 							<path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"></path>
 							<path d="M12 7v5l4 2"></path>

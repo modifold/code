@@ -1,3 +1,4 @@
+import { loadViewer } from "@/utils/auth/server";
 import { serverApiFetch } from "@/utils/api/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -46,7 +47,7 @@ export default async function Page({ params, searchParams }) {
 		Accept: "application/json",
 		...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
 	};
-	const [issuesRes, templatesRes] = await Promise.all([
+	const [issuesRes, templatesRes, viewer] = await Promise.all([
 		serverApiFetch(`${serverApiBase}/projects/${slug}/issues?status=${encodeURIComponent(status)}&sort=${encodeURIComponent(sort)}&page=${encodeURIComponent(page)}&limit=20`, {
 			headers: requestHeaders,
 			cache: "no-store",
@@ -55,13 +56,15 @@ export default async function Page({ params, searchParams }) {
 			headers: requestHeaders,
 			cache: "no-store",
 		}),
+		loadViewer(authToken),
 	]);
 
     const issuesData = issuesRes.ok ? await issuesRes.json() : { issues: [], openCount: 0, closedCount: 0, totalPages: 1, page: 1 };
     const templatesData = templatesRes.ok ? await templatesRes.json() : { templates: [] };
 
     return (
-        <IssuesPage
+        <IssuesPage key={`${project.slug}:${viewer.user?.id || "guest"}`}
+            initialViewerId={viewer.user?.id}
             project={project}
             initialIssues={{ ...issuesData, status, sort }}
             templates={templatesData.templates || []}

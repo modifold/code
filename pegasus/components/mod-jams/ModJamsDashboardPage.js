@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useTranslations } from "next-intl";
 import UserSettingsSidebar from "@/components/ui/UserSettingsSidebar";
@@ -38,7 +38,12 @@ export default function ModJamsDashboardPage({ authToken, initialJams = [] }) {
 					<div className="notifications__header" style={{ justifyContent: "space-between" }}>
 						<span className="notifications__header-text">{t("title")}</span>
 
-						<button type="button" className="button button--size-m button--type-primary button--active-transform" onClick={() => setIsCreateModalOpen(true)}>
+						<button type="button" className="button button--size-m button--type-primary button--active-transform button--with-icon" onClick={() => setIsCreateModalOpen(true)}>
+							<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+								<path d="M5 12h14" />
+								<path d="M12 5v14" />
+							</svg>
+
 							{t("create")}
 						</button>
 					</div>
@@ -62,7 +67,7 @@ export default function ModJamsDashboardPage({ authToken, initialJams = [] }) {
 
 										<p className="new-project-description">{jam.summary}</p>
 
-										<p className="mod-jams-dashboard-card__meta">
+										<div className="mod-jams-dashboard-card__meta">
 											<div className="masthead-stats__item">
 												<svg className="masthead-stats__icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 													<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
@@ -72,7 +77,7 @@ export default function ModJamsDashboardPage({ authToken, initialJams = [] }) {
 												
 												<div className="masthead-stats__quantity">{jam.submissions_count || 0}</div>
 											</div>
-										</p>
+										</div>
 									</div>
 
 									<div className="new-project-stats">

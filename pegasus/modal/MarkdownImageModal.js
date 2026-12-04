@@ -1,12 +1,8 @@
 "use client";
 
 import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "react";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { getProjectDescriptionImageValidationError, uploadProjectDescriptionImage } from "@/utils/projects/images";
-
-if(typeof window !== "undefined") {
-	Modal.setAppElement("body");
-}
 
 const getValidImageUrl = (value) => {
 	try {
@@ -22,7 +18,6 @@ const getValidImageUrl = (value) => {
 };
 
 export default function MarkdownImageModal({ isOpen, onRequestClose, onInsert, projectId, authToken, t, context = "project" }) {
-	const appElement = typeof document !== "undefined" ? document.body : undefined;
 	const [source, setSource] = useState("upload");
 	const [altText, setAltText] = useState("");
 	const [linkUrl, setLinkUrl] = useState("");
@@ -207,7 +202,7 @@ export default function MarkdownImageModal({ isOpen, onRequestClose, onInsert, p
 	};
 
 	return (
-		<Modal appElement={appElement} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={close} className="modal active markdown-image-modal" overlayClassName="modal-overlay modal-overlay--markdown-image" contentLabel={t("title")}>
+		<Modal closeTimeoutMS={150} isOpen={isOpen} onRequestClose={close} className="modal active markdown-image-modal" overlayClassName="modal-overlay modal-overlay--markdown-image" contentLabel={t("title")}>
 			<div className="modal-window markdown-image-modal__window">
 				<div className="modal-window__header markdown-image-modal__header">
 					<h2 className="modal-window__title">{t("title")}</h2>

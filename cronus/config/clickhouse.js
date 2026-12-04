@@ -1,10 +1,8 @@
-require("dotenv").config();
-
 const { createClient } = require("@clickhouse/client");
 const { createLogger } = require("../packages/shared/logger");
 
 const logger = createLogger("clickhouse");
-const errorLogIntervalMs = Number(process.env.CLICKHOUSE_ERROR_LOG_INTERVAL_MS) || 30000;
+const errorLogIntervalMs = 30_000;
 const errorLogState = new Map();
 
 const hasClickHouseConfig = Boolean(

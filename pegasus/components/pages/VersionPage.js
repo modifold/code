@@ -1,17 +1,17 @@
 ﻿"use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useRouter } from "next/navigation";
 import { getProjectPath } from "@/utils/projectRoutes";
-import { useTranslations, useLocale } from "next-intl";
+import { useTranslations, useLocale, useNow } from "next-intl";
+import { useHydrationTimeZone } from "@/utils/date/useHydrationTimeZone";
 import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import axios from "axios";
 import VersionDisplay from "../VersionDisplay";
-import ReactMarkdown from "react-markdown";
+import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
-import rehypeRaw from "rehype-raw";
+import { userMarkdownPlugins } from "@/utils/markdown/userContent";
 import ProjectSidebar from "../project/ProjectSidebar";
 import VersionDownloadButton from "../project/VersionDownloadButton";
 import Tooltip from "../ui/Tooltip";
@@ -25,13 +25,10 @@ import UnsavedChangesBar from "@/components/ui/UnsavedChangesBar";
 import { prepareProjectDescriptionMarkdown } from "@/utils/projectDescriptionContent";
 import { projectDescriptionMarkdownComponents } from "@/utils/projectDescriptionMarkdownComponents";
 import { DEFAULT_GAME_VERSIONS, normalizeGameVersionBranches, normalizeGameVersionItemsPayload } from "@/utils/gameVersions";
-import { getAuthHeaders } from "@/utils/api/client";
+import { useVersionUpload } from "@/utils/projects/useVersionUpload";
+import { apiClient } from "@/utils/api/client";
 import { getVersionDownloadUrl, getVersionPrimaryFile } from "@/utils/projects/downloads";
-import { getVersionDownloadEndpoint } from "@/utils/projects/downloadTracking";
-
-const loaders = [
-    "Vanilla",
-];
+import { getVersionDownloadHref } from "@/utils/projects/downloadTracking";
 
 const releaseChannels = ["release", "beta", "alpha"];
 const dependencyTypes = ["required", "optional", "incompatible", "embedded"];
@@ -175,6 +172,8 @@ export default function VersionPage({ project, version, authToken, gameVersions 
     const t = useTranslations("ProjectPage");
     const tSettings = useTranslations("SettingsProjectPage");
     const locale = useLocale();
+    const now = useNow();
+    const timeZone = useHydrationTimeZone();
     const router = useRouter();
     const [currentVersion, setCurrentVersion] = useState(version);
 	const [isEditingChangelog, setIsEditingChangelog] = useState(false);
@@ -187,20 +186,19 @@ export default function VersionPage({ project, version, authToken, gameVersions 
     const [editingVersionId, setEditingVersionId] = useState(null);
     const [pendingDeleteVersionId, setPendingDeleteVersionId] = useState(null);
     const [editLoading, setEditLoading] = useState(false);
+	const versionUpload = useVersionUpload();
     const [editVersionFile, setEditVersionFile] = useState({ url: "", size: null });
     const [editFormData, setEditFormData] = useState({
         version_number: "",
         changelog: "",
         release_channel: "release",
         game_versions: [],
-        loaders: [],
         dependencies: [],
     });
     const [editDependencyDraft, setEditDependencyDraft] = useState(createEmptyDependencyDraft);
     const [isEditGameVersionsPopoverOpen, setIsEditGameVersionsPopoverOpen] = useState(false);
-    const [isEditLoadersPopoverOpen, setIsEditLoadersPopoverOpen] = useState(false);
+
     const editGameVersionsRef = useRef(null);
-    const editLoadersRef = useRef(null);
 
     const gameVersionItems = useMemo(() => normalizeGameVersionItemsPayload({ game_versions: gameVersions }), [gameVersions]);
 
@@ -217,10 +215,6 @@ export default function VersionPage({ project, version, authToken, gameVersions 
                 setIsEditGameVersionsPopoverOpen(false);
             }
 
-            if(editLoadersRef.current && !editLoadersRef.current.contains(event.target)) {
-                setIsEditLoadersPopoverOpen(false);
-            }
-
             if(!event.target.closest(".version-actions")) {
                 setOpenEditActionsVersionId(null);
             }
@@ -233,6 +227,7 @@ export default function VersionPage({ project, version, authToken, gameVersions 
     const formatDate = (dateString) => {
         const date = new Date(dateString);
         return date.toLocaleString(locale, {
+            timeZone,
             year: "numeric",
             month: "long",
             day: "numeric",
@@ -247,7 +242,7 @@ export default function VersionPage({ project, version, authToken, gameVersions 
             return "";
         }
 
-        const seconds = Math.round((date.getTime() - Date.now()) / 1000);
+        const seconds = Math.round((date.getTime() - now.getTime()) / 1000);
         const units = [
             ["year", 60 * 60 * 24 * 365],
             ["month", 60 * 60 * 24 * 30],
@@ -327,10 +322,11 @@ export default function VersionPage({ project, version, authToken, gameVersions 
             title: dependency.project_title || dependency.project_slug || dependency.project_id || t("versions.dependencies.unknownDependency"),
             icon: dependency.project_icon_url || "/images/no-project-icon.svg",
             href: dependencyHref,
-            downloadHref: getVersionDownloadEndpoint({
+            downloadHref: getVersionDownloadHref({
 				project: { slug: dependency.project_slug },
 				version: { id: dependency.version_id },
-			}) || getVersionDownloadUrl(dependency) || (dependencyProjectPath ? `${dependencyProjectPath}/versions` : null),
+				file: dependency,
+			}) || (dependencyProjectPath ? `${dependencyProjectPath}/versions` : null),
             downloadTooltip: getFileTooltip({
                 file: {
                     file_name: dependency.file_name,
@@ -348,7 +344,6 @@ export default function VersionPage({ project, version, authToken, gameVersions 
 	const embeddedContent = dependencies.filter((dependency) => dependency.dependency_type === "embedded").map(buildDependencyContent);
 	const incompatibleContent = dependencies.filter((dependency) => dependency.dependency_type === "incompatible").map(buildDependencyContent);
     const gameVersionList = normalizeGameVersionBranches(parseList(currentVersion.game_versions));
-    const loaderList = parseList(currentVersion.loaders);
     const hasChangelog = Boolean(currentVersion.changelog);
 	const legacyCanManageVersion = Boolean(project.permissions?.can_manage_versions || project.permissions?.can_edit || project.permissions?.can_edit_details);
 	const canEditProjectVersion = Boolean(canEditVersion || (authToken && (project.permissions?.can_edit_versions ?? legacyCanManageVersion)));
@@ -385,9 +380,7 @@ export default function VersionPage({ project, version, authToken, gameVersions 
 		const versionId = currentVersion.id;
 		const changelog = prepareProjectDescriptionMarkdown(changelogDraft);
 		try {
-			const { data } = await axios.patch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/versions/${versionId}/changelog`, { changelog }, {
-				headers: getAuthHeaders(authToken),
-			});
+			const { data } = await apiClient.patch(`/projects/${project.slug}/versions/${versionId}/changelog`, { changelog }, {});
 			const savedChangelog = data.changelog ?? changelog;
 			setCurrentVersion((previous) => previous.id === versionId ? { ...previous, changelog: savedChangelog } : previous);
 			setChangelogDraft(savedChangelog);
@@ -403,10 +396,9 @@ export default function VersionPage({ project, version, authToken, gameVersions 
 	};
 
     const refreshVersion = async () => {
-        const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/version/${currentVersion.id}`, {
+        const res = await apiClient.get(`/projects/${project.slug}/version/${currentVersion.id}`, {
             headers: {
                 Accept: "application/json",
-                ...getAuthHeaders(authToken),
             },
         });
 
@@ -451,7 +443,6 @@ export default function VersionPage({ project, version, authToken, gameVersions 
 
     const openEditModal = async (versionId, modalType) => {
         const initialGameVersions = normalizeGameVersionBranches(parseList(currentVersion.game_versions));
-        const initialLoaders = parseList(currentVersion.loaders);
         const initialDependencies = parseDependencies(currentVersion.dependencies);
 
         setOpenEditActionsVersionId(null);
@@ -466,17 +457,15 @@ export default function VersionPage({ project, version, authToken, gameVersions 
             changelog: currentVersion.changelog || "",
             release_channel: currentVersion.release_channel || "release",
             game_versions: initialGameVersions,
-            loaders: initialLoaders,
             dependencies: initialDependencies,
         });
         setEditDependencyDraft(createEmptyDependencyDraft());
         setEditModalType(modalType);
 
         try {
-            const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/version/${versionId}`, {
+            const res = await apiClient.get(`/projects/${project.slug}/version/${versionId}`, {
                 headers: {
                     Accept: "application/json",
-                    ...getAuthHeaders(authToken),
                 },
             });
 
@@ -487,7 +476,6 @@ export default function VersionPage({ project, version, authToken, gameVersions 
                 changelog: version.changelog || "",
                 release_channel: version.release_channel || "release",
                 game_versions: normalizeGameVersionBranches(parseList(version.game_versions)),
-                loaders: parseList(version.loaders),
                 dependencies: parseDependencies(version.dependencies),
             });
             setEditVersionFile({
@@ -510,14 +498,12 @@ export default function VersionPage({ project, version, authToken, gameVersions 
         setEditLoading(false);
         setEditVersionFile({ url: "", size: null });
         setIsEditGameVersionsPopoverOpen(false);
-        setIsEditLoadersPopoverOpen(false);
         setEditDependencyDraft(createEmptyDependencyDraft());
         setEditFormData({
             version_number: "",
             changelog: "",
             release_channel: "release",
             game_versions: [],
-            loaders: [],
             dependencies: [],
         });
     };
@@ -552,13 +538,6 @@ export default function VersionPage({ project, version, authToken, gameVersions 
         }));
     };
 
-    const handleEditToggleLoader = (loader) => {
-        setEditFormData((prev) => ({
-            ...prev,
-            loaders: prev.loaders.includes(loader) ? prev.loaders.filter((l) => l !== loader) : [...prev.loaders, loader],
-        }));
-    };
-
     const handleSelectEditReleaseChannel = (channel) => {
         setEditFormData((prev) => ({ ...prev, release_channel: channel }));
     };
@@ -569,7 +548,7 @@ export default function VersionPage({ project, version, authToken, gameVersions 
             return;
         }
 
-        if(editFormData.game_versions.length === 0 || editFormData.loaders.length === 0) {
+        if(editFormData.game_versions.length === 0) {
             toast.error(t("fillRequiredFields"));
             return;
         }
@@ -581,7 +560,6 @@ export default function VersionPage({ project, version, authToken, gameVersions 
         formDataToSend.append("changelog", editFormData.changelog);
         formDataToSend.append("release_channel", editFormData.release_channel);
         formDataToSend.append("game_versions", JSON.stringify(editFormData.game_versions));
-        formDataToSend.append("loaders", JSON.stringify(editFormData.loaders));
         formDataToSend.append("dependencies", JSON.stringify((editFormData.dependencies || []).map((dependency) => ({
             slug: dependency.project_slug || "",
             version_id: dependency.version_id || "",
@@ -593,12 +571,7 @@ export default function VersionPage({ project, version, authToken, gameVersions 
         }
 
         try {
-            await axios.put(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/versions/${editingVersionId}`, formDataToSend, {
-                headers: {
-                    Authorization: `Bearer ${authToken}`,
-                    "Content-Type": "multipart/form-data",
-                },
-            });
+            await versionUpload.save({ slug: project.slug, versionId: editingVersionId, form: formDataToSend });
 
             toast.success(t("versionUpdated"));
             closeEditModal();
@@ -609,6 +582,9 @@ export default function VersionPage({ project, version, authToken, gameVersions 
                 toast.error(t("errorOccurred"));
             }
         } catch (err) {
+            if(err.name === "AbortError" || err.code === "ERR_CANCELED") {
+                return;
+            }
             toast.error(err.response?.data?.message || t("errorOccurred"));
         } finally {
             setEditLoading(false);
@@ -631,9 +607,7 @@ export default function VersionPage({ project, version, authToken, gameVersions 
         setEditLoading(true);
 
         try {
-            await axios.delete(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/versions/${pendingDeleteVersionId}`, {
-                headers: { Authorization: `Bearer ${authToken}` },
-            });
+            await apiClient.delete(`/projects/${project.slug}/versions/${pendingDeleteVersionId}`, {});
 
             toast.success(t("versionDeleted"));
             setPendingDeleteVersionId(null);
@@ -646,7 +620,6 @@ export default function VersionPage({ project, version, authToken, gameVersions 
     };
 
     const editGameVersionsLabel = editFormData.game_versions.length > 0 ? tSettings("versions.selectedGameVersions", { count: editFormData.game_versions.length }) : tSettings("versions.selectGameVersions");
-    const editLoadersLabel = editFormData.loaders.length > 0 ? tSettings("versions.selectedLoaders", { count: editFormData.loaders.length }) : tSettings("versions.selectLoaders");
 
     return (
         <>
@@ -821,17 +794,6 @@ export default function VersionPage({ project, version, authToken, gameVersions 
                                         )}
                                     </div>
                                 </div>
-
-                                <div className="version-page__compat-card">
-                                    <h3>{t("versions.metadata.platform")}</h3>
-                                    <div className="version-page__pills">
-                                        {loaderList.length > 0 ? loaderList.map((loader) => (
-                                            <span key={loader} className="version__game-platform">
-                                                {loader.trim()}
-                                            </span>
-                                        )) : <span className="version-page__pill">{t("versions.notSpecified")}</span>}
-                                    </div>
-                                </div>
                             </div>
                         </section>
 
@@ -882,13 +844,9 @@ export default function VersionPage({ project, version, authToken, gameVersions 
 										autoFocus
 									/>
 								) : hasChangelog ? (
-                                    <ReactMarkdown
-                                        remarkPlugins={[remarkGfm]}
-										rehypePlugins={[rehypeRaw]}
-										components={projectDescriptionMarkdownComponents}
-                                    >
+                                    <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={userMarkdownPlugins} components={projectDescriptionMarkdownComponents}>
                                         {prepareProjectDescriptionMarkdown(currentVersion.changelog)}
-                                    </ReactMarkdown>
+                                    </Markdown>
                                 ) : (
                                     <p>{t("noChanges")}</p>
                                 )}
@@ -921,12 +879,6 @@ export default function VersionPage({ project, version, authToken, gameVersions 
                 gameVersions={gameVersionItems}
                 handleEditToggleGameVersion={handleEditToggleGameVersion}
                 editGameVersionsLabel={editGameVersionsLabel}
-                editLoadersRef={editLoadersRef}
-                toggleEditLoadersPopover={() => setIsEditLoadersPopoverOpen((prev) => !prev)}
-                isEditLoadersPopoverOpen={isEditLoadersPopoverOpen}
-                loaders={loaders}
-                handleEditToggleLoader={handleEditToggleLoader}
-                editLoadersLabel={editLoadersLabel}
             />
 
             <VersionEditDetailsModal

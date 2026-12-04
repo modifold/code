@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useAuth } from "../providers/AuthProvider";
 import { useTranslations } from "next-intl";
 import UserSettingsSidebar from "@/components/ui/UserSettingsSidebar";
@@ -38,7 +38,6 @@ export default function OrganizationsDashboardPage({ authToken, initialOrganizat
 					<header className="organizations-dashboard__header">
 						<div className="organizations-dashboard__heading">
 							<h1>{t("dashboard.title")}</h1>
-							<p>{t("dashboard.description")}</p>
 						</div>
 
 						<button type="button" className="button button--size-m button--type-primary button--active-transform organizations-dashboard__create" onClick={() => setIsCreateModalOpen(true)}>

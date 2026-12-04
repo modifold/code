@@ -1,13 +1,12 @@
 "use client";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { apiFetch } from "@/utils/api/client";
+import { getBrowserSessionToken } from "@/utils/auth/sessionCookies";
 
 import { useState } from "react";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
-
-if(typeof window !== "undefined") {
-    Modal.setAppElement("body");
-}
 
 function PasswordInput({ autoComplete, name, placeholder, value, onChange, showPassword, onToggle, labelShow, labelHide }) {
     return (
@@ -37,6 +36,7 @@ function PasswordInput({ autoComplete, name, placeholder, value, onChange, showP
 
 export default function ChangePasswordModal({ isOpen, authToken, onRequestClose }) {
     const t = useTranslations("SettingsBlogPage");
+	const { renewSession } = useAuth();
     const [form, setForm] = useState({ currentPassword: "", newPassword: "" });
     const [showCurrentPassword, setShowCurrentPassword] = useState(false);
     const [showNewPassword, setShowNewPassword] = useState(false);
@@ -73,11 +73,11 @@ export default function ChangePasswordModal({ isOpen, authToken, onRequestClose 
         setIsSubmitting(true);
 
         try {
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/auth/password/change`, {
+			const previousToken = getBrowserSessionToken();
+            const res = await apiFetch(`/auth/password/change`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: `Bearer ${authToken}`,
                 },
                 body: JSON.stringify(form),
             });
@@ -88,6 +88,9 @@ export default function ChangePasswordModal({ isOpen, authToken, onRequestClose 
                 return;
             }
 
+			if(data.token) {
+				await renewSession(previousToken, data.token);
+			}
             setForm({ currentPassword: "", newPassword: "" });
             setShowCurrentPassword(false);
             setShowNewPassword(false);

@@ -30,7 +30,7 @@ export default async function Page({ params }) {
     return (
         <IssueTemplateEditorPage
             project={project}
-            authToken={authToken}
+            authToken={Boolean(authToken)}
             labels={labelsData.labels || []}
         />
     );

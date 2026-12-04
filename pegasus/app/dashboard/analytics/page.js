@@ -1,5 +1,5 @@
+import { getRequestSessionToken } from "@/utils/auth/requestSession";
 import { serverApiFetch } from "@/utils/api/server";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import DashboardAnalyticsPage from "@/components/pages/DashboardAnalyticsPage";
@@ -45,8 +45,7 @@ export default async function DashboardAnalyticsRoute({ searchParams }) {
 	const projectIdsParam = getSearchValue(resolvedSearchParams?.project_ids);
 	const from = isValidDate(fromParam) ? fromParam : defaultRange.from;
 	const to = isValidDate(toParam) ? toParam : defaultRange.to;
-	const cookieStore = await cookies();
-	const authToken = cookieStore.get("authToken")?.value;
+	const authToken = await getRequestSessionToken();
 
 	if(!authToken) {
 		redirect("/");

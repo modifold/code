@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: Game versions, categories, loaders, and other metadata used by project endpoints.
+description: Game versions, categories, and other metadata used by project endpoints.
 order: 0
 ---
 

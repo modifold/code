@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import useLayerDismiss from "@/components/ui/useLayerDismiss";
+
+import { useId, useLayoutEffect, useRef, useState } from "react";
 
 export default function UserModerationMenu({ label, children, options, value, disabled = false, stretch = false }) {
 	const [open, setOpen] = useState(false);
@@ -41,20 +43,7 @@ export default function UserModerationMenu({ label, children, options, value, di
 		};
 	}, [open]);
 
-	useEffect(() => {
-		if(!open) {
-			return;
-		}
-
-		const outside = (event) => {
-			if(!wrapperRef.current?.contains(event.target)) {
-				setOpen(false);
-			}
-		};
-		document.addEventListener("pointerdown", outside);
-
-		return () => document.removeEventListener("pointerdown", outside);
-	}, [open]);
+	useLayerDismiss({ open, containerRef: wrapperRef, onDismiss: () => close(), dismissOnEscape: false });
 
 	const handleKeyDown = (event) => {
 		if(event.key === "Escape" && open) {

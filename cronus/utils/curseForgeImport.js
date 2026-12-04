@@ -1,17 +1,16 @@
 const crypto = require("crypto");
-const fs = require("fs");
-const fsp = require("fs/promises");
 const path = require("path");
 const { Readable } = require("stream");
-const { pipeline } = require("stream/promises");
-const sharp = require("sharp");
+const { setTimeout: delay } = require("node:timers/promises");
 const slugify = require("slugify");
 
 const { logger } = require("../packages/shared/logger");
 const { db } = require("../config/db");
-const { enqueueJob } = require("./asyncJobs");
+const { enqueueJob, retryOrDeadLetterJob } = require("./asyncJobs");
 const { getFileDownloadUrl, getMod, getModDescription, getModFiles } = require("./curseForge");
-const { deleteObject, getPublicUrl, getUploadTempRoot, uploadFile } = require("./fileHosting");
+const { versionQuarantineKey } = require("./versionArchive");
+const { deleteObject, getPublicUrl, uploadBuffer, uploadStream } = require("./fileHosting");
+const { processImage, readImageStream } = require("./images");
 const { sanitizeMarkdownText, sanitizePlainText, sanitizeDisplayName } = require("./sanitize");
 const { normalizeGameVersionBranches } = require("./gameVersionBranches");
 
@@ -32,7 +31,8 @@ const isAllowedMediaUrl = (value) => {
 	try {
 		const url = new URL(String(value || ""));
 		const hostname = url.hostname.toLowerCase();
-		return url.protocol === "https:" && ALLOWED_MEDIA_HOST_SUFFIXES.some((suffix) => hostname === suffix || hostname.endsWith(`.${suffix}`));
+		return url.protocol === "https:" && !url.port && !url.username && !url.password
+			&& ALLOWED_MEDIA_HOST_SUFFIXES.some((suffix) => hostname === suffix || hostname.endsWith(`.${suffix}`));
 	} catch {
 		return false;
 	}
@@ -55,7 +55,7 @@ const getContentLength = (response) => {
 	return Number.isFinite(value) && value >= 0 ? value : null;
 };
 
-const fetchAllowedMedia = async (value) => {
+const fetchAllowedMedia = async (value, signal) => {
 	let currentUrl = value;
 	for(let redirectCount = 0; redirectCount <= 5; redirectCount += 1) {
 		if(!isAllowedMediaUrl(currentUrl)) {
@@ -64,7 +64,7 @@ const fetchAllowedMedia = async (value) => {
 			throw error;
 		}
 
-		const response = await fetch(currentUrl, { signal: AbortSignal.timeout(120000), redirect: "manual" });
+		const response = await fetch(currentUrl, { signal, redirect: "manual" });
 		if(response.status < 300 || response.status >= 400) {
 			return response;
 		}
@@ -85,72 +85,81 @@ const fetchAllowedMedia = async (value) => {
 	throw error;
 };
 
-const downloadRemoteFileOnce = async ({ url, filename, maximumBytes }) => {
-	const response = await fetchAllowedMedia(url);
-	if(!response.ok || !response.body) {
-		const error = new Error(`Remote download failed (${response.status})`);
-		error.retryable = response.status === 429 || response.status >= 500;
-		error.retryAfter = Number(response.headers.get("retry-after")) || null;
-		throw error;
+const invalidRemoteFile = (message) => Object.assign(new Error(message), { retryable: false });
+
+const useRemoteMediaOnce = async ({ url, maximumBytes, expectedBytes, useMedia, parentSignal }) => {
+	const operation = new AbortController();
+	const signals = [operation.signal, AbortSignal.timeout(120000)];
+	if(parentSignal) {
+		signals.push(parentSignal);
 	}
-
-	const contentLength = getContentLength(response);
-	if(contentLength !== null && contentLength > maximumBytes) {
-		const error = new Error(`Remote file exceeds the ${Math.floor(maximumBytes / 1024 / 1024)} MiB limit`);
-		error.retryable = false;
-		throw error;
-	}
-
-	const directory = getUploadTempRoot();
-	await fsp.mkdir(directory, { recursive: true });
-	const filePath = path.join(directory, `${crypto.randomUUID()}-${normalizeFilename(filename, "download")}`);
-	let received = 0;
-	const source = Readable.fromWeb(response.body);
-	const sizeGuard = async function* (stream) {
-		for await (const chunk of stream) {
-			received += chunk.length;
-			if(received > maximumBytes) {
-				const error = new Error(`Remote file exceeds the ${Math.floor(maximumBytes / 1024 / 1024)} MiB limit`);
-				error.retryable = false;
-				throw error;
-			}
-
-			yield chunk;
-		}
-	};
+	const signal = AbortSignal.any(signals);
 
 	try {
-		await pipeline(sizeGuard(source), fs.createWriteStream(filePath, { flags: "wx" }));
-		return {
-			path: filePath,
-			filename: normalizeFilename(filename, "download"),
-			mimetype: response.headers.get("content-type")?.split(";")[0] || "application/octet-stream",
-			size: received,
+		const response = await fetchAllowedMedia(url, signal);
+		if(response.status !== 200 || !response.body) {
+			const error = new Error(`Remote download failed (${response.status})`);
+			error.retryable = response.status === 429 || response.status >= 500;
+			error.retryAfter = Number(response.headers.get("retry-after")) || null;
+			throw error;
+		}
+
+		const length = getContentLength(response);
+		const encoding = response.headers.get("content-encoding");
+		const reportedBytes = encoding && encoding.toLowerCase() !== "identity" ? null : length;
+		const sizeError = `Remote file exceeds the ${Math.floor(maximumBytes / 1024 / 1024)} MiB limit`;
+
+		if(length !== null && length > maximumBytes) {
+			throw invalidRemoteFile(sizeError);
+		}
+
+		let size = 0;
+		const source = Readable.fromWeb(response.body, { signal });
+		const boundedChunks = async function* () {
+			try {
+				for await (const chunk of source) {
+					size += chunk.length;
+					if(size > maximumBytes) {
+						throw invalidRemoteFile(sizeError);
+					}
+					yield chunk;
+				}
+
+				if(!size) {
+					throw invalidRemoteFile("Remote file is empty");
+				}
+
+				if((reportedBytes !== null && size !== reportedBytes) || (expectedBytes && size !== expectedBytes)) {
+					throw invalidRemoteFile("Remote file size does not match the declared size");
+				}
+			} finally {
+				source.destroy();
+			}
 		};
-	} catch(error) {
-		await fsp.unlink(filePath).catch(() => undefined);
-		throw error;
+		const contentType = response.headers.get("content-type")?.split(";")[0] || "application/octet-stream";
+		const result = await useMedia({ body: Readable.from(boundedChunks(), { objectMode: false }), contentType, signal });
+		return { result, size };
+	} finally {
+		operation.abort();
 	}
 };
 
-const downloadRemoteFile = async (options) => {
-	let lastError;
-	for(let attempt = 1; attempt <= 3; attempt += 1) {
+const useRemoteMedia = async (options) => {
+	for(let attempt = 1; ; attempt += 1) {
+		options.parentSignal?.throwIfAborted();
 		try {
-			return await downloadRemoteFileOnce(options);
+			return await useRemoteMediaOnce(options);
 		} catch(error) {
-			lastError = error;
+			options.parentSignal?.throwIfAborted();
 			if(attempt >= 3 || error.retryable === false) {
 				throw error;
 			}
 
 			const retryAfterMs = error.retryAfter ? Math.min(60000, error.retryAfter * 1000) : 0;
 			const backoffMs = retryAfterMs || Math.min(10000, (2 ** attempt) * 500) + Math.floor(Math.random() * 250);
-			await new Promise((resolve) => setTimeout(resolve, backoffMs));
+			await delay(backoffMs, undefined, { signal: options.parentSignal });
 		}
 	}
-
-	throw lastError;
 };
 
 const mapWithConcurrency = async (items, concurrency, operation) => {
@@ -168,8 +177,8 @@ const mapWithConcurrency = async (items, concurrency, operation) => {
 	return results;
 };
 
-const updateItem = async (itemId, values) => {
-	await db.query("UPDATE project_import_items SET ? WHERE id = ?", [values, itemId]);
+const updateItem = async (itemId, values, connection = db) => {
+	await connection.query("UPDATE project_import_items SET ? WHERE id = ?", [values, itemId]);
 };
 
 const updateStage = async (item, stage, progress) => {
@@ -500,21 +509,27 @@ const normalizeSummary = (summary, title) => {
 	return value;
 };
 
-const storeImage = async ({ projectId, url, prefix, index = 0 }) => {
+const storeImage = async ({ projectId, url, prefix, index = 0, signal: parentSignal }) => {
 	const urlHash = crypto.createHash("sha256").update(url).digest("hex").slice(0, 16);
-	const downloaded = await downloadRemoteFile({ url, filename: `${prefix}-${index}-${urlHash}`, maximumBytes: MAX_IMAGE_BYTES });
-	const convertedPath = `${downloaded.path}.webp`;
-	
-	try {
-		await sharp(downloaded.path).rotate().webp({ quality: 82, effort: 4 }).toFile(convertedPath);
-		await fsp.unlink(downloaded.path).catch(() => undefined);
-		const objectKey = `projects/${projectId}/${prefix}-${index}-${urlHash}.webp`;
-		await uploadFile({ key: objectKey, filePath: convertedPath, contentType: "image/webp" });
-		return getPublicUrl(objectKey);
-	} catch(error) {
-		await Promise.all([fsp.unlink(downloaded.path).catch(() => undefined), fsp.unlink(convertedPath).catch(() => undefined)]);
-		throw error;
-	}
+	const objectKey = `projects/${projectId}/${prefix}-${index}-${urlHash}.webp`;
+
+	await useRemoteMedia({
+		url,
+		maximumBytes: MAX_IMAGE_BYTES,
+		parentSignal,
+		useMedia: async ({ body, signal }) => {
+			const input = await readImageStream(body, MAX_IMAGE_BYTES);
+			const image = await processImage(input, { flattenAnimation: true }).catch((error) => {
+				if(error.statusCode < 429) {
+					throw invalidRemoteFile("Invalid or unsupported CurseForge image");
+				}
+				throw error;
+			});
+			await uploadBuffer({ key: objectKey, body: image.buffer, contentType: image.mimeType, signal });
+		},
+	});
+
+	return getPublicUrl(objectKey);
 };
 
 const createOrUpdateProject = async ({ item, mod, description, candidate, userId }) => {
@@ -558,18 +573,19 @@ const createOrUpdateProject = async ({ item, mod, description, candidate, userId
 	return { id: projectId, slug };
 };
 
-const importIcon = async ({ project, mod }) => {
+const importIcon = async ({ project, mod, signal }) => {
 	const iconUrl = mod.logo?.url || mod.logo?.thumbnailUrl;
 	if(!iconUrl) {
 		return null;
 	}
 
-	const storedUrl = await storeImage({ projectId: project.id, url: iconUrl, prefix: "curseforge-icon" });
+	const storedUrl = await storeImage({ projectId: project.id, url: iconUrl, prefix: "curseforge-icon", signal });
+	signal?.throwIfAborted();
 	await db.query("UPDATE projects SET icon_url = ? WHERE id = ?", [storedUrl, project.id]);
 	return storedUrl;
 };
 
-const importGallery = async ({ project, mod }) => {
+const importGallery = async ({ project, mod, signal }) => {
 	const screenshots = Array.isArray(mod.screenshots) ? mod.screenshots.slice(0, 20) : [];
 	const results = await mapWithConcurrency(screenshots, 3, async (screenshot, index) => {
 		const remoteUrl = screenshot.url || screenshot.thumbnailUrl;
@@ -578,7 +594,8 @@ const importGallery = async ({ project, mod }) => {
 		}
 
 		try {
-			const storedUrl = await storeImage({ projectId: project.id, url: remoteUrl, prefix: "curseforge-gallery", index });
+			const storedUrl = await storeImage({ projectId: project.id, url: remoteUrl, prefix: "curseforge-gallery", index, signal });
+			signal?.throwIfAborted();
 			const [[existing]] = await db.query("SELECT id FROM project_gallery WHERE project_id = ? AND url = ? LIMIT 1", [project.id, storedUrl]);
 			if(!existing) {
 				await db.query(
@@ -612,7 +629,7 @@ const mapCurseForgeGameVersions = (sourceVersions, activeVersions) => {
 	))));
 };
 
-const importVersions = async ({ project, mod, onProgress }) => {
+const importVersions = async ({ project, mod, onProgress, signal }) => {
 	const [files, activeVersionsRows] = await Promise.all([
 		getModFiles(mod.id),
 		db.query("SELECT version FROM game_versions WHERE is_active = 1 AND version_type = 'release' AND (version = '0.4' OR version LIKE '0.5.%' OR version LIKE '0.6.%') ORDER BY id DESC"),
@@ -649,21 +666,39 @@ const importVersions = async ({ project, mod, onProgress }) => {
 			}
 
 			const filename = normalizeFilename(file.fileName, `curseforge-${file.id}.zip`);
-			const downloaded = await downloadRemoteFile({ url: downloadUrl, filename, maximumBytes: MAX_VERSION_BYTES });
-			const versionId = generateProjectId();
-			const quarantineKey = `quarantine/projects/${project.id}/versions/${versionId}/${filename}`;
-			try {
-				await uploadFile({ key: quarantineKey, filePath: downloaded.path, contentType: downloaded.mimetype, publicity: "private" });
-			} catch(error) {
-				await fsp.unlink(downloaded.path).catch(() => undefined);
-				throw error;
-			}
+			const { result: { versionId, quarantineKey, sha256 }, size } = await useRemoteMedia({
+				url: downloadUrl,
+				maximumBytes: MAX_VERSION_BYTES,
+				parentSignal: signal,
+				expectedBytes: Number(file.fileLength) || null,
+				useMedia: async ({ body, contentType, signal }) => {
+					const versionId = generateProjectId();
+					const quarantineKey = versionQuarantineKey({ projectId: project.id, versionId, revisionId: crypto.randomUUID(), filename });
+					const hash = crypto.createHash("sha256");
+					const archive = Readable.from((async function* () {
+						for await (const chunk of body) {
+							hash.update(chunk);
+							yield chunk;
+						}
+					})(), { objectMode: false, signal });
+
+					try {
+						await uploadStream({ key: quarantineKey, body: archive, contentType, publicity: "private", signal });
+						return { versionId, quarantineKey, sha256: hash.digest("hex") };
+					} catch(error) {
+						await deleteObject(quarantineKey, "private", { signal: AbortSignal.timeout(10000) }).catch((cleanupError) => {
+							logger.warn({ event: "import_archive_cleanup_failed", error: cleanupError }, "Unable to remove incomplete archive");
+						});
+						throw error;
+					}
+				},
+			});
 
 			const versionNumber = sanitizePlainText(file.displayName || path.parse(filename).name).slice(0, 255) || `CurseForge ${file.id}`;
 			try {
 				await db.query(
 					`INSERT INTO project_versions
-					(id, project_id, version_number, changelog, release_channel, file_url, quarantine_key, source_platform, source_file_id, file_size, game_versions, loaders, moderation_status, scan_requested_at)
+					(id, project_id, version_number, changelog, release_channel, file_url, quarantine_key, source_platform, source_file_id, file_size, file_sha256, game_versions, moderation_status, scan_requested_at)
 					VALUES (?, ?, ?, NULL, ?, NULL, ?, 'curseforge', ?, ?, ?, ?, 'draft', NULL)`,
 					[
 						versionId,
@@ -672,9 +707,9 @@ const importVersions = async ({ project, mod, onProgress }) => {
 						getReleaseChannel(file.releaseType),
 						quarantineKey,
 						sourceFileId,
-						downloaded.size,
+						size,
+						sha256,
 						JSON.stringify(gameVersions),
-						JSON.stringify(["Vanilla"]),
 					]
 				);
 			} catch(error) {
@@ -684,6 +719,7 @@ const importVersions = async ({ project, mod, onProgress }) => {
 
 			return { imported: true, warning: null };
 		} catch(error) {
+			signal?.throwIfAborted();
 			logger.warn(`CurseForge version skipped for project ${mod.id}: ${error.message}`);
 			return { imported: false, warning: `${file.displayName || file.fileName}: ${error.message}` };
 		}
@@ -703,8 +739,8 @@ const importVersions = async ({ project, mod, onProgress }) => {
 	};
 };
 
-const refreshImportTotals = async (importId) => {
-	const [[totals]] = await db.query(
+const refreshImportTotals = async (importId, connection = db) => {
+	const [[totals]] = await connection.query(
 		`SELECT
 		SUM(status = 'completed') AS completed_items,
 		SUM(status = 'failed') AS failed_items,
@@ -720,7 +756,7 @@ const refreshImportTotals = async (importId) => {
 		status = failed === 0 ? "completed" : completed === 0 ? "failed" : "partial";
 	}
 
-	await db.query(
+	await connection.query(
 		`UPDATE project_imports SET completed_items = ?, failed_items = ?, status = ?,
 		current_stage = ?, completed_at = IF(? IN ('completed', 'partial', 'failed'), UTC_TIMESTAMP(3), NULL)
 		WHERE id = ?`,
@@ -728,7 +764,8 @@ const refreshImportTotals = async (importId) => {
 	);
 };
 
-const processImportJob = async (job) => {
+const processImportJob = async (job, signal) => {
+	signal?.throwIfAborted();
 	const { itemId, userId } = job.payload;
 	const [[row]] = await db.query("SELECT * FROM project_import_items WHERE id = ? AND selected = 1 LIMIT 1", [itemId]);
 	if(!row) {
@@ -748,28 +785,34 @@ const processImportJob = async (job) => {
 	await updateItem(item.id, { status: "processing", error_message: null });
 	await updateStage(item, "metadata", 10);
 	const [mod, description] = await Promise.all([getMod(item.curseforge_project_id), getModDescription(item.curseforge_project_id)]);
+	signal?.throwIfAborted();
 	const project = await createOrUpdateProject({ item, mod, description, candidate: item.source_data, userId });
 
 	const warnings = [];
 	await updateStage(item, "icon", 30);
 	try {
-		await importIcon({ project, mod });
+		await importIcon({ project, mod, signal });
 	} catch(error) {
 		warnings.push(`Icon: ${error.message}`);
 	}
 
+	signal?.throwIfAborted();
 	await updateStage(item, "gallery", 50);
-	await importGallery({ project, mod });
+	await importGallery({ project, mod, signal });
+	signal?.throwIfAborted();
 	await updateStage(item, "versions", 65);
 	const versionResult = await importVersions({
 		project,
 		mod,
+		signal,
 		onProgress: async (completed, total) => {
+			signal?.throwIfAborted();
 			const progress = 65 + Math.round((completed / total) * 30);
 			await updateStage(item, "versions", progress);
 		},
 	});
 	warnings.push(...versionResult.warnings);
+	signal?.throwIfAborted();
 
 	await updateItem(item.id, {
 		status: "completed",
@@ -783,24 +826,40 @@ const processImportJob = async (job) => {
 	await refreshImportTotals(item.import_id);
 };
 
-const markImportJobFailed = async (job, error) => {
+const retryImportJob = async (job, error) => {
+	const isFinalAttempt = Number(job.attempts || 0) + 1 >= Number(job.max_attempts || 10);
 	const itemId = job.payload?.itemId;
-	if(!itemId) {
-		return;
+
+	if(!isFinalAttempt || !itemId) {
+		return retryOrDeadLetterJob(job, error);
 	}
 
 	const [[item]] = await db.query("SELECT import_id FROM project_import_items WHERE id = ? LIMIT 1", [itemId]);
 	if(!item) {
-		return;
+		return retryOrDeadLetterJob(job, error);
 	}
-	
-	await updateItem(itemId, {
-		status: "failed",
-		stage: "failed",
-		error_message: String(error?.message || error || "Import failed").slice(0, 1000),
-	});
 
-	await refreshImportTotals(item.import_id);
+	const connection = await db.getConnection();
+	try {
+		await connection.beginTransaction();
+		await connection.query("SELECT id FROM project_imports WHERE id = ? FOR UPDATE", [item.import_id]);
+		await connection.query("SELECT id FROM project_import_items WHERE id = ? FOR UPDATE", [itemId]);
+		const result = await retryOrDeadLetterJob(job, error, connection);
+		if(result.dead) {
+			await updateItem(itemId, {
+				status: "failed",
+				stage: "failed",
+				error_message: String(error?.message || error || "Import failed").slice(0, 1000),
+			}, connection);
+			await refreshImportTotals(item.import_id, connection);
+		}
+		await connection.commit();
+	} catch(transactionError) {
+		await connection.rollback();
+		throw transactionError;
+	} finally {
+		connection.release();
+	}
 };
 
 module.exports = {
@@ -810,9 +869,9 @@ module.exports = {
 	createImportSession,
 	getImportForUser,
 	hashVerificationCode,
-	markImportJobFailed,
 	processImportJob,
 	resolveProjectType,
 	retryImportItem,
+	retryImportJob,
 	startImport,
 };

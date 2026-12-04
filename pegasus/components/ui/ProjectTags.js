@@ -17,19 +17,18 @@ const normalizeTags = (tags) => {
     return [];
 };
 
-export default function ProjectTags({ tags, limit = 5, tagClassName = "new-tag", overflowTagClassName = "", popoverClassName = "", totalCount, popoverAlign = "right" }) {
+export default function ProjectTags({ tags, ...props }) {
+    const normalizedTags = normalizeTags(tags);
+    return normalizedTags.length ? <ProjectTagList normalizedTags={normalizedTags} {...props} /> : null;
+}
+
+function ProjectTagList({ normalizedTags, limit = 5, tagClassName = "new-tag", overflowTagClassName = "", popoverClassName = "", totalCount, popoverAlign = "right" }) {
     const tLabels = useTranslations("CategoryLabels");
     const [isOpen, setIsOpen] = useState(false);
     const [popoverStyle, setPopoverStyle] = useState({});
     const triggerRef = useRef(null);
     const popoverRef = useRef(null);
     const closeTimerRef = useRef(null);
-    const normalizedTags = normalizeTags(tags);
-
-    if(normalizedTags.length === 0) {
-        return null;
-    }
-
     const visibleTags = normalizedTags.slice(0, limit);
     const hiddenTags = normalizedTags.slice(limit);
     const numericTotalCount = Number.isFinite(Number(totalCount)) ? Number(totalCount) : null;

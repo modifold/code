@@ -36,5 +36,5 @@ export default async function Page({ params }) {
         }
     } catch {}
 
-    return <ModerationProjectPage project={project} authToken={authToken} initialModerationHistory={initialModerationHistory} />;
+    return <ModerationProjectPage project={project} authToken={Boolean(authToken)} initialModerationHistory={initialModerationHistory} />;
 }

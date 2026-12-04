@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import VersionDownloadDependenciesModal from "@/modal/VersionDownloadDependenciesModal";
+import { DeferredDownloadModal, preloadDownloadModal } from "@/components/ui/DeferredDialogs";
 import showOverTheTopDownloadAnimation from "@/components/ui/showOverTheTopDownloadAnimation";
-import { getVersionDownloadEndpoint } from "@/utils/projects/downloadTracking";
+import { getVersionDownloadHref } from "@/utils/projects/downloadTracking";
 
 const DOWNLOAD_MODAL_DELAY_MS = 2300;
 
@@ -23,7 +23,7 @@ export default function VersionDownloadButton({ project, version, href, classNam
 	const modalTimerRef = useRef(null);
 	const requiredDependencies = useMemo(() => getRequiredDependencies(version), [version]);
 	const hasRequiredDependencies = requiredDependencies.length > 0;
-	const downloadHref = getVersionDownloadEndpoint({ project, version }) || href;
+	const downloadHref = getVersionDownloadHref({ project, version, fallbackUrl: href });
 
 	useEffect(() => {
 		return () => {
@@ -52,6 +52,7 @@ export default function VersionDownloadButton({ project, version, href, classNam
 
 		showOverTheTopDownloadAnimation();
 		if(hasRequiredDependencies) {
+			preloadDownloadModal();
 			openModalAfterDownloadAnimation();
 		}
 	};
@@ -63,7 +64,7 @@ export default function VersionDownloadButton({ project, version, href, classNam
 			</a>
 
 			{hasRequiredDependencies && (
-				<VersionDownloadDependenciesModal
+				<DeferredDownloadModal
 					isOpen={isModalOpen}
 					project={project}
 					version={version}

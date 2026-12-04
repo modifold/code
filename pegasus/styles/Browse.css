@@ -1,17 +1,156 @@
+.browse-content [skullet-loading] {
+	background: var(--theme-color-background-content);
+	border-radius: var(--layout-island-border-radius);
+}
+.browse-content [skullet-ghost] .new-project-card,
+.browse-content [skullet-ghost] .media-project-card {
+	background: transparent;
+}
+.browse-page .sort-controls > .field--large {
+	--radius: 100px;
+	--paddingLeft: 16px;
+}
 .browse-mobile-filters,
 .browse-selected-filters--mobile {
 	display: none;
 }
+.browse-status {
+	display: grid;
+	justify-items: center;
+	gap: 12px;
+}
+.browse-status p {
+	margin: 0;
+}
+
+.browse-sidebar-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+.browse-sidebar-title {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	font-size: 20px;
+	font-weight: 500;
+	line-height: 28px;
+}
+.browse-sidebar-title svg {
+	flex-shrink: 0;
+}
+.browse-reset-visibility {
+	opacity: 0;
+	visibility: hidden;
+	transform: scale(.95);
+	transition: opacity 120ms cubic-bezier(.22, 1, .36, 1), transform 120ms cubic-bezier(.22, 1, .36, 1), visibility 0s linear 120ms;
+}
+.browse-reset-visibility--visible {
+	opacity: 1;
+	visibility: visible;
+	transform: scale(1);
+	transition-delay: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+	.browse-reset-visibility {
+		transform: none;
+		transition: opacity 100ms linear, visibility 0s linear 100ms;
+	}
+	.browse-reset-visibility--visible {
+		transform: none;
+		transition-delay: 0s;
+	}
+}
+.browse-reset-button {
+	width: 28px;
+	height: 28px;
+	--icon-size: 16px;
+	border-radius: 50%;
+}
+.browse-categories-toggle {
+	min-height: 40px;
+    color: #317df0;
+    cursor: pointer;
+    font-size: 16px;
+}
+.browse-filter-section h2 {
+	margin: 0 0 10px;
+	font-size: 18px;
+	font-weight: 500;
+	line-height: 26px;
+}
+.category-list {
+	display: flex;
+	flex-direction: column;
+	margin: 10px 0 0;
+	padding: 0;
+	list-style: none;
+}
+.category-list__item {
+	margin: 0;
+}
+.browse-filter-reveal {
+	display: grid;
+	grid-template-rows: 0fr;
+	opacity: 0;
+	transition: grid-template-rows 150ms cubic-bezier(.22, 1, .36, 1) var(--hide-delay), opacity 120ms cubic-bezier(.22, 1, .36, 1) var(--hide-delay);
+}
+.browse-filter-reveal--open {
+	grid-template-rows: 1fr;
+	opacity: 1;
+	transition-delay: var(--reveal-delay);
+}
+.browse-filter-reveal__content {
+	min-height: 0;
+	overflow: hidden;
+}
+.browse-filter-reveal--open .browse-filter-reveal__content:focus-within {
+	overflow: visible;
+}
+@starting-style {
+	.browse-filter-reveal--open {
+		grid-template-rows: 0fr;
+		opacity: 0;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.browse-filter-reveal {
+		transition: none;
+	}
+}
+.sidebar--browse .browse-filter-choice,
+.sidebar--browse .browse-version-checkbox {
+	width: 100%;
+	min-height: 40px;
+	gap: 12px;
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 24px;
+}
+.browse-version-checkbox {
+	margin-top: 4px;
+}
+.browse-page > .sidebar--browse {
+	width: 300px;
+	max-width: 300px;
+	height: fit-content;
+	background: var(--theme-color-background-content);
+	padding: 16px;
+	border-radius: var(--layout-island-border-radius);
+}
+.browse-page > .sidebar--browse .field__wrapper {
+	min-height: 48px;
+	font-size: 16px;
+}
+
 .browse-filters-open .cookie-banner {
 	visibility: hidden;
 }
 .browse-mobile-filters:focus-visible,
 .browse-selected-filters--mobile button:focus-visible,
 .browse-filters-modal button:focus-visible {
-	outline: 2px solid var(--theme-color-link);
-	outline-offset: 2px;
-}
-.browse-filters-modal .field:focus-within {
 	outline: 2px solid var(--theme-color-link);
 	outline-offset: 2px;
 }
@@ -26,16 +165,13 @@
 	overflow-y: auto;
 }
 .browse-filters-modal .sidebar--browse {
-	display: flex;
-	flex-direction: column;
 	gap: 24px;
 	min-width: 0;
+	width: 100%;
+	max-width: none;
 }
-.browse-filters-modal .sidebar--browse > .content {
-	padding: 0 !important;
-	border-radius: 0;
-	background: transparent;
-	box-shadow: none;
+.browse-filters-modal .browse-sidebar-header {
+	display: none;
 }
 .browse-filters-modal .category-list {
 	max-height: none;
@@ -44,7 +180,7 @@
 	mask-image: none;
 	-webkit-mask-image: none;
 }
-.browse-filters-modal .category-option {
+.browse-filters-modal .browse-filter-choice {
 	min-height: 44px;
 }
 .browse-filters-modal .browse-dependency-filter__projects-popover,

@@ -110,7 +110,6 @@ export function entityWorldScale(comps, _modelPath = null) {
 	return hasBlockStyle ? entityScale / 2 : entityScale;
 }
 
-export { isCharacterDensityModel } from "./BlockyModelLoader.js";
 
 export function entityPositionToVector(pos) {
 	return new THREE.Vector3(
@@ -485,8 +484,4 @@ export async function buildPrefabMesh(prefab, options = {}) {
 	}
 
 	return { root, bounds };
-}
-
-export function disposeObject3D(object) {
-	object.traverse(() => {});
 }

@@ -1,7 +1,5 @@
 const { logger } = require("../../packages/shared/logger");
 
-require("dotenv").config();
-
 const express = require("express");
 const { db } = require("../../config/db");
 const { clickhouse, hasClickHouseConfig } = require("../../config/clickhouse");
@@ -33,7 +31,13 @@ const formatUtcDate = (date) => {
 	return `${year}-${month}-${day}`;
 };
 
-const isValidAnalyticsDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""));
+const isValidAnalyticsDate = (value) => {
+	if(typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+		return false;
+	}
+	const date = new Date(`${value}T00:00:00Z`);
+	return Number.isFinite(date.getTime()) && formatUtcDate(date) === value;
+};
 
 const normalizeAnalyticsDateBounds = ({ from, to }) => {
 	const endDate = isValidAnalyticsDate(to) ? new Date(`${to}T00:00:00Z`) : new Date();
@@ -83,15 +87,12 @@ const normalizeAnalyticsProjectIds = (value) => {
 	return String(value || "").split(",").map((item) => item.trim()).filter(Boolean);
 };
 
-const escapeClickHouseString = (value) => String(value).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-
 const getProjectEventSeriesForSlugs = async ({ projectSlugs, eventType, from, to, splitByProject = false }) => {
 	const normalizedSlugs = Array.isArray(projectSlugs) ? [...new Set(projectSlugs.map((slug) => String(slug || "").trim()).filter(Boolean))] : [];
 	if(!normalizedSlugs.length) {
 		return splitByProject ? {} : buildDailySeriesBetween(from, to);
 	}
 
-	const escapedSlugs = normalizedSlugs.map((slug) => `'${escapeClickHouseString(slug)}'`).join(", ");
 	const rowsByDate = new Map();
 	const rowsByProject = Object.fromEntries(normalizedSlugs.map((slug) => [slug, new Map()]));
 
@@ -99,17 +100,18 @@ const getProjectEventSeriesForSlugs = async ({ projectSlugs, eventType, from, to
 		query: `
 			SELECT
 			${splitByProject ? "project_slug," : ""}
-			toDate(created_at) AS date,
+			toDate(created_at, 'UTC') AS date,
 			countIf(event_id IS NULL OR event_type != 'download') + uniqExactIf(event_id, event_id IS NOT NULL AND event_type = 'download') AS count
 			FROM project_events
-			WHERE project_slug IN (${escapedSlugs})
+			WHERE project_slug IN {slugs:Array(String)}
 			AND event_type = {event_type:String}
-			AND toDate(created_at) >= toDate({from:String})
-			AND toDate(created_at) <= toDate({to:String})
+			AND created_at >= toDateTime(toDate({from:String}), 'UTC')
+			AND created_at < toDateTime(addDays(toDate({to:String}), 1), 'UTC')
 			GROUP BY ${splitByProject ? "project_slug," : ""} date
 			ORDER BY ${splitByProject ? "project_slug ASC," : ""} date ASC
 		`,
 		query_params: {
+			slugs: normalizedSlugs,
 			event_type: eventType,
 			from,
 			to,
@@ -156,7 +158,6 @@ const getProjectDownloadCountriesForSlugs = async ({ projectSlugs, from, to }) =
 		return [];
 	}
 
-	const escapedSlugs = normalizedSlugs.map((slug) => `'${escapeClickHouseString(slug)}'`).join(", ");
 
 	const resultSet = await clickhouse.query({
 		query: `
@@ -164,10 +165,10 @@ const getProjectDownloadCountriesForSlugs = async ({ projectSlugs, from, to }) =
 			lower(country_code) AS country_code,
 			countIf(event_id IS NULL) + uniqExactIf(event_id, event_id IS NOT NULL) AS count
 			FROM project_events
-			WHERE project_slug IN (${escapedSlugs})
+			WHERE project_slug IN {slugs:Array(String)}
 			AND event_type = 'download'
-			AND toDate(created_at) >= toDate({from:String})
-			AND toDate(created_at) <= toDate({to:String})
+			AND created_at >= toDateTime(toDate({from:String}), 'UTC')
+			AND created_at < toDateTime(addDays(toDate({to:String}), 1), 'UTC')
 			AND country_code IS NOT NULL
 			AND country_code != ''
 			GROUP BY country_code
@@ -175,6 +176,7 @@ const getProjectDownloadCountriesForSlugs = async ({ projectSlugs, from, to }) =
 			LIMIT 50
 		`,
 		query_params: {
+			slugs: normalizedSlugs,
 			from,
 			to,
 		},
@@ -195,7 +197,6 @@ const getOnlineNowForProjectSlugs = async (projectSlugs) => {
 		return { playersOnlineNow: 0, activeServersNow: 0 };
 	}
 
-	const escapedSlugs = normalizedSlugs.map((slug) => `'${escapeClickHouseString(slug)}'`).join(", ");
 	const resultSet = await clickhouse.query({
 		query: `
 			SELECT
@@ -206,13 +207,14 @@ const getOnlineNowForProjectSlugs = async (projectSlugs) => {
 				server_uuid,
 				argMax(players_online, event_at) AS latest_players
 				FROM mod_server_updates
-				WHERE project_slug IN (${escapedSlugs})
+				WHERE project_slug IN {slugs:Array(String)}
 				AND event_at >= toUInt32(toUnixTimestamp(now()) - {window_seconds:UInt32})
 				AND event_at <= now()
 				GROUP BY server_uuid
 			)
 		`,
 		query_params: {
+			slugs: normalizedSlugs,
 			window_seconds: 90,
 		},
 		format: "JSONEachRow",
@@ -233,18 +235,17 @@ const getOnlineSeriesForProjectSlugs = async ({ projectSlugs, from, to }) => {
 		return [];
 	}
 
-	const escapedSlugs = normalizedSlugs.map((slug) => `'${escapeClickHouseString(slug)}'`).join(", ");
 	const resultSet = await clickhouse.query({
 		query: `
 			WITH per_hour_server AS (
 				SELECT
-				toStartOfHour(toDateTime(event_at)) AS hour_at,
+				toStartOfHour(toDateTime(event_at, 'UTC')) AS hour_at,
 				server_uuid,
 				argMax(players_online, event_at) AS players_online
 				FROM mod_server_updates
-				WHERE project_slug IN (${escapedSlugs})
-				AND toDate(toDateTime(event_at)) >= toDate({from:String})
-				AND toDate(toDateTime(event_at)) <= toDate({to:String})
+				WHERE project_slug IN {slugs:Array(String)}
+				AND event_at >= toUnixTimestamp(toDateTime(toDate({from:String}), 'UTC'))
+				AND event_at < toUnixTimestamp(toDateTime(addDays(toDate({to:String}), 1), 'UTC'))
 				AND event_at <= now()
 				GROUP BY hour_at, server_uuid
 			)
@@ -257,6 +258,7 @@ const getOnlineSeriesForProjectSlugs = async ({ projectSlugs, from, to }) => {
 			ORDER BY day ASC
 		`,
 		query_params: {
+			slugs: normalizedSlugs,
 			from,
 			to,
 		},
@@ -338,7 +340,7 @@ const getProjectOnlineSeries = async (projectSlug, days) => {
 		query: `
 			WITH per_hour_server AS (
 				SELECT
-					toStartOfHour(toDateTime(event_at)) AS hour_at,
+					toStartOfHour(toDateTime(event_at, 'UTC')) AS hour_at,
 					server_uuid,
 					argMax(players_online, event_at) AS players_online
 				FROM mod_server_updates
@@ -375,7 +377,7 @@ const getProjectOnlineSeriesForLast30Days = async (projectSlug) => {
 		query: `
 			WITH per_hour_server AS (
 				SELECT
-					toStartOfHour(toDateTime(event_at)) AS hour_at,
+					toStartOfHour(toDateTime(event_at, 'UTC')) AS hour_at,
 					server_uuid,
 					argMax(players_online, event_at) AS players_online
 				FROM mod_server_updates

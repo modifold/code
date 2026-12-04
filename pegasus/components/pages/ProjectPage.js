@@ -1,9 +1,9 @@
 ﻿"use client";
 
 import React from "react";
-import ReactMarkdown from "react-markdown";
+import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
-import rehypeRaw from "rehype-raw";
+import { userMarkdownPlugins } from "@/utils/markdown/userContent";
 import { useAuth } from "../providers/AuthProvider";
 import ProjectSidebar from "../project/ProjectSidebar";
 import ProjectInlineGallerySlider from "../project/ProjectInlineGallerySlider";
@@ -57,14 +57,14 @@ export default function ProjectPage({ project, authToken, showInlineGallery = fa
                     ) : null}
 
                     {showInlineGallery ? (
-                        <ProjectInlineGallerySlider media={project?.gallery || []} projectTitle={project?.title || ""} prefabPreview={prefabPreview} />
+                        <ProjectInlineGallerySlider key={project.id || project.slug} media={project?.gallery || []} projectTitle={project?.title || ""} prefabPreview={prefabPreview} />
                     ) : null}
 
                     <div className="content content--padding markdown-body">
                         {hasDescription ? (
-                            <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]} components={projectDescriptionMarkdownComponents}>
+                            <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={userMarkdownPlugins} components={projectDescriptionMarkdownComponents}>
                                 {safeDescription}
-                            </ReactMarkdown>
+                            </Markdown>
                         ) : (
                             <div className="subsite-empty-feed">
                                 <img src="/images/kweebec.png" style={{ width: "200px" }} alt="" />

@@ -4,8 +4,6 @@ import DiscoverProjectsPage from "@/components/pages/discover/DiscoverProjectsPa
 
 const apiBase = process.env.API_BASE || process.env.NEXT_PUBLIC_API_BASE;
 
-export const dynamic = "force-dynamic";
-
 export async function generateMetadata() {
 	const resolvedLocale = await getLocale();
 	const t = await getTranslations({ locale: resolvedLocale, namespace: "pageTitle" });

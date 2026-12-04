@@ -1,12 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
-
-if(typeof window !== "undefined") {
-    Modal.setAppElement("body");
-}
 
 export default function VersionEditFilesModal({ isOpen, onRequestClose, editLoading, onSubmit, t, tProject, versionFileAccept, maxFileSize, fileTooLargeMessage, currentFileName, formatFileSize }) {
     const [selectedFile, setSelectedFile] = useState(null);
@@ -119,7 +115,7 @@ export default function VersionEditFilesModal({ isOpen, onRequestClose, editLoad
                 </div>
 
                 <div className="modal-window__content">
-                    <form onSubmit={submitWithSelectedFile}>
+                    <form onSubmit={submitWithSelectedFile} aria-busy={editLoading}>
                         <input
                             ref={fileRef}
                             type="file"
@@ -168,7 +164,8 @@ export default function VersionEditFilesModal({ isOpen, onRequestClose, editLoad
 
                         <div className="version-upload-actions">
                             <button type="submit" className="button button--size-m button--type-primary" disabled={editLoading || !selectedFile}>
-                                {editLoading ? tProject("updating") : tProject("update")}
+								{editLoading && <span className="version-upload-spinner" aria-hidden="true" />}
+								{tProject("update")}
                             </button>
                         </div>
                     </form>

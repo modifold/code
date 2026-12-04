@@ -1,6 +1,5 @@
-require("dotenv").config();
-
 const Redis = require("ioredis");
+const { recordServiceMetric } = require("../utils/serviceMetrics");
 const { createLogger } = require("../packages/shared/logger");
 
 const logger = createLogger("redis");
@@ -11,13 +10,14 @@ const redisPrefix = process.env.REDIS_PREFIX || "modifold:";
 const redis = new Redis(redisUrl, {
 	keyPrefix: redisPrefix,
 	lazyConnect: true,
-	connectTimeout: Number(process.env.REDIS_CONNECT_TIMEOUT_MS) || 1000,
+	connectTimeout: 1_000,
+	commandTimeout: 2_000,
 	maxRetriesPerRequest: Number(process.env.REDIS_MAX_RETRIES_PER_REQUEST) || 1,
 	enableOfflineQueue: false,
 });
 
-const redisRetryBackoffMs = Number(process.env.REDIS_RETRY_BACKOFF_MS) || 1000;
-const redisErrorLogIntervalMs = Number(process.env.REDIS_ERROR_LOG_INTERVAL_MS) || 30000;
+const redisRetryBackoffMs = 1_000;
+const redisErrorLogIntervalMs = 30_000;
 const lastErrorLogs = new Map();
 let unavailableUntil = 0;
 
@@ -57,24 +57,31 @@ const ensureConnected = async () => {
 		throw new Error("Redis is temporarily unavailable");
 	}
 
-	if(!connectPromise) {
-		connectPromise = redis.connect().catch((error) => {
-			connectPromise = null;
-			throw error;
-		});
+	if(connectPromise) {
+		return connectPromise;
 	}
 
-	await connectPromise;
+	if(redis.status !== "wait") {
+		throw new Error("Redis connection is not ready");
+	}
+
+	connectPromise = redis.connect().finally(() => {
+		connectPromise = null;
+	});
+	return connectPromise;
 };
 
 const runRedisOperation = async (operation, callback) => {
+	const startedAt = performance.now();
 	try {
 		const result = await callback();
 		unavailableUntil = 0;
+		recordServiceMetric(`redis:${operation}`, performance.now() - startedAt);
 		return result;
 	} catch(error) {
 		unavailableUntil = Math.max(unavailableUntil, Date.now() + redisRetryBackoffMs);
 		logRedisError(operation, error);
+		recordServiceMetric(`redis:${operation}`, performance.now() - startedAt, { failed: true });
 		throw error;
 	}
 };
@@ -87,6 +94,12 @@ const cacheClient = {
 			return { value: value || null };
 		});
 	},
+	getAndDelete: async (key) => {
+		return runRedisOperation("getAndDelete", async () => {
+			await ensureConnected();
+			return redis.getdelBuffer(key);
+		});
+	},
 	set: async (key, value, options = {}) => {
 		return runRedisOperation("set", async () => {
 			await ensureConnected();
@@ -94,7 +107,7 @@ const cacheClient = {
 			if(options.expiresMilliseconds) {
 				commandArguments.push("PX", Math.max(1, Number(options.expiresMilliseconds)));
 			} else {
-				const expires = Number(options.expires) || Number(process.env.REDIS_DEFAULT_TTL_SECONDS) || 60;
+				const expires = Number(options.expires) || 60;
 				commandArguments.push("EX", Math.max(1, expires));
 			}
 			if(options.onlyIfAbsent) {
@@ -128,11 +141,11 @@ const cacheClient = {
 	},
 	quit: async () => {
 		return runRedisOperation("quit", async () => {
-			if(redis.status === "end") {
-				return;
+			if(redis.status === "ready") {
+				await redis.quit();
+			} else {
+				redis.disconnect();
 			}
-
-			await redis.quit();
 		});
 	},
 };

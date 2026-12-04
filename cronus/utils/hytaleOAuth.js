@@ -1,16 +1,9 @@
-const crypto = require("crypto");
-const axios = require("axios");
-const { getCacheJson, setCacheJson } = require("./cache");
-
-// example state management
-const HYTALE_OAUTH_STATE_TTL_SECONDS = 5 * 60;
-const hytaleOAuthStates = new Map();
+const { getProviderJson, postProviderJson } = require("./providerHttp");
+const { createOAuthState } = require("./oauthState");
 
 const trimTrailingSlash = (value) => String(value || "").replace(/\/+$/, "");
 const getPublicApiBase = () => trimTrailingSlash(process.env.PUBLIC_API_BASE || process.env.NEXT_PUBLIC_API_BASE || "https://api.modifold.com");
 const getHytaleRedirectUri = () => process.env.HYTALE_REDIRECT_URI || `${getPublicApiBase()}/auth/hytale-callback`;
-const getHytaleOAuthStateKey = (state) => `hytale_oauth_state:${state}`;
-const base64Url = (buffer) => Buffer.from(buffer).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 const getHytaleConfig = () => {
 	const clientId = process.env.HYTALE_CLIENT_ID;
@@ -23,45 +16,9 @@ const getHytaleConfig = () => {
 	return { clientId, clientSecret };
 };
 
-const saveHytaleOAuthState = async (state, payload) => {
-	const statePayload = {
-		...payload,
-		expiresAt: Date.now() + HYTALE_OAUTH_STATE_TTL_SECONDS * 1000,
-	};
-
-	hytaleOAuthStates.set(state, statePayload);
-	await setCacheJson(getHytaleOAuthStateKey(state), statePayload, HYTALE_OAUTH_STATE_TTL_SECONDS);
-};
-
-const consumeHytaleOAuthState = async (state) => {
-	if(!state) {
-		return null;
-	}
-
-	const cachedPayload = await getCacheJson(getHytaleOAuthStateKey(state));
-	const memoryPayload = hytaleOAuthStates.get(state);
-	hytaleOAuthStates.delete(state);
-
-	const payload = cachedPayload || memoryPayload;
-	if(!payload || Number(payload.expiresAt || 0) < Date.now()) {
-		return null;
-	}
-
-	return payload;
-};
-
-const createHytaleAuthorizationUrl = async ({ mode = "login", next = "/", userId = null }) => {
+const createHytaleAuthorizationUrl = async (req, res, { next, session }) => {
 	const { clientId } = getHytaleConfig();
-	const state = base64Url(crypto.randomBytes(32));
-	const codeVerifier = base64Url(crypto.randomBytes(48));
-	const codeChallenge = base64Url(crypto.createHash("sha256").update(codeVerifier).digest());
-
-	await saveHytaleOAuthState(state, {
-		mode,
-		next,
-		userId,
-		codeVerifier,
-	});
+	const { state, codeChallenge } = await createOAuthState(req, res, { provider: "hytale", next, session, pkce: true });
 
 	const params = new URLSearchParams({
 		response_type: "code",
@@ -78,7 +35,7 @@ const createHytaleAuthorizationUrl = async ({ mode = "login", next = "/", userId
 
 const exchangeHytaleCode = async ({ code, codeVerifier }) => {
 	const { clientId, clientSecret } = getHytaleConfig();
-	const tokenResponse = await axios.post(
+	const tokenResponse = await postProviderJson(
 		`https://connect.accounts.hytale.com/oauth2/token`,
 		new URLSearchParams({
 			grant_type: "authorization_code",
@@ -99,7 +56,7 @@ const exchangeHytaleCode = async ({ code, codeVerifier }) => {
 		throw new Error(tokenResponse.data?.error_description || "Unable to obtain Hytale access token");
 	}
 
-	const userInfoResponse = await axios.get(`https://connect.accounts.hytale.com/userinfo`, {
+	const userInfoResponse = await getProviderJson(`https://connect.accounts.hytale.com/userinfo`, {
 		headers: { Authorization: `Bearer ${accessToken}` },
 	});
 
@@ -124,7 +81,6 @@ const exchangeHytaleCode = async ({ code, codeVerifier }) => {
 };
 
 module.exports = {
-	consumeHytaleOAuthState,
 	createHytaleAuthorizationUrl,
 	exchangeHytaleCode,
 	getHytaleRedirectUri,

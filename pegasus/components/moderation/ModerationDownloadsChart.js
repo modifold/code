@@ -1,7 +1,9 @@
 "use client";
 
+import { SkeletonBox } from "skullet/react";
+
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { getProjectPath } from "@/utils/projectRoutes";
 
@@ -61,9 +63,7 @@ function DownloadBreakdown({ title, items, loading, t, renderItem, withIcons = f
 	return (
 		<div className="content content--padding moderation-chart-card moderation-downloads__breakdown">
 			<h3>
-				<span className={loading ? "skeleton skeleton-bar moderation-statistics__skeleton-text" : undefined} aria-hidden={loading || undefined}>
-					{title}
-				</span>
+				{loading ? <SkeletonBox width="100%" height="1em" /> : <span>{title}</span>}
 			</h3>
 
 			<div
@@ -82,11 +82,11 @@ function DownloadBreakdown({ title, items, loading, t, renderItem, withIcons = f
 					<div aria-hidden="true">
 						{Array.from({ length: 4 }, (_, index) => (
 							<div key={index} className="moderation-downloads__row">
-								{withIcons && <span className="skeleton skeleton-bar moderation-downloads__icon" />}
+								{withIcons && <SkeletonBox className="moderation-downloads__icon" style={{ width: "", height: "" }} />}
 								
-								<span className="skeleton skeleton-bar moderation-downloads__skeleton-name" />
+								<SkeletonBox className="moderation-downloads__skeleton-name" style={{ width: "", height: "" }} />
 								
-								<span className="skeleton skeleton-bar moderation-downloads__skeleton-count" />
+								<SkeletonBox className="moderation-downloads__skeleton-count" style={{ width: "", height: "" }} />
 							</div>
 						))}
 					</div>
@@ -126,13 +126,11 @@ export default function ModerationDownloadsChart({ analytics, loading, locale, t
 		<section className="moderation-downloads">
 			<div className="content content--padding moderation-chart-card moderation-downloads__chart">
 				<h3>
-					<span className={loading ? "skeleton skeleton-bar moderation-statistics__skeleton-text" : undefined} aria-hidden={loading || undefined}>
-						{t("statistics.downloads")}
-					</span>
+					{loading ? <SkeletonBox width="100%" height="1em" /> : <span>{t("statistics.downloads")}</span>}
 				</h3>
 
 				{loading ? (
-					<div className="skeleton skeleton-bar moderation-statistics__chart-skeleton moderation-downloads__chart-skeleton" aria-hidden="true" />
+					<SkeletonBox className="moderation-statistics__chart-skeleton moderation-downloads__chart-skeleton" style={{ width: "", height: "" }} />
 				) : !analytics?.downloadsAvailable ? (
 					<p className="moderation-statistics__hint">{t("statistics.unavailable")}</p>
 				) : !series.length ? (

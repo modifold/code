@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import UserName from "@/components/ui/UserName";
 import { getProjectPath } from "@/utils/projectRoutes";
 

@@ -1,5 +1,6 @@
-import { redirect } from "next/navigation";
+import { forbidden, notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import RouteStatus from "@/components/ui/RouteStatus";
 import ProjectAnalyticsSettingsPage from "@/components/project/settings/ProjectAnalyticsSettingsPage";
 import { getServerApiBase, serverApiFetch } from "@/utils/api/server";
 import { getProjectBasePath, isBuildContentProjectType } from "@/utils/projectRoutes";
@@ -15,36 +16,17 @@ const getNormalizedTimeRange = (value) => {
     return ALLOWED_TIME_RANGES.has(timeRange) ? timeRange : "7d";
 };
 
-async function fetchOnlineNow(slug) {
-    const response = await serverApiFetch(`${serverApiBase}/analytics/${slug}/online-now`, {
-        headers: { Accept: "application/json" },
-        next: { revalidate: 60 },
-    });
-
-    return response;
+async function fetchOnlineAnalytics(path) {
+    try {
+        const response = await serverApiFetch(path, {
+            next: { revalidate: 60 },
+            timeout: 5_000,
+        });
+        return response.ok ? await response.json() : null;
+    } catch {
+        return null;
+    }
 }
-
-async function fetchOnlineSeries(slug, days) {
-    const response = await serverApiFetch(`${serverApiBase}/analytics/${slug}/chart/daily-joins?days=${days}`, {
-        headers: { Accept: "application/json" },
-        next: { revalidate: 60 },
-    });
-
-    return response;
-}
-
-async function fetchProjectAnalytics(slug, authToken, timeRange) {
-    const response = await serverApiFetch(`${serverApiBase}/projects/${slug}/analytics?time_range=${timeRange}`, {
-        headers: {
-            Accept: "application/json",
-            Authorization: `Bearer ${authToken}`,
-        },
-        next: { revalidate: 60 },
-    });
-
-    return response;
-}
-
 
 export async function generateMetadata({ params }) {
     const { slug } = await params;
@@ -65,24 +47,31 @@ export default async function Page({ params, searchParams }) {
         redirect("/");
     }
 
-    const analyticsResponse = await fetchProjectAnalytics(slug, authToken, timeRange);
+    const projectPath = `${serverApiBase}/projects/${encodeURIComponent(slug)}`;
+    const analyticsResponse = await serverApiFetch(`${projectPath}/analytics?time_range=${timeRange}`, {
+        headers: { Authorization: `Bearer ${authToken}` },
+        timeout: 8_000,
+    }).catch(() => null);
 
-	if(!analyticsResponse.ok) {
-		throw new Error(`Could not load project analytics: API returned ${analyticsResponse.status}`);
+    if(analyticsResponse?.status === 401 || analyticsResponse?.status === 403) forbidden();
+    if(analyticsResponse?.status === 404) notFound();
+
+    const analytics = analyticsResponse?.ok ? await analyticsResponse.json().catch(() => null) : null;
+    if(!analytics) {
+        const t = await getTranslations("AppError");
+        return <RouteStatus title={t("title")} />;
     }
 
-    const analytics = await analyticsResponse.json();
 	const isBuildContentProject = isBuildContentProjectType(project.project_type);
     let onlineSeries = [];
     let onlineSummary = null;
 
 	if(!isBuildContentProject) {
-        const [onlineNowResponse, onlineSeriesResponse] = await Promise.all([
-            fetchOnlineNow(slug),
-            fetchOnlineSeries(slug, ONLINE_RANGE_DAYS[timeRange] || 7),
+        const onlinePath = `${serverApiBase}/analytics/${encodeURIComponent(slug)}`;
+        const [onlineNowPayload, onlineSeriesPayload] = await Promise.all([
+            fetchOnlineAnalytics(`${onlinePath}/online-now`),
+            fetchOnlineAnalytics(`${onlinePath}/chart/daily-joins?days=${ONLINE_RANGE_DAYS[timeRange]}`),
         ]);
-        const onlineNowPayload = onlineNowResponse.ok ? await onlineNowResponse.json() : null;
-        const onlineSeriesPayload = onlineSeriesResponse.ok ? await onlineSeriesResponse.json() : null;
         onlineSeries = Array.isArray(onlineSeriesPayload?.points) ? onlineSeriesPayload.points.map((point) => ({
             date: String(point.day || "").slice(0, 19),
             players: Number(point.players ?? point.joins) || 0,

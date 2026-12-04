@@ -4,8 +4,8 @@ const DEFAULT_BIOME_TINT = "#5b9e28";
 const CACHE_BUST = new URL(import.meta.url).search;
 
 let cached = null;
-let loading = null;
-let loadingAssetBase = null;
+const pendingCatalogs = new Map();
+let requestedAssetBase = null;
 
 function lowercaseIndex(entries) {
 	const index = new Map();
@@ -20,48 +20,29 @@ function lowercaseIndex(entries) {
 }
 
 export async function loadCatalogs(assetBase = DEFAULT_ASSET_BASE) {
-	if(cached && cached.assetBase === assetBase) {
-		return cached;
-	}
-
 	const base = assetBase.replace(/\/$/, "");
-	if(loading && loadingAssetBase === base) {
-		return loading;
+	requestedAssetBase = base;
+	if(cached?.assetBase === base) return cached;
+
+	let pending = pendingCatalogs.get(base);
+	if(!pending) {
+		pending = (async () => {
+			const [blocksRes, modelsRes] = await Promise.all([
+				fetch(`${base}/catalog/block_catalog.json${CACHE_BUST}`),
+				fetch(`${base}/catalog/model_catalog.json${CACHE_BUST}`),
+			]);
+			if(!blocksRes.ok) throw new Error(`Block catalog unavailable (${blocksRes.status})`);
+			if(!modelsRes.ok) throw new Error(`Model catalog unavailable (${modelsRes.status})`);
+
+			const [blocks, models] = await Promise.all([blocksRes.json(), modelsRes.json()]);
+			const catalogs = { blocks, models, blocksLower: lowercaseIndex(blocks), modelsLower: lowercaseIndex(models), assetBase: base };
+			if(requestedAssetBase === base) cached = catalogs;
+			return catalogs;
+		})().finally(() => pendingCatalogs.delete(base));
+		pendingCatalogs.set(base, pending);
 	}
 
-	loadingAssetBase = base;
-	loading = (async () => {
-		const [blocksRes, modelsRes] = await Promise.all([
-			fetch(`${base}/catalog/block_catalog.json${CACHE_BUST}`),
-			fetch(`${base}/catalog/model_catalog.json${CACHE_BUST}`),
-		]);
-
-		if(!blocksRes.ok) {
-			throw new Error(`Block catalog unavailable (${blocksRes.status})`);
-		}
-
-		if(!modelsRes.ok) {
-			throw new Error(`Model catalog unavailable (${modelsRes.status})`);
-		}
-
-		const blocks = await blocksRes.json();
-		const models = await modelsRes.json();
-		cached = {
-			blocks,
-			models,
-			blocksLower: lowercaseIndex(blocks),
-			modelsLower: lowercaseIndex(models),
-			assetBase: base,
-		};
-		return cached;
-	})();
-
-	try {
-		return await loading;
-	} finally {
-		loading = null;
-		loadingAssetBase = null;
-	}
+	return pending;
 }
 
 const FACE_KEY = /^(All|Up|Down|Sides|UpDown|North|South|East|West|Left|Right)$/i;

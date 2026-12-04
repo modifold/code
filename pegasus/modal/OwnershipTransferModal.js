@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import UserName from "@/components/ui/UserName";
 
 function UserSummary({ user, outcome }) {
@@ -22,7 +22,6 @@ function UserSummary({ user, outcome }) {
 
 export default function OwnershipTransferModal({ isOpen, resourceTitle, translationNamespace, owner, newOwner, twoFactorEnabled = false, isLoading = false, errorMessage = "", onClearError, onConfirm, onRequestClose }) {
 	const t = useTranslations(translationNamespace);
-	const appElement = typeof document !== "undefined" ? document.body : undefined;
 	const [step, setStep] = useState(1);
 	const [confirmation, setConfirmation] = useState("");
 	const [twoFactorCode, setTwoFactorCode] = useState("");
@@ -72,7 +71,7 @@ export default function OwnershipTransferModal({ isOpen, resourceTitle, translat
 	};
 
 	return (
-		<Modal appElement={appElement} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={close} shouldCloseOnOverlayClick={!isLoading} shouldCloseOnEsc={!isLoading} className="modal active ownership-transfer-modal" overlayClassName="modal-overlay modal-overlay--danger" contentLabel={t("title")}>
+		<Modal closeTimeoutMS={150} isOpen={isOpen} onRequestClose={close} shouldCloseOnOverlayClick={!isLoading} shouldCloseOnEsc={!isLoading} className="modal active ownership-transfer-modal" overlayClassName="modal-overlay modal-overlay--danger" contentLabel={t("title")}>
 			<div className="modal-window">
 				<div className="modal-window__header ownership-transfer-modal__header">
 					<h2 className="modal-window__title">{t("title")}</h2>

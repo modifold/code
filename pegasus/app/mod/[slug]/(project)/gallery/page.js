@@ -22,5 +22,5 @@ export default async function Page({ params }) {
     const { slug } = await params;
 	const { project, authToken } = await getProjectForRequest(slug);
 
-	return <GalleryPage project={project} authToken={authToken} />;
+	return <GalleryPage project={project} authToken={Boolean(authToken)} />;
 }

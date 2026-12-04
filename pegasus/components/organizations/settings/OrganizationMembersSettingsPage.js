@@ -1,7 +1,7 @@
 "use client";
+import { apiClient } from "@/utils/api/client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import axios from "axios";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -203,13 +203,9 @@ export default function OrganizationMembersSettingsPage({ authToken, organizatio
         setIsInviting(true);
 
         try {
-            const results = await Promise.allSettled(usersToInvite.map((user) => axios.post(`${process.env.NEXT_PUBLIC_API_BASE}/organizations/${organization.slug}/invites`, {
+            const results = await Promise.allSettled(usersToInvite.map((user) => apiClient.post(`/organizations/${organization.slug}/invites`, {
                 slug: user.slug,
-            }, {
-                headers: {
-                    Authorization: `Bearer ${authToken}`,
-                },
-            })));
+            }, {})));
             const invitedUsers = usersToInvite.filter((user, index) => results[index].status === "fulfilled");
             const failedUsers = usersToInvite.filter((user, index) => results[index].status === "rejected");
 
@@ -269,11 +265,7 @@ export default function OrganizationMembersSettingsPage({ authToken, organizatio
 					payload.organization_permissions = draft.organization_permissions;
 				}
 
-				updateRequests.push(axios.put(`${process.env.NEXT_PUBLIC_API_BASE}/organizations/${organization.slug}/members/${member.user_id}`, payload, {
-					headers: {
-						Authorization: `Bearer ${authToken}`,
-					},
-				}));
+				updateRequests.push(apiClient.put(`/organizations/${organization.slug}/members/${member.user_id}`, payload, {}));
             });
 			await Promise.all(updateRequests);
 
@@ -351,11 +343,7 @@ export default function OrganizationMembersSettingsPage({ authToken, organizatio
 
 		setCancellingInviteUserId(member.user_id);
 		try {
-			await axios.delete(`${process.env.NEXT_PUBLIC_API_BASE}/organizations/${organization.slug}/invites/${member.user_id}`, {
-				headers: {
-					Authorization: `Bearer ${authToken}`,
-				},
-			});
+			await apiClient.delete(`/organizations/${organization.slug}/invites/${member.user_id}`, {});
 			setPendingInviteItems((current) => current.filter((invite) => Number(invite.user_id || invite.invited_user_id) !== Number(member.user_id)));
 			toast.success(t("settings.successInviteCancelled", { username: member.username }));
 		} catch (error) {
@@ -373,11 +361,7 @@ export default function OrganizationMembersSettingsPage({ authToken, organizatio
         setRemovingMemberId(member.user_id);
 
         try {
-            await axios.delete(`${process.env.NEXT_PUBLIC_API_BASE}/organizations/${organization.slug}/members/${member.user_id}`, {
-                headers: {
-                    Authorization: `Bearer ${authToken}`,
-                },
-            });
+            await apiClient.delete(`/organizations/${organization.slug}/members/${member.user_id}`, {});
 
             const nextMembers = memberItems.filter((item) => Number(item.user_id) !== Number(member.user_id));
             setMemberItems(nextMembers);

@@ -1,13 +1,12 @@
 "use client";
+import { apiClient } from "@/utils/api/client";
 
 import { useState } from "react";
-import Modal from "react-modal";
-import axios from "axios";
+import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
 import { containsEmoji } from "@/utils/slug";
 
-Modal.setAppElement("body");
 
 export default function CreateOrganizationModal({ isOpen, authToken, onRequestClose, onCreated }) {
     const t = useTranslations("Organizations");
@@ -32,11 +31,7 @@ export default function CreateOrganizationModal({ isOpen, authToken, onRequestCl
 
         setLoading(true);
         try {
-            const response = await axios.post(`${process.env.NEXT_PUBLIC_API_BASE}/organizations`, formData, {
-                headers: {
-                    Authorization: `Bearer ${authToken}`,
-                },
-            });
+            const response = await apiClient.post(`/organizations`, formData, {});
 
             toast.success(t("create.success"));
             setFormData({ name: "", slug: "", summary: "" });

@@ -1,4 +1,5 @@
 ﻿"use client";
+import { apiFetch } from "@/utils/api/client";
 
 import React, { useState } from "react";
 import { toast } from "react-toastify";
@@ -40,11 +41,10 @@ export default function LinksSettings({ project, authToken }) {
             };
             delete payload.hytale_wiki_slug;
 
-            const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${project.slug}/links`, {
+            const response = await apiFetch(`/projects/${project.slug}/links`, {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: `Bearer ${authToken}`,
                 },
                 body: JSON.stringify(payload),
             });

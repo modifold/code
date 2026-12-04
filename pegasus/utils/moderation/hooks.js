@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { apiClient, getAuthHeaders } from "@/utils/api/client";
+import { apiClient } from "@/utils/api/client";
 import { moderationStatisticsQueryKeys, userModerationQueryKeys } from "./queryKeys";
 
 export function useModerationStatistics({ authToken, timeRange, initialAnalytics }) {
@@ -12,7 +12,6 @@ export function useModerationStatistics({ authToken, timeRange, initialAnalytics
 		queryKey: moderationStatisticsQueryKeys.analytics(user?.id, timeRange),
 		queryFn: async ({ signal }) => {
 			const response = await apiClient.get("/moderation/analytics", {
-				headers: getAuthHeaders(authToken),
 				params: { time_range: timeRange },
 				signal,
 			});
@@ -31,7 +30,6 @@ export function useModerationUsers({ authToken, page, search, initialData }) {
 		queryKey: userModerationQueryKeys.list(user?.id, page, search),
 		queryFn: async ({ signal }) => {
 			const response = await apiClient.get("/moderation/users", {
-				headers: getAuthHeaders(authToken),
 				params: {
 					page,
 					limit: 15,
@@ -57,18 +55,14 @@ export function useUserModerationActions({ authToken, userId }) {
 
 	const saveUser = useMutation({
 		mutationFn: async (data) => (
-			await apiClient.put(`/moderation/users/${userId}`, data, {
-				headers: getAuthHeaders(authToken),
-			})
+			await apiClient.put(`/moderation/users/${userId}`, data, {})
 		).data,
 		onSuccess: invalidate,
 	});
 
 	const updateAchievement = useMutation({
 		mutationFn: async ({ code, earned }) => (
-			await apiClient.put(`/moderation/users/${userId}/achievements/${encodeURIComponent(code)}`, { earned }, {
-				headers: getAuthHeaders(authToken),
-			})
+			await apiClient.put(`/moderation/users/${userId}/achievements/${encodeURIComponent(code)}`, { earned }, {})
 		).data,
 		onSuccess: invalidate,
 	});
@@ -83,7 +77,6 @@ export function useModerationAchievements({ authToken, userId, enabled }) {
 		queryKey: userModerationQueryKeys.achievements(user?.id, userId),
 		queryFn: async ({ signal }) => {
 			const response = await apiClient.get(`/moderation/users/${userId}/achievements`, {
-				headers: getAuthHeaders(authToken),
 				signal,
 			});
 
@@ -92,4 +85,35 @@ export function useModerationAchievements({ authToken, userId, enabled }) {
 		enabled: Boolean(enabled && userId && authToken),
 		staleTime: 0,
 	});
+}
+export function useModerationQueue({
+	endpoint, collection, params, initialViewerId, initialRows, initialTotalPages, useInitialData,
+}) {
+	const { user } = useAuth();
+	const viewerId = user?.id;
+	const queryClient = useQueryClient();
+	const queueKey = ["moderation-queue", viewerId, endpoint];
+	const path = endpoint === "projects" ? "/moderation" : `/moderation/${endpoint}`;
+	const { data, error } = useQuery({
+		queryKey: [...queueKey, params],
+		queryFn: async ({ signal }) => {
+			const { data: result } = await apiClient.get(path, { params, signal });
+			return { rows: result[collection] || [], totalPages: result.totalPages || 1 };
+		},
+		enabled: Boolean(viewerId),
+		initialData: viewerId === initialViewerId && useInitialData && initialRows
+			? { rows: initialRows, totalPages: initialTotalPages || 1 }
+			: undefined,
+		placeholderData: (previous, previousQuery) => previousQuery?.queryKey[1] === viewerId ? previous : undefined,
+	});
+
+	function updateRows(update) {
+		const filter = { queryKey: queueKey };
+		void queryClient.cancelQueries(filter).then(() => {
+			queryClient.setQueriesData(filter, (current) => current && { ...current, rows: update(current.rows) });
+			return queryClient.invalidateQueries(filter);
+		});
+	}
+
+	return { rows: data?.rows || [], totalPages: data?.totalPages || 1, updateRows, error };
 }

@@ -1,13 +1,9 @@
 "use client";
 
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import GameVersionPopover from "@/components/GameVersionPopover";
 
-if(typeof window !== "undefined") {
-    Modal.setAppElement("body");
-}
-
-export default function VersionEditMetadataModal({ isOpen, onRequestClose, editLoading, onSubmit, t, tProject, editFormData, editGameVersionsRef, toggleEditGameVersionsPopover, isEditGameVersionsPopoverOpen, gameVersions, handleEditToggleGameVersion, editGameVersionsLabel, editLoadersRef, toggleEditLoadersPopover, isEditLoadersPopoverOpen, loaders, handleEditToggleLoader, editLoadersLabel }) {
+export default function VersionEditMetadataModal({ isOpen, onRequestClose, editLoading, onSubmit, t, tProject, editFormData, editGameVersionsRef, toggleEditGameVersionsPopover, isEditGameVersionsPopoverOpen, gameVersions, handleEditToggleGameVersion, editGameVersionsLabel }) {
     return (
         <Modal closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onRequestClose} className="modal active version-game-versions-modal" overlayClassName="modal-overlay">
             <div className="modal-window version-upload-modal">
@@ -44,29 +40,6 @@ export default function VersionEditMetadataModal({ isOpen, onRequestClose, editL
 									preReleaseLabel={t("versions.gameVersionGroups.preReleases")}
 								/>
 							)}
-                        </div>
-
-                        <p className="blog-settings__field-title">{t("versions.fields.loaders")}</p>
-                        <div className="field field--default" ref={editLoadersRef}>
-                            <label className="field__wrapper" onClick={!editLoading ? toggleEditLoadersPopover : undefined}>
-                                <div className="field__wrapper-body">
-                                    <div className="select">
-                                        <div className="select__selected">{editLoadersLabel}</div>
-                                    </div>
-                                </div>
-                            </label>
-
-                            {isEditLoadersPopoverOpen && !editLoading && (
-                                <div className="popover">
-                                    <div className="context-list" data-scrollable style={{ maxHeight: "200px", overflowY: "auto" }}>
-                                        {loaders.map((loader) => (
-                                            <div key={loader} className={`context-list-option ${editFormData.loaders.includes(loader) ? "context-list-option--selected" : ""}`} style={{ "--press-duration": "140ms" }} onClick={() => handleEditToggleLoader(loader)}>
-                                                <div className="context-list-option__label">{loader}</div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
                         </div>
 
                         <div className="version-upload-actions">

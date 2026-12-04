@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -211,7 +211,6 @@ export default function UserModerationModal({ user, view, authToken, onClose }) 
 	const { saveUser, updateAchievement } = useUserModerationActions({ authToken, userId: user.id });
 	const query = useModerationAchievements({ authToken, userId: user.id, enabled: view === "achievements" });
 	const busy = saveUser.isPending || updateAchievement.isPending;
-	const appElement = typeof document !== "undefined" ? document.querySelector(".moderation-page") : undefined;
 
 	useEffect(() => {
 		if(modalRef.current) {
@@ -257,7 +256,7 @@ export default function UserModerationModal({ user, view, authToken, onClose }) 
 				contentRef={(element) => {
 					modalRef.current = element;
 				}}
-				appElement={appElement}
+
 				isOpen
 				closeTimeoutMS={150}
 				onRequestClose={() => {
@@ -343,7 +342,7 @@ export default function UserModerationModal({ user, view, authToken, onClose }) 
 			</Modal>
 
 			<ConfirmModal
-				appElement={appElement}
+
 				isOpen={Boolean(revoke)}
 				title={t("achievements.confirmTitle", { name: revoke ? titleFor(revoke) : "" })}
 				description={t("achievements.confirmDescription", { username: user.username })}

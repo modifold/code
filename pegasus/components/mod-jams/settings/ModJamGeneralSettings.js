@@ -1,45 +1,24 @@
 "use client";
+import { apiFetch } from "@/utils/api/client";
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 import UnsavedChangesBar from "@/components/ui/UnsavedChangesBar";
-
-const DATETIME_LOCAL_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/;
-
-function padDatePart(value) {
-	return String(value).padStart(2, "0");
-}
-
-function toDatetimeLocal(value) {
-	if(!value) {
-		return "";
-	}
-
-	const text = String(value);
-	if(DATETIME_LOCAL_PATTERN.test(text)) {
-		return text.slice(0, 16);
-	}
-
-	const date = new Date(value);
-	if(Number.isNaN(date.getTime())) {
-		return "";
-	}
-
-	return `${date.getFullYear()}-${padDatePart(date.getMonth() + 1)}-${padDatePart(date.getDate())}T${padDatePart(date.getHours())}:${padDatePart(date.getMinutes())}`;
-}
+import useOwnedPreviewUrls from "@/components/ui/useOwnedPreviewUrls";
+import { toJamDatetimeInput } from "@/utils/jams/dates";
 
 function getInitialForm(jam) {
 	return {
 		title: jam.title || "",
 		slug: jam.slug || "",
 		summary: jam.summary || "",
-		starts_at: toDatetimeLocal(jam.starts_at),
-		submissions_start_at: toDatetimeLocal(jam.submissions_start_at || jam.starts_at),
-		submissions_end_at: toDatetimeLocal(jam.submissions_end_at),
-		voting_starts_at: toDatetimeLocal(jam.voting_starts_at || jam.submissions_end_at),
-		voting_end_at: toDatetimeLocal(jam.voting_end_at),
+		starts_at: toJamDatetimeInput(jam.starts_at),
+		submissions_start_at: toJamDatetimeInput(jam.submissions_start_at || jam.starts_at),
+		submissions_end_at: toJamDatetimeInput(jam.submissions_end_at),
+		voting_starts_at: toJamDatetimeInput(jam.voting_starts_at || jam.submissions_end_at),
+		voting_end_at: toJamDatetimeInput(jam.voting_end_at),
 		vote_limit: jam.vote_limit || 1,
 	};
 }
@@ -58,6 +37,8 @@ export default function ModJamGeneralSettings({ authToken, jam }) {
 	const [coverPreview, setCoverPreview] = useState(jam.cover_url || "");
 	const [savedAvatarPreview, setSavedAvatarPreview] = useState(jam.avatar_url || "/images/no-project-icon.svg");
 	const [savedCoverPreview, setSavedCoverPreview] = useState(jam.cover_url || "");
+	const createAvatarPreview = useOwnedPreviewUrls(avatarPreview, savedAvatarPreview);
+	const createCoverPreview = useOwnedPreviewUrls(coverPreview, savedCoverPreview);
 	const isDirty = JSON.stringify(form) !== JSON.stringify(savedForm) || Boolean(avatar) || Boolean(cover);
 
 	const updateField = (field, value) => {
@@ -70,7 +51,8 @@ export default function ModJamGeneralSettings({ authToken, jam }) {
 			return;
 		}
 
-		const preview = file ? URL.createObjectURL(file) : "";
+		const createPreview = field === "avatar" ? createAvatarPreview : createCoverPreview;
+		const preview = file ? createPreview(file) : "";
 		if(field === "avatar") {
 			setAvatar(file || null);
 			setAvatarPreview(preview || savedAvatarPreview);
@@ -106,9 +88,8 @@ export default function ModJamGeneralSettings({ authToken, jam }) {
 		}
 
 		try {
-			const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/mod-jams/${jam.slug}`, {
+			const response = await apiFetch(`/mod-jams/${jam.slug}`, {
 				method: "PUT",
-				headers: { Authorization: `Bearer ${authToken}` },
 				body: payload,
 			});
 
@@ -122,8 +103,12 @@ export default function ModJamGeneralSettings({ authToken, jam }) {
 			setSavedForm(nextForm);
 			setAvatar(null);
 			setCover(null);
-			setSavedAvatarPreview(data.mod_jam?.avatar_url || avatarPreview);
-			setSavedCoverPreview(data.mod_jam?.cover_url || coverPreview);
+			const nextAvatar = data.mod_jam?.avatar_url || avatarPreview;
+			const nextCover = data.mod_jam?.cover_url || coverPreview;
+			setAvatarPreview(nextAvatar);
+			setCoverPreview(nextCover);
+			setSavedAvatarPreview(nextAvatar);
+			setSavedCoverPreview(nextCover);
 			if(avatarInputRef.current) {
 				avatarInputRef.current.value = "";
 			}

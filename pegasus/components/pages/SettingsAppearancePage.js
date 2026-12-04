@@ -54,7 +54,7 @@ export default function SettingsAppearancePage() {
                 <p style={{ marginBottom: "14px", color: "var(--theme-color-text-secondary)" }}>{t("appearance.description")}</p>
 
                 <div className="settings-theme-grid">
-                    <button type="button" className={`settings-theme-card ${theme === "system" ? "is-active" : ""}`} onClick={() => setTheme("system")}>
+                    <button type="button" className={`settings-theme-card ${theme === "system" ? "is-active" : ""}`} aria-pressed={theme === "system"} onClick={() => setTheme("system")}>
                         <div className="settings-theme-preview settings-theme-preview--system">
                             <div className="skeleton-square" style={{ width: "34px", height: "34px", borderRadius: "8px" }}></div>
                             
@@ -67,7 +67,7 @@ export default function SettingsAppearancePage() {
                         <div className="settings-theme-label">{tHeader("theme.system")}</div>
                     </button>
 
-                    <button type="button" className={`settings-theme-card ${theme === "light" ? "is-active" : ""}`} onClick={() => setTheme("light")}>
+                    <button type="button" className={`settings-theme-card ${theme === "light" ? "is-active" : ""}`} aria-pressed={theme === "light"} onClick={() => setTheme("light")}>
                         <div className="settings-theme-preview settings-theme-preview--light">
                             <div className="skeleton-square" style={{ width: "34px", height: "34px", borderRadius: "8px" }}></div>
                             
@@ -80,7 +80,7 @@ export default function SettingsAppearancePage() {
                         <div className="settings-theme-label">{tHeader("theme.light")}</div>
                     </button>
 
-                    <button type="button" className={`settings-theme-card ${theme === "dark" ? "is-active" : ""}`} onClick={() => setTheme("dark")}>
+                    <button type="button" className={`settings-theme-card ${theme === "dark" ? "is-active" : ""}`} aria-pressed={theme === "dark"} onClick={() => setTheme("dark")}>
                         <div className="settings-theme-preview settings-theme-preview--dark">
                             <div className="skeleton-square" style={{ width: "34px", height: "34px", borderRadius: "8px" }}></div>
                             

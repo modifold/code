@@ -1,6 +1,28 @@
+const { db } = require("../config/db");
+const { getPrivateObjectDownloadUrl } = require("./fileHosting");
+const { sanitizePlainText } = require("./sanitize");
+
 const PROJECT_DETAILS_DEFAULT_VERSION_LIMIT = 100;
 const PROJECT_DETAILS_MAX_VERSION_LIMIT = 100;
 const PROJECT_DETAILS_MAX_VERSION_OFFSET = 1000;
+const PROJECT_COLLABORATOR_ROLE_MAX_LENGTH = 50;
+
+const parseVersionArray = (value) => {
+	if(Array.isArray(value)) {
+		return value;
+	}
+
+	if(!value) {
+		return [];
+	}
+
+	try {
+		const parsed = JSON.parse(value);
+		return Array.isArray(parsed) ? parsed : [];
+	} catch {
+		return [];
+	}
+};
 
 const parseVersionInteger = (value, { name, fallback, maximum }) => {
 	if(value === undefined || value === null || value === "") {
@@ -82,7 +104,101 @@ const buildProjectOwnerDto = (project, aggregates, normalizeOwnerRole) => {
 	};
 };
 
+const getProjectBySlug = async (slug) => {
+    const [rows] = await db.query("SELECT id, user_id, slug, status, visibility, icon_url FROM projects WHERE slug = ? LIMIT 1", [slug]);
+    return rows[0] || null;
+};
+
+const sanitizeVersionForPublicResponse = (version, { includeModeration = false } = {}) => {
+	const { argus_report, moderated_by, moderated_at, quarantine_key, scan_requested_at, scanned_at, moderation_status, moderation_reason, ...safeVersion } = version || {};
+
+	if(includeModeration) {
+		return {
+			...safeVersion,
+			moderation_status,
+			moderation_reason,
+		};
+	}
+
+	return safeVersion;
+};
+
+const getVersionFileFields = (version) => ({
+	download_url: version?.file_url || null,
+	primary_file: version?.file_url ? { url: version.file_url, size: version.file_size, primary: true } : null,
+	files: version?.file_url ? [{ url: version.file_url, size: version.file_size, primary: true }] : [],
+});
+
+const getVersionWithPrivateFileAccess = async (version, canViewPrivateFile) => {
+	if(!canViewPrivateFile || version?.file_url || !version?.quarantine_key) {
+		return version;
+	}
+
+	return {
+		...version,
+		file_url: await getPrivateObjectDownloadUrl(version.quarantine_key, { expiresInSeconds: 60 * 60 }),
+	};
+};
+
+const getPrivateVersionKeys = async (projectId, versions, canViewPrivateVersions) => {
+	const versionIds = versions
+		.filter((version) => canViewPrivateVersions && !version.file_url && version.moderation_status !== "approved")
+		.map((version) => version.id)
+		.filter(Boolean);
+	if(versionIds.length === 0) {
+		return new Map();
+	}
+
+	try {
+		const [rows] = await db.query(
+			`SELECT id, quarantine_key
+			FROM project_versions
+			WHERE project_id = ? AND id IN (${versionIds.map(() => "?").join(", ")})`,
+			[projectId, ...versionIds]
+		);
+		return new Map(rows.map((row) => [String(row.id), row.quarantine_key || null]));
+	} catch(error) {
+		if(error?.code !== "ER_BAD_FIELD_ERROR") {
+			throw error;
+		}
+
+		return new Map();
+	}
+};
+
+const normalizeBoolean = (value) => value === true || value === 1 || value === "1" || value === "true";
+
+const PROJECT_TYPE_ALIASES = {
+	mod: "mod",
+	mods: "mod",
+	modpack: "modpack",
+	modpacks: "modpack",
+	world: "world",
+	worlds: "world",
+	prefab: "prefab",
+	prefabs: "prefab",
+};
+
+const normalizeProjectType = (projectType) => PROJECT_TYPE_ALIASES[String(projectType || "").toLowerCase()] || null;
+
+const normalizeProjectRole = (value, fallback) => {
+	const role = sanitizePlainText(value || "").trim().slice(0, PROJECT_COLLABORATOR_ROLE_MAX_LENGTH);
+	return role || fallback;
+};
+
+const normalizeProjectOwnerRole = (value) => normalizeProjectRole(value, "Owner");
+
 module.exports = {
+	parseVersionArray,
+	normalizeBoolean,
+	normalizeProjectRole,
+	normalizeProjectOwnerRole,
+	normalizeProjectType,
+	getProjectBySlug,
+	getPrivateVersionKeys,
+	getVersionFileFields,
+	getVersionWithPrivateFileAccess,
+	sanitizeVersionForPublicResponse,
 	PROJECT_DETAILS_DEFAULT_VERSION_LIMIT,
 	PROJECT_DETAILS_MAX_VERSION_LIMIT,
 	PROJECT_DETAILS_MAX_VERSION_OFFSET,

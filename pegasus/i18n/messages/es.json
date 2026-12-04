@@ -1,4 +1,5 @@
 {
+  "AppError": {"title": "No se pudo cargar la página", "retry": "Volver a intentar"},
   "pageTitle": {
     "discover": "Descubrir contenido — Modifold",
     "mods": "Mods — Modifold",
@@ -7,6 +8,8 @@
     "prefabs": "Prefabs — Modifold"
   },
   "Common": {
+    "close": "Cerrar",
+    "discardDraft": {"title": "¿Descartar los cambios?", "continue": "Seguir editando", "discard": "Descartar cambios"},
 	"nameEmoji": "Los nombres no pueden contener emojis.",
     "downloadsTooltip": "{count, plural, one {# descarga} other {# descargas}}"
   },
@@ -43,10 +46,9 @@
       "title": "Mod jams — Modifold",
       "description": "Explora mod jams de la comunidad, únete a retos creativos, vota y consulta resultados en Modifold."
     },
-    "title": "Mod jams de la comunidad",
-    "description": "Únete a retos creativos, descubre lo que crea la comunidad, vota por tus favoritos y revisa eventos finalizados.",
+    "title": "Organiza tu propio mod jam",
+    "description": "Reúne a tu comunidad: crea un mod jam, invita a participantes y comparte sus creaciones en Modifold.",
     "create": "Crear mod jam",
-    "createFirst": "Crear mod jam",
     "loginToCreate": "Inicia sesión para crear un mod jam",
     "statsLabel": "Estadísticas de mod jams",
     "stats": {
@@ -58,7 +60,8 @@
     "catalogDescription": "Eventos aprobados de la comunidad, activos y finalizados.",
     "filtersLabel": "Filtros de mod jams",
     "sidebar": {
-      "status": "Filtros"
+      "status": "Filtros",
+      "filterStatus": "Estado"
     },
     "links": {
       "title": "Enlaces",
@@ -312,7 +315,7 @@
     "submissionsCount": "{count} participaciones",
     "votesCount": "{count} puntos",
     "emptyTitle": "Todavía no hay mod jams",
-    "emptyDescription": "Los mod jams aprobados aparecerán aquí. Puedes crear el primero y enviarlo a moderación.",
+    "emptyDescription": "Los mod jams aprobados aparecerán aquí.",
     "emptyFilteredTitle": "No hay nada en esta sección",
     "emptyFilteredDescription": "Prueba otro filtro o vuelve cuando empiece el próximo evento."
   },
@@ -337,7 +340,8 @@
     }
   },
   "CookieBanner": {
-    "message": "Usamos cookies para mejorar tu experiencia. Las cookies esenciales son necesarias para que el sitio funcione, mientras que las cookies de analítica nos ayudan a entender cómo usas el sitio.",
+    "essentialOnly": "Solo esenciales",
+    "message": "Las cookies esenciales permiten que el sitio funcione. Las cookies de analítica nos ayudan a mejorarlo.",
     "learnMore": "Saber más",
     "acceptAll": "Aceptar todo",
     "customize": "Personalizar",
@@ -411,13 +415,14 @@
     },
     "safety": {
       "badge": "Cuidamos de tu seguridad",
-      "title": "Cada archivo pasa por moderación",
-      "lead": "Nuestros sistemas inspeccionan cada archivo. Un moderador real revisa los resultados y toma la decisión final de publicar o rechazar.",
-		"queuedTitle": "Versión enviada a moderación",
-		"reviewingTitle": "Un moderador está revisando la versión",
-		"publishedTitle": "Versión publicada",
-		"uploadedLabel": "Subido",
-		"animationLabel": "Demostración"
+      "title": "La seguridad es lo primero",
+      "lead": "Cada archivo subido se revisa antes de llegar a los jugadores.",
+      "scanTitle": "Análisis automático",
+      "scanText": "Los archivos se analizan para detectar contenido sospechoso y posibles riesgos.",
+      "reviewTitle": "Revisión humana",
+      "reviewText": "Un moderador examina los resultados y revisa la versión.",
+      "decisionTitle": "Una decisión informada",
+      "decisionText": "El moderador decide si publicar o bloquear la versión."
     },
     "openSource": {
       "badge": "Plataforma abierta",
@@ -611,7 +616,6 @@
       "versions": "Versiones",
       "gameVersion": "Versiones del juego",
       "gameChannel": "Canales",
-      "loader": "Loaders",
       "comments": "Comentarios",
       "issues": "Issues"
     },
@@ -630,7 +634,7 @@
     "created": "Creado",
     "updated": "Actualizado",
     "playersLast14dTooltip": "{count} jugadores usaron este mod en los ultimos 14 dias",
-    "id": "ID:",
+    "id": "ID",
     "notFound": "Proyecto no encontrado",
     "metadata": {
       "title": "{title} {titlePrefix} — Modifold",
@@ -650,10 +654,8 @@
     "changelog": "Registro de cambios",
     "releaseChannel": "Canal de lanzamiento",
     "gameVersions": "Versiones del juego",
-    "loaders": "Loaders",
     "file": "Archivo",
     "selectGameVersions": "Seleccionar versiones del juego",
-    "selectLoaders": "Seleccionar loaders",
     "update": "Actualizar",
     "updating": "Actualizando...",
     "delete": "Eliminar",
@@ -665,7 +667,6 @@
     "errorOccurred": "Ocurrió un error. Inténtalo de nuevo.",
     "detailsTitle": "Detalles",
     "licenseTitle": "Licencia",
-    "licensedAs": "Con licencia {license}",
     "download": "Descargar",
     "featuredVersionsTitle": "Versiones destacadas",
     "showAllVersions": "Ver todo",
@@ -747,7 +748,6 @@
         "title": "Metadatos",
         "gameVersion": "Versión del juego",
         "hytaleVersions": "Versiones de Hytale",
-        "platform": "Plataforma",
         "releaseChannel": "Canal de lanzamiento",
         "downloads": "Descargas",
         "publicationDate": "Fecha de publicación",
@@ -756,10 +756,11 @@
     },
     "filters": {
       "gameVersionsAria": "Filtrar por versiones del juego",
-      "channelsAria": "Filtrar por canales",
-      "loadersAria": "Filtrar por loaders"
+      "channelsAria": "Filtrar por canales"
     },
     "gallery": {
+      "thumbnails": "Miniaturas de la galería",
+      "thumbnail": "Imagen {number}",
       "updateSuccess": "Imagen actualizada",
       "updateError": "Error al actualizar la imagen",
       "deleteConfirm": "¿Seguro que quieres eliminar esta imagen?",
@@ -1059,10 +1060,14 @@
     }
   },
   "BrowsePage": {
+    "loadError": "No se pudieron cargar los proyectos",
+    "refreshError": "No se pudieron actualizar los resultados",
+    "retry": "Reintentar",
     "gameVersion": "Versión del juego",
     "gameVersions": "Versiones del juego",
-    "showAllVersions": "Mostrar todas las versiones",
-    "loader": "Loader",
+    "showPrereleases": "Mostrar versiones preliminares",
+    "showMoreCategories": "Mostrar más",
+    "showLessCategories": "Mostrar menos",
     "categories": "Categorías",
     "clearFilters": "Limpiar filtros",
     "clearAllFilters": "Limpiar todos los filtros",
@@ -1451,6 +1456,7 @@
         }
       },
       "errors": {
+        "shortUrl": "La URL debe tener al menos 4 caracteres",
         "fileTooLarge": "El archivo es demasiado grande. Tamaño máximo 20 MB",
         "save": "Error al guardar los ajustes del proyecto",
         "delete": "Error al eliminar el proyecto"
@@ -1607,7 +1613,7 @@
     },
     "versions": {
       "errors": {
-        "selectVersionsAndLoaders": "Selecciona al menos una versión del juego y un loader",
+        "selectGameVersion": "Selecciona al menos una versión del juego",
         "upload": "Error al subir la versión",
         "fileTooLarge": "El archivo es demasiado grande. El tamaño máximo es 100 MB"
       },
@@ -1658,8 +1664,7 @@
         "versionNumber": "Número de versión",
         "changelog": "Registro de cambios",
         "releaseChannel": "Canal de lanzamiento",
-        "gameVersions": "Versiones del juego",
-        "loaders": "Loaders"
+        "gameVersions": "Versiones del juego"
       },
       "placeholders": {
         "versionNumber": "p. ej., 1.0",
@@ -1676,8 +1681,6 @@
       },
       "selectGameVersions": "Seleccionar versiones del juego",
       "selectedGameVersions": "{count, plural, one {# seleccionada} other {# seleccionadas}}",
-      "selectLoaders": "Seleccionar loaders",
-      "selectedLoaders": "{count, plural, one {# seleccionado} other {# seleccionados}}",
       "actions": {
         "upload": "Subir versión"
       },
@@ -1700,7 +1703,9 @@
         "actions": {
           "continue": "Continuar",
           "back": "Atrás",
-          "uploading": "Subiendo..."
+          "create": "Crear versión",
+          "uploadingProgress": "Subiendo {progress, number, percent}",
+          "creating": "Creando versión…"
         }
       }
     },
@@ -2796,7 +2801,6 @@
   "Organizations": {
     "dashboard": {
       "title": "Organizaciones",
-	  "description": "Gestiona tus organizaciones, miembros y acceso a proyectos.",
       "create": "Crear organización",
       "empty": "Aún no perteneces a ninguna organización.",
       "noSummary": "Sin resumen",

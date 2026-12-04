@@ -1,24 +1,29 @@
 ﻿"use client";
+import { apiClient } from "@/utils/api/client";
+
+import PaginationPages from "@/components/ui/PaginationPages";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
-import axios from "axios";
+import Link from "@/components/ui/AppLink";
 import { useAuth } from "../providers/AuthProvider";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import ProjectTags from "../ui/ProjectTags";
 import UserSettingsSidebar from "@/components/ui/UserSettingsSidebar";
 import { getProjectPath } from "@/utils/projectRoutes";
+import ProjectCreationModal from "@/modal/ProjectCreationModal";
 
 export default function DashboardClient({ initialProjects, initialTotalPages, initialPage, authToken }) {
     const t = useTranslations("DashboardClient");
     const tSidebar = useTranslations("SettingsBlogPage.sidebar");
+	const tCreation = useTranslations("ProjectCreationModal");
     const router = useRouter();
     const { isLoggedIn, user } = useAuth();
     const [projects, setProjects] = useState(initialProjects || []);
     const [loading, setLoading] = useState(false);
     const [currentPage, setCurrentPage] = useState(initialPage || 1);
     const [totalPages, setTotalPages] = useState(initialTotalPages || 1);
+	const [isCreationOpen, setIsCreationOpen] = useState(false);
 
     useEffect(() => {
         if(!isLoggedIn) {
@@ -36,10 +41,7 @@ export default function DashboardClient({ initialProjects, initialTotalPages, in
             try {
                 setLoading(true);
 
-                const res = await axios.get(`${process.env.NEXT_PUBLIC_API_BASE}/projects/user/projects`, {
-                    headers: {
-                        Authorization: `Bearer ${authToken}`,
-                    },
+                const res = await apiClient.get(`/projects/user/projects`, {
                     params: {
                         page: currentPage,
                         limit: 20,
@@ -58,26 +60,15 @@ export default function DashboardClient({ initialProjects, initialTotalPages, in
         fetchUserProjects();
     }, [currentPage, authToken, initialProjects, initialTotalPages, initialPage, isLoggedIn, router]);
 
-    const getPageButtons = () => {
-        const maxButtons = 10;
-        let startPage = Math.max(1, currentPage - Math.floor(maxButtons / 2));
-        let endPage = Math.min(totalPages, startPage + maxButtons - 1);
+    if(!user) return null;
 
-        if(endPage - startPage + 1 < maxButtons) {
-            startPage = Math.max(1, endPage - maxButtons + 1);
-        }
-
-        const buttons = [];
-        for(let i = startPage; i <= endPage; i++) {
-            buttons.push(
-                <button key={i} className={`button button--size-m pagination-button ${currentPage === i ? "button--type-primary" : "button--type-secondary"}`} onClick={() => setCurrentPage(i)} aria-current={currentPage === i ? "page" : undefined}>
-                    {i}
-                </button>
-            );
-        }
-
-        return buttons;
-    };
+    const getPageButtons = () => (
+        <PaginationPages currentPage={currentPage} totalPages={totalPages} renderPage={(i) => (
+            <button key={i} className={`button button--size-m pagination-button ${currentPage === i ? "button--type-primary" : "button--type-secondary"}`} onClick={() => setCurrentPage(i)} aria-current={currentPage === i ? "page" : undefined}>
+                {i}
+            </button>
+        )} />
+    );
 
     return (
         <div className="layout">
@@ -158,6 +149,9 @@ export default function DashboardClient({ initialProjects, initialTotalPages, in
                         <div className="notifications">
                             <div className="subsite-empty-feed">
                                 <p className="subsite-empty-feed__title">{t("noProjects")}</p>
+								<button type="button" className="button button--size-m button--type-primary dashboard-empty-create" onClick={() => setIsCreationOpen(true)}>
+									{tCreation("createProject")}
+								</button>
                             </div>
                         </div>
                     )}
@@ -177,6 +171,7 @@ export default function DashboardClient({ initialProjects, initialTotalPages, in
                     )}
                 </div>
             </div>
+			<ProjectCreationModal isOpen={isCreationOpen} authToken={authToken} onRequestClose={() => setIsCreationOpen(false)} />
         </div>
     );
 }

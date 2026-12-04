@@ -3,6 +3,7 @@ const { logger } = require("../../packages/shared/logger");
 const express = require("express");
 const { db } = require("../../config/db");
 const auth = require("../../middleware/auth");
+const { canReadProject } = require("../../utils/projectVisibility");
 const { sanitizePlainText } = require("../../utils/sanitize");
 
 const router = express.Router();
@@ -21,7 +22,7 @@ const REPORT_COMMENT_MAX_LENGTH = 1000;
 
 const getProjectBySlug = async (slug) => {
     const [rows] = await db.query(
-        "SELECT id, slug, title, user_id, status FROM projects WHERE slug = ? LIMIT 1",
+        "SELECT id, slug, title, user_id, status, visibility FROM projects WHERE slug = ? LIMIT 1",
         [slug]
     );
 
@@ -31,7 +32,7 @@ const getProjectBySlug = async (slug) => {
 router.get("/projects/:slug/my-status", auth, async (req, res) => {
     try {
         const project = await getProjectBySlug(req.params.slug);
-        if(!project) {
+        if(!(await canReadProject(db, project, req.user.id))) {
             return res.status(404).json({ message: "Project not found" });
         }
 
@@ -60,7 +61,7 @@ router.get("/projects/:slug/my-status", auth, async (req, res) => {
 router.post("/projects/:slug", auth, async (req, res) => {
     try {
         const project = await getProjectBySlug(req.params.slug);
-        if(!project) {
+        if(!(await canReadProject(db, project, req.user.id))) {
             return res.status(404).json({ message: "Project not found" });
         }
 
@@ -74,15 +75,6 @@ router.post("/projects/:slug", auth, async (req, res) => {
 
         if(comment && comment.length > REPORT_COMMENT_MAX_LENGTH) {
             return res.status(400).json({ message: "Comment too long" });
-        }
-
-        const [existingRows] = await db.query(
-            "SELECT id FROM project_reports WHERE project_id = ? AND reporter_user_id = ? LIMIT 1",
-            [project.id, req.user.id]
-        );
-
-        if(existingRows.length) {
-            return res.status(409).json({ message: "Report already submitted" });
         }
 
         const [insertResult] = await db.query(

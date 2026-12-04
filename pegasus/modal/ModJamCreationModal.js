@@ -1,13 +1,13 @@
 "use client";
+import { apiFetch } from "@/utils/api/client";
 
 import { useState } from "react";
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 import { useAuth } from "../components/providers/AuthProvider";
 
-Modal.setAppElement("body");
 
 export default function ModJamCreationModal({ isOpen, authToken, onRequestClose, onCreated }) {
 	const t = useTranslations("ModJamsPage");
@@ -29,9 +29,8 @@ export default function ModJamCreationModal({ isOpen, authToken, onRequestClose,
 		payload.set("summary", formData.summary);
 
 		try {
-			const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/mod-jams`, {
+			const response = await apiFetch(`/mod-jams`, {
 				method: "POST",
-				headers: { Authorization: `Bearer ${authToken}` },
 				body: payload,
 			});
 			const data = await response.json().catch(() => ({}));

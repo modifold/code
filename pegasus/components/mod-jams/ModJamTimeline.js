@@ -1,25 +1,32 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useNow, useTranslations } from "next-intl";
+import { getJamTime } from "@/utils/jams/dates";
 
-function formatTimelineDate(value, now, locale, separator) {
+import { useHydrationTimeZone } from "@/utils/date/useHydrationTimeZone";
+
+function formatTimelineDate(value, now, locale, separator, timeZone) {
 	if(!value) {
 		return "";
 	}
 
-	const date = new Date(value);
+	const date = new Date(getJamTime(value, timeZone));
 	if(Number.isNaN(date.getTime())) {
 		return "";
 	}
 
 	const currentDate = new Date(now);
-	const isCurrentYear = date.getFullYear() === currentDate.getFullYear();
+	const isCurrentYear = timeZone
+		? date.getUTCFullYear() === currentDate.getUTCFullYear()
+		: date.getFullYear() === currentDate.getFullYear();
 	const dateText = new Intl.DateTimeFormat(locale, {
+		timeZone,
 		day: "numeric",
 		month: "long",
 		year: isCurrentYear ? undefined : "numeric",
 	}).format(date);
 	const timeText = new Intl.DateTimeFormat(locale, {
+		timeZone,
 		hour: "2-digit",
 		minute: "2-digit",
 		hour12: false,
@@ -56,15 +63,16 @@ function getTimelineProgress(milestones, now) {
 export default function ModJamTimeline({ jam }) {
 	const t = useTranslations("ModJamsPage");
 	const locale = useLocale();
-	const now = Date.now();
+	const now = useNow({ updateInterval: 30_000 }).getTime();
+	const timeZone = useHydrationTimeZone();
 	const dateTimeSeparator = t("timeline.dateTimeSeparator");
 	const submissionsStartsAt = jam.submissions_start_at || jam.starts_at;
 	const votingStartsAt = jam.voting_starts_at || jam.submissions_end_at;
-	const startTime = new Date(jam.starts_at).getTime();
-	const submissionsStartTime = new Date(submissionsStartsAt).getTime();
-	const submissionsTime = new Date(jam.submissions_end_at).getTime();
-	const votingStartTime = new Date(votingStartsAt).getTime();
-	const votingTime = new Date(jam.voting_end_at).getTime();
+	const startTime = getJamTime(jam.starts_at, timeZone);
+	const submissionsStartTime = getJamTime(submissionsStartsAt, timeZone);
+	const submissionsTime = getJamTime(jam.submissions_end_at, timeZone);
+	const votingStartTime = getJamTime(votingStartsAt, timeZone);
+	const votingTime = getJamTime(jam.voting_end_at, timeZone);
 	const milestones = [startTime, submissionsStartTime, submissionsTime, votingStartTime, votingTime];
 	const progress = getTimelineProgress(milestones, now);
 	const getStepClassName = (index, extraClassName = "") => {
@@ -85,7 +93,7 @@ export default function ModJamTimeline({ jam }) {
 					<span className="mod-jam-timeline__dot"></span>
 					<span className="mod-jam-timeline__copy">
 						<strong>{t("timeline.steps.start")}</strong>
-						<small>{formatTimelineDate(jam.starts_at, now, locale, dateTimeSeparator)}</small>
+						<small>{formatTimelineDate(jam.starts_at, now, locale, dateTimeSeparator, timeZone)}</small>
 					</span>
 				</div>
 
@@ -93,7 +101,7 @@ export default function ModJamTimeline({ jam }) {
 					<span className="mod-jam-timeline__dot"></span>
 					<span className="mod-jam-timeline__copy">
 						<strong>{t("timeline.steps.submissionsOpen")}</strong>
-						<small>{formatTimelineDate(submissionsStartsAt, now, locale, dateTimeSeparator)}</small>
+						<small>{formatTimelineDate(submissionsStartsAt, now, locale, dateTimeSeparator, timeZone)}</small>
 					</span>
 				</div>
 
@@ -101,7 +109,7 @@ export default function ModJamTimeline({ jam }) {
 					<span className="mod-jam-timeline__dot"></span>
 					<span className="mod-jam-timeline__copy">
 						<strong>{t("timeline.steps.submissionsClose")}</strong>
-						<small>{formatTimelineDate(jam.submissions_end_at, now, locale, dateTimeSeparator)}</small>
+						<small>{formatTimelineDate(jam.submissions_end_at, now, locale, dateTimeSeparator, timeZone)}</small>
 					</span>
 				</div>
 
@@ -109,7 +117,7 @@ export default function ModJamTimeline({ jam }) {
 					<span className="mod-jam-timeline__dot"></span>
 					<span className="mod-jam-timeline__copy">
 						<strong>{t("timeline.steps.votingOpen")}</strong>
-						<small>{formatTimelineDate(votingStartsAt, now, locale, dateTimeSeparator)}</small>
+						<small>{formatTimelineDate(votingStartsAt, now, locale, dateTimeSeparator, timeZone)}</small>
 					</span>
 				</div>
 
@@ -117,7 +125,7 @@ export default function ModJamTimeline({ jam }) {
 					<span className="mod-jam-timeline__dot"></span>
 					<span className="mod-jam-timeline__copy">
 						<strong>{t("timeline.steps.winnersAnnounced")}</strong>
-						<small>{formatTimelineDate(jam.voting_end_at, now, locale, dateTimeSeparator)}</small>
+						<small>{formatTimelineDate(jam.voting_end_at, now, locale, dateTimeSeparator, timeZone)}</small>
 					</span>
 				</div>
 			</div>

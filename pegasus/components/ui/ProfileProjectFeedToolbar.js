@@ -1,7 +1,9 @@
 "use client";
 
+import PaginationPages from "@/components/ui/PaginationPages";
+
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -44,25 +46,13 @@ export default function ProfileProjectFeedToolbar({ username, currentPage = 1, t
         router.push(getProjectsHref(1, nextSort));
     };
 
-    const getPageButtons = () => {
-        const maxButtons = 10;
-        let startPage = Math.max(1, currentPage - Math.floor(maxButtons / 2));
-        let endPage = Math.min(totalPages, startPage + maxButtons - 1);
-        if(endPage - startPage + 1 < maxButtons) {
-            startPage = Math.max(1, endPage - maxButtons + 1);
-        }
-
-        const buttons = [];
-        for(let i = startPage; i <= endPage; i++) {
-            buttons.push(
-                <Link prefetch={false} key={i} href={getProjectsHref(i)} className={`button button--size-m pagination-button ${currentPage === i ? "button--type-primary" : "button--type-secondary"}`} aria-current={currentPage === i ? "page" : undefined}>
-                    {i}
-                </Link>
-            );
-        }
-
-        return buttons;
-    };
+    const getPageButtons = () => (
+        <PaginationPages currentPage={currentPage} totalPages={totalPages} renderPage={(i) => (
+            <Link prefetch={false} key={i} href={getProjectsHref(i)} className={`button button--size-m pagination-button ${currentPage === i ? "button--type-primary" : "button--type-secondary"}`} aria-current={currentPage === i ? "page" : undefined}>
+                {i}
+            </Link>
+        )} />
+    );
 
     const renderPagination = () => totalPages > 1 ? (
         <div className="pagination-controls profile-project-feed__pagination">

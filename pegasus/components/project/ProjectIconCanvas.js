@@ -7,7 +7,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { loadBlockyModel } from "@/utils/prefabViewer/BlockyModelLoader";
+import { loadBlockyModel, ownBlockyModelResources } from "@/utils/prefabViewer/BlockyModelLoader";
 
 const EXPORT_SIZE = 512;
 const THUMBNAIL_CACHE_LIMIT = 160;
@@ -109,7 +109,8 @@ const loadIconModel = async (asset) => {
 		);
 	}
 
-	return loadBlockyModel(asset.modelUrl, asset.textureUrl || null, null, asset.sourcePath || asset.modelUrl);
+	const model = await loadBlockyModel(asset.modelUrl, asset.textureUrl || null, null, asset.sourcePath || asset.modelUrl);
+	return model ? ownBlockyModelResources(model) : null;
 };
 
 const prepareIconModel = (model) => {
@@ -184,27 +185,22 @@ const configureAlphaAwareAmbientOcclusion = (root, ambientOcclusionPass) => {
 };
 
 const disposeIconModel = (model) => {
+	const resources = new Set();
 	model.traverse((child) => {
-		if(!child.isMesh) {
-			return;
-		}
+		if(!child.isMesh) return;
 
-		child.geometry?.dispose();
+		resources.add(child.geometry);
 		const materials = Array.isArray(child.material) ? child.material : [child.material];
 		for(const material of materials) {
-			if(!material) {
-				continue;
-			}
+			if(!material) continue;
 
 			for(const value of Object.values(material)) {
-				if(value?.isTexture) {
-					value.dispose();
-				}
+				if(value?.isTexture) resources.add(value);
 			}
-
-			material.dispose?.();
+			resources.add(material);
 		}
 	});
+	for(const resource of resources) resource?.dispose();
 };
 
 const renderStaticThumbnail = async (asset, size, allowContextRetry = true) => {
@@ -287,15 +283,22 @@ const getThumbnailCacheKey = (asset, size) => `${asset.cacheKey || `${asset.kind
 
 export const getCachedProjectIconThumbnail = (cacheKey, size = 160) => thumbnailCache.get(`${cacheKey}:${size}`)?.result || "";
 
-export const renderProjectIconThumbnail = (asset, size = 160) => {
+export const renderProjectIconThumbnail = (asset, size = 160, shouldRender = () => true) => {
 	const cacheKey = getThumbnailCacheKey(asset, size);
 	const cached = thumbnailCache.get(cacheKey);
 	if(cached) {
+		if(!cached.result) cached.consumers.add(shouldRender);
 		return cached.result ? Promise.resolve(cached.result) : cached.request;
 	}
 
-	const entry = { request: null, result: "" };
-	const request = thumbnailRenderQueue.catch(() => undefined).then(() => renderStaticThumbnail(asset, size)).then((result) => {
+	const entry = { request: null, result: "", consumers: new Set([shouldRender]) };
+	const request = thumbnailRenderQueue.catch(() => undefined).then(() => {
+		if(!Array.from(entry.consumers).some((isActive) => isActive())) {
+			if(thumbnailCache.get(cacheKey) === entry) thumbnailCache.delete(cacheKey);
+			return "";
+		}
+		return renderStaticThumbnail(asset, size);
+	}).then((result) => {
 		entry.result = result;
 		return result;
 	});
@@ -306,7 +309,13 @@ export const renderProjectIconThumbnail = (asset, size = 160) => {
 		thumbnailCache.delete(thumbnailCache.keys().next().value);
 	}
 
-	request.catch(() => thumbnailCache.delete(cacheKey));
+	void request.then(
+		() => entry.consumers.clear(),
+		() => {
+			entry.consumers.clear();
+			if(thumbnailCache.get(cacheKey) === entry) thumbnailCache.delete(cacheKey);
+		},
+	);
 	return request;
 };
 
@@ -407,8 +416,17 @@ const ProjectIconCanvas = forwardRef(function ProjectIconCanvas({ asset, backgro
 
 		let disposed = false;
 		let releaseAmbientOcclusionMaterials = null;
+		let currentModel = null;
+		let groundShadow = null;
 		const container = containerRef.current;
-		const renderer = getPreviewRenderer();
+		let renderer;
+		try {
+			renderer = getPreviewRenderer();
+		} catch {
+			setStatus("error");
+			onStatusChange?.("error");
+			return;
+		}
 		const scene = new THREE.Scene();
 		const sceneBackground = createSceneBackground(backgroundRef.current);
 		scene.background = sceneBackground;
@@ -496,10 +514,13 @@ const ProjectIconCanvas = forwardRef(function ProjectIconCanvas({ asset, backgro
 
 		const loadAsset = async () => {
 			const model = await loadIconModel(asset);
-			if(disposed || !model) {
-				throw new Error("model_unavailable");
+			if(!model) throw new Error("model_unavailable");
+			if(disposed) {
+				disposeIconModel(model);
+				return;
 			}
 
+			currentModel = model;
 			const { size, center, radius } = prepareIconModel(model);
 			scene.add(model);
 			ambientOcclusionPass.updateGtaoMaterial({
@@ -575,6 +596,7 @@ const ProjectIconCanvas = forwardRef(function ProjectIconCanvas({ asset, backgro
 			shadow.rotation.x = -Math.PI / 2;
 			shadow.position.y = -0.012;
 			shadow.receiveShadow = true;
+			groundShadow = shadow;
 			scene.add(shadow);
 
 			keyLight.position.set(radius * 3.8, radius * 6, radius * 4.2);
@@ -610,6 +632,10 @@ const ProjectIconCanvas = forwardRef(function ProjectIconCanvas({ asset, backgro
 			controls.removeEventListener("change", render);
 			controls.dispose();
 			releaseAmbientOcclusionMaterials?.();
+			if(currentModel) disposeIconModel(currentModel);
+			groundShadow?.geometry.dispose();
+			groundShadow?.material.dispose();
+			keyLight.shadow.dispose();
 			ambientOcclusionPass.dispose();
 			outputPass.dispose();
 			composer.dispose();

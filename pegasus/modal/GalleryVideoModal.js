@@ -1,11 +1,7 @@
 "use client";
 
-import Modal from "react-modal";
+import Modal from "@/components/ui/AppModal";
 import { getYouTubeEmbedUrl, getYouTubeVideoId } from "@/utils/gallery/media";
-
-if(typeof window !== "undefined") {
-	Modal.setAppElement("body");
-}
 
 export default function GalleryVideoModal({ isOpen, onRequestClose, isLoading, videoForm, setVideoForm, onSubmit, t, tProject }) {
 	const previewVideoId = getYouTubeVideoId(videoForm.youtubeUrl);

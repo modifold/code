@@ -1,20 +1,19 @@
+const { imageUpload } = require("../../middleware/imageUpload");
+const { commitRequestImages, processImage, storeImageForRequest } = require("../../utils/images");
 const { logger } = require("../../packages/shared/logger");
 
 const express = require("express");
-const crypto = require("crypto");
 const { db } = require("../../config/db");
-const { clickhouse, hasClickHouseConfig } = require("../../config/clickhouse");
 const auth = require("../../middleware/auth");
+const { getProjectPlayersInLastDaysBySlug } = require("../../utils/projectPlayers");
 const { getCacheJson, setCacheJson, getCacheGeneration } = require("../../utils/cache");
 const router = express.Router();
-const multer = require("multer");
-const sharp = require("sharp");
-const fs = require("fs").promises;
-const path = require("path");
 const { sanitizePlainText, sanitizeSocialLinks, containsEmoji } = require("../../utils/sanitize");
 const { normalizeSlugInput, validateSlug, getSlugValidationMessage } = require("../../utils/slug");
 const { getUnlockedProfileBadges, getVisibleProfileBadge, normalizeProfileBadgeCode } = require("../../utils/profileBadges");
-const { buildSafeObjectFilename, deleteObject, deletePrefix, getPublicObjectKeyFromUrl, getPublicUrl, getUploadTempRoot, uploadFile } = require("../../utils/fileHosting");
+const { deleteProjects } = require("../../utils/projectDeletion");
+const { queueStorageDelete, queueStoragePrefixDelete } = require("../../utils/storageCleanupJobs");
+const { deleteObject, getPublicObjectKeyFromUrl } = require("../../utils/fileHosting");
 const { buildBooleanFullTextSearch, buildCursorPage, createCanonicalCacheKey, decodeCursor, getCursorContext, normalizeEnum, normalizeSearch, parsePagination } = require("../../utils/queryPagination");
 
 const deleteUserMediaUrl = async (url, userId) => {
@@ -24,146 +23,20 @@ const deleteUserMediaUrl = async (url, userId) => {
 	}
 };
 
-const storage = multer.diskStorage({
-	destination: async (req, file, cb) => {
-		try {
-			const destination = getUploadTempRoot();
-			await fs.mkdir(destination, { recursive: true });
-			cb(null, destination);
-		} catch(error) {
-			cb(error);
-		}
-    },
-    filename: (req, file, cb) => {
-        cb(null, buildSafeObjectFilename(file.originalname));
-    },
-});
+const uploadProfileImages = imageUpload({ maxMiB: 10, fields: ["avatar", "cover"] });
 
-const fileFilter = (req, file, cb) => {
-    const allowedTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
-    if(allowedTypes.includes(file.mimetype)) {
-        cb(null, true);
-    } else {
-        cb(new Error("Invalid file type. Only images (JPEG, PNG, GIF, WEBP) are allowed."), false);
-    }
-};
-
-const upload = multer({
-    storage,
-    limits: {
-        fileSize: 10 * 1024 * 1024,
-    },
-    fileFilter,
-});
-
-const getProjectPlayersInLastDaysBySlug = async ({ projectSlugs, days }) => {
-    const normalizedProjectSlugs = Array.isArray(projectSlugs) ? [...new Set(projectSlugs.map((slug) => String(slug || "").trim()).filter(Boolean))].sort() : [];
-    const safeDays = Math.max(1, Number.parseInt(String(days || 14), 10) || 14);
-    const countsBySlug = new Map(normalizedProjectSlugs.map((slug) => [slug, 0]));
-
-    if(!normalizedProjectSlugs.length || !hasClickHouseConfig || !clickhouse) {
-        return countsBySlug;
-    }
-
-    const playersCacheKeySeed = `v3_unique_server:${safeDays}:${normalizedProjectSlugs.join(",")}`;
-    const playersCacheHash = crypto.createHash("sha1").update(playersCacheKeySeed).digest("hex");
-    const playersCacheKey = `modifold_project_players_period_${playersCacheHash}`;
-    const cachedPlayersBySlug = await getCacheJson(playersCacheKey);
-    if(cachedPlayersBySlug && typeof cachedPlayersBySlug === "object") {
-        for(const slug of normalizedProjectSlugs) {
-            countsBySlug.set(slug, Math.max(0, Number(cachedPlayersBySlug[slug]) || 0));
-        }
-
-        return countsBySlug;
-    }
-
-    const escapedSlugs = normalizedProjectSlugs.map((slug) => `'${slug.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`).join(", ");
-
-    try {
-        const resultSet = await clickhouse.query({
-            query: `
-                SELECT
-                project_slug,
-                count() AS count
-                FROM (
-                    SELECT
-                    project_slug,
-                    server_uuid,
-                    max(players_online) AS max_players
-                    FROM mod_server_updates
-                    WHERE project_slug IN (${escapedSlugs})
-                    AND event_at >= toUInt32(toUnixTimestamp(now()) - ({interval_days:UInt32} * 86400))
-                    AND event_at <= now()
-                    GROUP BY project_slug, server_uuid
-                    HAVING max_players > 0
-                )
-                GROUP BY project_slug
-            `,
-            query_params: {
-                interval_days: safeDays,
-            },
-            format: "JSONEachRow",
-        });
-
-        const rows = await resultSet.json();
-        for(const row of rows) {
-            const slug = String(row.project_slug || "").trim();
-            if(!slug) {
-                continue;
-            }
-
-            countsBySlug.set(slug, Math.max(0, Number(row.count) || 0));
-        }
-
-        await setCacheJson(playersCacheKey, Object.fromEntries(countsBySlug.entries()), 60 * 5);
-    } catch (error) {
-        logger.warn("Failed to fetch project players for period:", error.message);
-    }
-
-    return countsBySlug;
-};
-
-const convertImageToWebp = async (file) => {
-    if(!file) {
-        return file;
-    }
-
-    const mimeType = (file.mimetype || "").toLowerCase();
-    if(mimeType === "image/gif") {
-        return file;
-    }
-
-    const fileNameWithoutExt = path.parse(file.filename).name;
-    const webpFilename = `${fileNameWithoutExt}.webp`;
-    const webpPath = path.join(path.dirname(file.path), webpFilename);
-
-    const webpBuffer = await sharp(file.path).rotate().webp({ quality: 82, effort: 4 }).toBuffer();
-
-    await fs.writeFile(webpPath, webpBuffer);
-    if(webpPath !== file.path) {
-        await fs.unlink(file.path);
-    }
-
-    return {
-        ...file,
-        filename: webpFilename,
-        path: webpPath,
-        mimetype: "image/webp",
-    };
-};
-
-router.put("/me", auth, upload.fields([{ name: "avatar" }, { name: "cover" }]), async (req, res) => {
+router.put("/me", auth, uploadProfileImages, async (req, res) => {
     const { username, slug, description, social_links } = req.body;
     let avatarFile = req.files?.avatar?.[0];
     let coverFile = req.files?.cover?.[0];
 
     try {
         if(avatarFile) {
-            avatarFile = await convertImageToWebp(avatarFile);
+            avatarFile = await processImage(avatarFile.buffer);
         }
 
         if(coverFile) {
-            coverFile = await convertImageToWebp(coverFile);
+            coverFile = await processImage(coverFile.buffer);
         }
 
         const [currentUserRows] = await db.query("SELECT slug, avatar, cover FROM users WHERE id = ? LIMIT 1", [req.user.id]);
@@ -183,15 +56,11 @@ router.put("/me", auth, upload.fields([{ name: "avatar" }, { name: "cover" }]), 
         }
 
         if(avatarFile) {
-            const objectKey = `users/${req.user.id}/avatar/${avatarFile.filename}`;
-            await uploadFile({ key: objectKey, filePath: avatarFile.path, contentType: avatarFile.mimetype });
-            updates.avatar = getPublicUrl(objectKey);
+            updates.avatar = await storeImageForRequest(req, `users/${req.user.id}/avatar`, avatarFile);
         }
 
         if(coverFile) {
-            const objectKey = `users/${req.user.id}/cover/${coverFile.filename}`;
-            await uploadFile({ key: objectKey, filePath: coverFile.path, contentType: coverFile.mimetype });
-            updates.cover = getPublicUrl(objectKey);
+            updates.cover = await storeImageForRequest(req, `users/${req.user.id}/cover`, coverFile);
         }
 
         if(description !== undefined) {
@@ -227,6 +96,7 @@ router.put("/me", auth, upload.fields([{ name: "avatar" }, { name: "cover" }]), 
         }
 
         await db.query("UPDATE users SET ? WHERE id = ?", [updates, req.user.id]);
+		commitRequestImages(req);
 
 		if(updates.avatar && currentUser.avatar !== updates.avatar) {
 			await deleteUserMediaUrl(currentUser.avatar, req.user.id).catch((error) => {
@@ -251,7 +121,7 @@ router.put("/me", auth, upload.fields([{ name: "avatar" }, { name: "cover" }]), 
         res.json(updatedUser[0]);
     } catch (error) {
         logger.error("Error updating user:", error);
-        res.status(500).json({ message: "Error updating user", error: error.message });
+        res.status(error.statusCode || 500).json({ message: error.statusCode ? error.message : "Error updating user" });
     }
 });
 
@@ -892,63 +762,35 @@ router.get("/:username", async (req, res) => {
 });
 
 router.delete("/me", auth, async (req, res) => {
-    try {
-        const userId = req.user.id;
-		const [userMediaRows] = await db.query("SELECT avatar, cover FROM users WHERE id = ? LIMIT 1", [userId]);
+	const userId = req.user.id;
+	const connection = await db.getConnection();
+	try {
+		await connection.beginTransaction();
+		const [[user]] = await connection.query("SELECT avatar, cover FROM users WHERE id = ? FOR UPDATE", [userId]);
+		if(user) {
+			const [projects] = await connection.query("SELECT id, slug FROM projects WHERE user_id = ? ORDER BY id FOR UPDATE", [userId]);
+			await deleteProjects(connection, projects);
 
-        const [projects] = await db.query(`SELECT id, slug FROM projects WHERE user_id = ?`, [userId]);
+			await queueStoragePrefixDelete(connection, `users/${userId}`, "public");
+			for(const mediaUrl of [user.avatar, user.cover].filter(Boolean)) {
+				const key = getPublicObjectKeyFromUrl(mediaUrl);
+				if(key && !key.includes("/")) {
+					await queueStorageDelete(connection, key, "public");
+				}
+			}
 
-        const projectIds = projects.map((p) => p.id);
-        const projectSlugs = projects.map((p) => p.slug).filter(Boolean);
-
-        if(projectIds.length > 0) {
-            for(const projectId of projectIds) {
-                try {
-					await Promise.all([
-						deletePrefix(`projects/${projectId}`),
-						deletePrefix(`quarantine/projects/${projectId}`, "private"),
-					]);
-                } catch (err) {
-                    logger.warn(`Не удалось удалить файлы проекта ${projectId}:`, err);
-                }
-            }
-
-            await db.query("DELETE FROM project_versions WHERE project_id IN (?)", [projectIds]);
-            await db.query("DELETE FROM project_gallery WHERE project_id IN (?)", [projectIds]);
-			await db.query("DELETE FROM project_likes WHERE project_id IN (?)", [projectIds]);
-            await db.query("DELETE FROM project_ad_impressions WHERE project_id IN (?)", [projectIds]);
-
-            if(hasClickHouseConfig && clickhouse && projectSlugs.length > 0) {
-                const escapedProjectSlugs = projectSlugs.map((slug) => `'${String(slug).replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`).join(", ");
-
-                await clickhouse.command({
-                    query: `ALTER TABLE project_events DELETE WHERE project_slug IN (${escapedProjectSlugs})`,
-                });
-            }
-
-            await db.query("DELETE FROM projects WHERE id IN (?)", [projectIds]);
-        }
-
-        await deletePrefix(`users/${userId}`).catch((error) => {
-			logger.warn(`Не удалось удалить медиа пользователя ${userId}:`, error);
-		});
-		for(const mediaUrl of [userMediaRows[0]?.avatar, userMediaRows[0]?.cover].filter(Boolean)) {
-			await deleteUserMediaUrl(mediaUrl, userId).catch((error) => {
-				logger.warn(`Не удалось удалить старый медиафайл пользователя ${userId}:`, error);
-			});
+			await connection.query("DELETE FROM api_tokens WHERE user_id = ?", [userId]);
+			await connection.query("DELETE FROM users WHERE id = ?", [userId]);
 		}
-
-        await db.query("DELETE FROM users WHERE id = ?", [userId]);
-
-        res.json({ success: true, message: "Account and all related data successfully deleted" });
-    } catch (error) {
-        logger.error("Error deleting account:", error);
-        res.status(500).json({
-            success: false,
-            message: "Failed to delete account",
-            error: error.message,
-        });
-    }
+		await connection.commit();
+		return res.json({ success: true, message: "Account deleted and related data cleanup queued" });
+	} catch(error) {
+		await connection.rollback();
+		logger.error("Error deleting account:", error);
+		return res.status(500).json({ success: false, message: "Failed to delete account" });
+	} finally {
+		connection.release();
+	}
 });
 
 module.exports = router;

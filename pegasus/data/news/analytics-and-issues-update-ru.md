@@ -19,7 +19,7 @@ locale: ru
 
 Мы сделали **Modifold Analytics Plugin**: после интеграции в проекте на Modifold появятся расширенные графики с количеством игроков и активных серверов.
 
-Исходный код открыт на GitHub: [modifold-website/analytics](https://github.com/modifold-website/analytics)
+Исходный код открыт на GitHub: [modifold/analytics](https://github.com/modifold/analytics)
 
 ### Что вы получите
 
@@ -34,7 +34,7 @@ locale: ru
 - Maven
 - Gson
 
-1. Скопируйте файл `src/main/java/com/modifold/ModifoldAnalytics.java` из [modifold-website/analytics](https://github.com/modifold-website/analytics/blob/main/src/main/java/com/modifold/ModifoldAnalytics.java) в исходники вашего мода.
+1. Скопируйте файл `src/main/java/com/modifold/ModifoldAnalytics.java` из [modifold/analytics](https://github.com/modifold/analytics/blob/main/src/main/java/com/modifold/ModifoldAnalytics.java) в исходники вашего мода.
 2. При необходимости измените строку `package` под структуру вашего проекта.
 3. Убедитесь, что `Gson` доступен в runtime/build вашего мода.
 4. Инициализируйте аналитику на старте мода/плагина (этап setup/init):

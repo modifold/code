@@ -1,11 +1,6 @@
-"use client";
-
-import Link from "next/link";
-import { useState } from "react";
+import Link from "@/components/ui/AppLink";
 import { useLocale, useTranslations } from "next-intl";
-import LoginModal from "@/modal/LoginModal";
-import ProjectCreationModal from "@/modal/ProjectCreationModal";
-import { useAuth } from "@/components/providers/AuthProvider";
+import { HomeAuthActions, HomeAccountAction } from "./HomeAuthActions";
 import HomeAnalyticsSection from "@/components/ui/HomeAnalyticsSection";
 import DiscoverProjectRail from "@/components/pages/discover/DiscoverProjectRail";
 import PopularCategories from "@/components/pages/discover/PopularCategories";
@@ -48,11 +43,8 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 	const t = useTranslations("HomePage");
 	const tDiscover = useTranslations("DiscoverPage");
 	const tCategoryLabels = useTranslations("CategoryLabels");
-	const { isLoggedIn } = useAuth();
 	const activeLocale = useLocale();
 	const currentLocale = activeLocale || locale || "en";
-	const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
-	const [isProjectCreationModalOpen, setIsProjectCreationModalOpen] = useState(false);
 	const weeklyPopular = discoverData?.weeklyPopular || [];
 	const recentlyUpdated = discoverData?.recentlyUpdated || [];
 	const popularCategories = discoverData?.popularCategories || [];
@@ -62,23 +54,9 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 	const [heroTitleBefore, heroTitleAfter] = heroTitle.split(hytaleToken);
 	const heroHasToken = heroTitle.includes(hytaleToken);
 
-	const handlePublishProject = () => {
-		if(isLoggedIn) {
-			setIsLoginModalOpen(false);
-			setIsProjectCreationModalOpen(true);
-			return;
-		}
-
-		setIsProjectCreationModalOpen(false);
-		setIsLoginModalOpen(true);
-	};
-	const closeModals = () => {
-		setIsLoginModalOpen(false);
-		setIsProjectCreationModalOpen(false);
-	};
 
 	return (
-		<>
+		<HomeAuthActions authToken={authToken}>
 			<img src="/images/background-home.webp?v=1" className="fixed-background-teleport fixed-background-teleport--home" alt="" />
 
 			<main className="layout home-page">
@@ -94,6 +72,7 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 									<>
 										{heroTitleBefore}
 										<HytaleWordmark/>
+										{currentLocale === "ru" && <br/>}
 										{heroTitleAfter}
 									</>
 								) : heroTitle}
@@ -111,27 +90,7 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 									{t("exploreMods")}
 								</Link>
 
-								{isLoggedIn ? (
-									<Link prefetch={false} href="/dashboard" className="button button--size-xl button--type-secondary button--with-icon button--active-transform">
-										<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-											<rect width="7" height="18" x="3" y="3" rx="1"/>
-											<rect width="7" height="7" x="14" y="3" rx="1"/>
-											<rect width="7" height="7" x="14" y="14" rx="1"/>
-										</svg>
-
-										{t("dashboardCta")}
-									</Link>
-								) : (
-									<button className="button button--size-xl button--type-secondary button--with-icon button--active-transform" type="button" onClick={() => setIsLoginModalOpen(true)}>
-										<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-											<path d="m10 17 5-5-5-5"/>
-											<path d="M15 12H3"/>
-											<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
-										</svg>
-
-										{t("loginCta")}
-									</button>
-								)}
+								<HomeAccountAction />
 							</div>
 						</div>
 					</div>
@@ -147,8 +106,8 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 					</div>
 
 					<div className="home-discovery-section__content">
-						<DiscoverProjectRail title={t("discovery.popularTitle")} titleIcon={<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg>} projects={weeklyPopular.slice(0, 10)} t={tDiscover} tCategoryLabels={tCategoryLabels} viewAllHref="/discover" />
-						<DiscoverProjectRail title={t("discovery.updatedTitle")} titleIcon={<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/></svg>} projects={recentlyUpdated.slice(0, 10)} t={tDiscover} tCategoryLabels={tCategoryLabels} viewAllHref="/discover" />
+						<DiscoverProjectRail title={t("discovery.popularTitle")} titleIcon={<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg>} projects={weeklyPopular.slice(0, 10)} viewAllHref="/discover" />
+						<DiscoverProjectRail title={t("discovery.updatedTitle")} titleIcon={<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/></svg>} projects={recentlyUpdated.slice(0, 10)} viewAllHref="/discover" />
 						<PopularCategories categories={popularCategories.slice(0, 6)} tCategoryLabels={tCategoryLabels} t={tDiscover} />
 					</div>
 				</section>
@@ -206,112 +165,57 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 					</div>
 				</section>
 
-				<section className="home-safety-section">
-					<div className="home-safety-upload-demo" role="img" aria-label={t("safety.animationLabel")}>
-						<svg className="home-safety-upload-demo__animation" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 310" fill="none" aria-hidden="true">
-							<g className="home-safety-upload-demo__target" transform="translate(280 110)">
-								<g className="home-safety-upload-demo__upload-target">
-									<circle className="home-safety-upload-demo__target-background" r="45"/>
-									<circle className="home-safety-upload-demo__progress" r="45" pathLength="100" transform="rotate(-90)"/>
-									<g transform="translate(-18 -18) scale(1.5)" strokeWidth="2">
-										<path d="M12 3v12"/>
-										<path d="m17 8-5-5-5 5"/>
-										<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-									</g>
-								</g>
-
-								<g className="home-safety-upload-demo__success-icon">
-									<circle r="50"/>
-									<g transform="translate(-24 -24) scale(2)">
-										<path d="M20 6 9 17l-5-5"/>
-									</g>
-								</g>
-
-								<g className="home-safety-upload-demo__moderator-icon">
-									<circle r="50"/>
-									<g transform="translate(-18 -18) scale(1.5)">
-										<path d="m3 6 3 1m0 0-3 9a5 5 0 0 0 6.001 0M6 7l3 9M6 7l6-2m6 2 3-1m-3 1-3 9a5 5 0 0 0 6.001 0M18 7l3 9m-3-9-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/>
-									</g>
-								</g>
-							</g>
-
-							<g transform="translate(190 188)">
-								<g className="home-safety-upload-demo__file">
-									<rect className="home-safety-upload-demo__file-background" width="180" height="74" rx="16"/>
-									<g className="home-safety-upload-demo__file-icon" transform="translate(20 15) scale(1.7)">
-										<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/>
-										<path d="M14 2v5a1 1 0 0 0 1 1h5"/>
-									</g>
-									<path className="home-safety-upload-demo__file-line" d="M78 29h70"/>
-									<path className="home-safety-upload-demo__file-line" d="M78 45h52"/>
-								</g>
-							</g>
-
-							<g transform="translate(380 245)">
-								<g className="home-safety-upload-demo__cursor">
-									<path className="home-safety-upload-demo__cursor-fill" d="M2 2v31l8-8 8 17 8-4-8-17h12z"/>
-									<circle className="home-safety-upload-demo__cursor-click" cx="1" cy="1" r="14"/>
-								</g>
-							</g>
+				<section className="home-safety-section" aria-labelledby="home-safety-title">
+					<div className="home-safety-section__backdrop" aria-hidden="true">
+						<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="0.7" strokeLinecap="round" strokeLinejoin="round">
+							<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
 						</svg>
-
-						<div className="home-safety-upload-demo__transfer-progress" aria-hidden="true">
-							<div className="home-safety-upload-demo__transfer-copy">
-								<span>{t("safety.uploadedLabel")}</span>
-								<strong>
-									<span className="home-safety-upload-demo__transfer-values">
-										<span>64 KB / 10 MB</span>
-										<span>2.6 MB / 10 MB</span>
-										<span>5.1 MB / 10 MB</span>
-										<span>7.8 MB / 10 MB</span>
-										<span>10 MB / 10 MB</span>
-									</span>
-								</strong>
-							</div>
-
-							<span className="home-safety-upload-demo__transfer-track">
-								<span/>
-							</span>
-						</div>
-
-						<div className="home-safety-upload-demo__statuses">
-							<div className="home-safety-upload-demo__status home-safety-upload-demo__status--queued">
-								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-									<circle cx="12" cy="12" r="10"/>
-									<path d="M12 6v6l4 2"/>
-								</svg>
-
-								<strong>{t("safety.queuedTitle")}</strong>
-							</div>
-
-							<div className="home-safety-upload-demo__status home-safety-upload-demo__status--reviewing">
-								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-									<path d="m3 6 3 1m0 0-3 9a5 5 0 0 0 6.001 0M6 7l3 9M6 7l6-2m6 2 3-1m-3 1-3 9a5 5 0 0 0 6.001 0M18 7l3 9m-3-9-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/>
-								</svg>
-								
-								<strong>{t("safety.reviewingTitle")}</strong>
-							</div>
-
-							<div className="home-safety-upload-demo__status home-safety-upload-demo__status--published">
-								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-									<path d="M20 6 9 17l-5-5"/>
-								</svg>
-
-								<strong>{t("safety.publishedTitle")}</strong>
-							</div>
-						</div>
 					</div>
 
 					<div className="home-safety-section__copy">
 						<span className="home-pill home-pill--safety">{t("safety.badge")}</span>
 						
-						<h2 className="home-section-title">{t("safety.title")}</h2>
+						<h2 className="home-section-title" id="home-safety-title">{t("safety.title")}</h2>
 						
 						<p className="home-section-lead">{t("safety.lead")}</p>
 					</div>
+
+					<div className="home-safety-section__grid">
+						<article className="home-player-tool home-safety-tool">
+							<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+								<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/>
+							</svg>
+
+							<h3>{t("safety.scanTitle")}</h3>
+							
+							<p>{t("safety.scanText")}</p>
+						</article>
+
+						<article className="home-player-tool home-safety-tool">
+							<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+								<circle cx="12" cy="8" r="4"/>
+								<path d="M5 21a7 7 0 0 1 14 0"/>
+							</svg>
+							
+							<h3>{t("safety.reviewTitle")}</h3>
+							
+							<p>{t("safety.reviewText")}</p>
+						</article>
+
+						<article className="home-player-tool home-safety-tool">
+							<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+								<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/>
+								<path d="m9 12 2 2 4-4"/>
+							</svg>
+							
+							<h3>{t("safety.decisionTitle")}</h3>
+							
+							<p>{t("safety.decisionText")}</p>
+						</article>
+					</div>
 				</section>
 
-				<HomeAnalyticsSection t={t} onPublish={handlePublishProject}/>
+				<HomeAnalyticsSection t={t} />
 
 				<section className="home-open-source-section">
 					<div className="home-api-showcase" role="region" aria-label={t("openSource.codeLabel")}>
@@ -326,8 +230,8 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 
 							<pre><code>
 								<span className="home-api-code__line"><span className="home-api-code__token--keyword">const</span>{" response = "}<span className="home-api-code__token--keyword">await</span>{" "}<span className="home-api-code__token--function">fetch</span>{"("}</span>
-								<span className="home-api-code__line">{"  "}<span className="home-api-code__token--string">"https://api.modifold.com/v1/projects/mermaids"</span>{","}</span>
-								<span className="home-api-code__line">{"  { "}<span className="home-api-code__token--property">method</span>{": "}<span className="home-api-code__token--string">"GET"</span>{" }"}</span>
+								<span className="home-api-code__line">{"  "}<span className="home-api-code__token--string">{"\"https://api.modifold.com/v1/projects/mermaids\""}</span>{","}</span>
+								<span className="home-api-code__line">{"  { "}<span className="home-api-code__token--property">method</span>{": "}<span className="home-api-code__token--string">{"\"GET\""}</span>{" }"}</span>
 								<span className="home-api-code__line">{");"}</span>
 								<span className="home-api-code__line" aria-hidden="true">&nbsp;</span>
 								<span className="home-api-code__line"><span className="home-api-code__token--keyword">const</span>{" json = "}<span className="home-api-code__token--keyword">await</span>{" response."}<span className="home-api-code__token--function">json</span>{"();"}</span>
@@ -354,7 +258,7 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 								{t("openSource.docsCta")}
 							</a>
 
-							<a href="https://github.com/modifold-website" className="button button--size-xl button--type-secondary button--with-icon button--active-transform" target="_blank" rel="noopener noreferrer">
+							<a href="https://github.com/modifold" className="button button--size-xl button--type-secondary button--with-icon button--active-transform" target="_blank" rel="noopener noreferrer">
 								<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
 									<polyline points="16 18 22 12 16 6"/>
 									<polyline points="8 6 2 12 8 18"/>
@@ -399,9 +303,6 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 					</div>
 				</section>
 			</main>
-
-			<LoginModal isOpen={isLoginModalOpen} onClose={closeModals}/>
-			<ProjectCreationModal isOpen={isProjectCreationModalOpen} authToken={authToken} onRequestClose={closeModals}/>
-		</>
+		</HomeAuthActions>
 	);
 }

@@ -2,6 +2,21 @@
 
 import React, { useEffect, useId, useRef, useState } from "react";
 
+let mermaidPromise;
+
+function getMermaid() {
+    mermaidPromise ||= import("mermaid").then((module) => {
+        const mermaid = module.default ?? module;
+        mermaid.initialize({ startOnLoad: false, securityLevel: "strict" });
+        return mermaid;
+    }).catch((error) => {
+        mermaidPromise = undefined;
+        throw error;
+    });
+    
+    return mermaidPromise;
+}
+
 export default function MermaidDiagram({ code }) {
     const containerRef = useRef(null);
     const [error, setError] = useState(null);
@@ -9,31 +24,24 @@ export default function MermaidDiagram({ code }) {
 
     useEffect(() => {
         let isActive = true;
+        const container = containerRef.current;
+        if(!container) return;
+        container.replaceChildren();
+        setError(null);
 
         const renderDiagram = async () => {
-            if(!containerRef.current) {
-                return;
-            }
-
-            setError(null);
-
             try {
-                const mermaidModule = await import("mermaid");
-                const mermaid = mermaidModule.default ?? mermaidModule;
-                mermaid.initialize({
-                    startOnLoad: false,
-                    securityLevel: "strict",
-                });
-
+                const mermaid = await getMermaid();
+                if(!isActive) return;
                 const { svg, bindFunctions } = await mermaid.render(`mermaid-${diagramId}`, code);
 
-                if(!isActive || !containerRef.current) {
+                if(!isActive) {
                     return;
                 }
 
-                containerRef.current.innerHTML = svg;
+                container.innerHTML = svg;
                 if(typeof bindFunctions === "function") {
-                    bindFunctions(containerRef.current);
+                    bindFunctions(container);
                 }
             } catch (err) {
                 if(isActive) {
@@ -48,6 +56,7 @@ export default function MermaidDiagram({ code }) {
 
         return () => {
             isActive = false;
+            container.replaceChildren();
         };
     }, [code, diagramId]);
 

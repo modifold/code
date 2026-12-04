@@ -1,10 +1,13 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useSelectedLayoutSegment } from "next/navigation";
 
 export default function BrowseBackground() {
-    const pathname = usePathname();
-	const src = pathname?.startsWith("/worlds") || pathname?.startsWith("/prefabs") ? "/images/background-worlds.webp" : pathname?.startsWith("/modpacks") ? "/images/background-modpacks.webp" : "/images/background-mods.webp";
+	const segment = useSelectedLayoutSegment();
 
-    return <img src={src} className="fixed-background-teleport" alt="" aria-hidden="true" />;
+	if(!["mods", "prefabs", "worlds"].includes(segment)) {
+		return null;
+	}
+
+	return <img src="/images/background-home.webp?v=1" className="fixed-background-teleport fixed-background-teleport--home" alt="" />;
 }

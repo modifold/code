@@ -27,16 +27,18 @@ const createRipple = (event, target) => {
     ripple.style.top = `${y}px`;
     ripple.style.width = `${size * 2}px`;
     ripple.style.height = `${size * 2}px`;
-    ripple.addEventListener("animationend", () => ripple.remove(), { once: true });
     target.appendChild(ripple);
+    return ripple;
 };
 
 export default function RippleEffects() {
     useEffect(() => {
+        const pendingRipples = new Set();
         const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
         const updateReducedEffects = () => {
             if(mediaQuery.matches) {
+                pendingRipples.forEach((remove) => remove());
                 document.documentElement.setAttribute("data-effects", "reduced");
             } else {
                 document.documentElement.removeAttribute("data-effects");
@@ -58,7 +60,16 @@ export default function RippleEffects() {
                 return;
             }
 
-            createRipple(event, rippleTarget);
+            const ripple = createRipple(event, rippleTarget);
+            const remove = () => {
+                clearTimeout(timeout);
+                pendingRipples.delete(remove);
+                ripple.remove();
+            };
+            const timeout = setTimeout(remove, 1500);
+            pendingRipples.add(remove);
+            ripple.addEventListener("animationend", remove, { once: true });
+            ripple.addEventListener("animationcancel", remove, { once: true });
         };
 
         updateReducedEffects();
@@ -66,6 +77,8 @@ export default function RippleEffects() {
         document.addEventListener("pointerdown", handlePointerDown, { passive: true });
 
         return () => {
+            pendingRipples.forEach((remove) => remove());
+            document.documentElement.removeAttribute("data-effects");
             mediaQuery.removeEventListener("change", updateReducedEffects);
             document.removeEventListener("pointerdown", handlePointerDown);
         };

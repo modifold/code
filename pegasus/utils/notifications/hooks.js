@@ -1,41 +1,24 @@
 "use client";
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiClient, getAuthHeaders, getAuthToken } from "@/utils/api/client";
+import { useAuth } from "@/components/providers/AuthProvider";
+import { apiClient } from "@/utils/api/client";
 import { notificationQueryKeys } from "@/utils/notifications/queryKeys";
 
 const NOTIFICATIONS_PAGE_SIZE = 20;
 
 export const getNotificationUserKey = (user) => user?.id || user?.slug || user?.username || "current";
 
-async function fetchUnreadNotificationsCount({ authToken, signal }) {
-    const token = getAuthToken(authToken);
-    if(!token) {
-        return 0;
-    }
-
+async function fetchUnreadNotificationsCount({ signal }) {
     const response = await apiClient.get("/notifications/unread-count", {
-        headers: getAuthHeaders(token),
         signal,
     });
 
     return Math.max(0, Number(response.data?.unreadCount || 0));
 }
 
-async function fetchNotificationsPage({ authToken, pageParam = 1, signal, tzOffset }) {
-    const token = getAuthToken(authToken);
-    if(!token) {
-        return {
-            notifications: [],
-            pagination: {
-                page: 1,
-                totalPages: 1,
-            },
-        };
-    }
-
+async function fetchNotificationsPage({ pageParam = 1, signal, tzOffset }) {
     const response = await apiClient.get("/notifications", {
-        headers: getAuthHeaders(token),
         params: {
             page: pageParam,
             limit: NOTIFICATIONS_PAGE_SIZE,
@@ -72,7 +55,7 @@ export function useUnreadNotificationsCount({ authToken, enabled = true, isLogge
 
     return useQuery({
         queryKey: notificationQueryKeys.unreadCount(userKey),
-        queryFn: ({ signal }) => fetchUnreadNotificationsCount({ authToken, signal }),
+        queryFn: ({ signal }) => fetchUnreadNotificationsCount({ signal }),
         enabled: Boolean(isLoggedIn && enabled),
         refetchInterval: 60 * 1000,
         staleTime: 30 * 1000,
@@ -85,7 +68,7 @@ export function useNotificationsFeed({ authToken, initialDataLoaded, initialNoti
 
     return useInfiniteQuery({
         queryKey: notificationQueryKeys.list({ userKey, tzOffset }),
-        queryFn: ({ pageParam, signal }) => fetchNotificationsPage({ authToken, pageParam, signal, tzOffset }),
+        queryFn: ({ pageParam, signal }) => fetchNotificationsPage({ pageParam, signal, tzOffset }),
         enabled: Boolean(isLoggedIn),
         initialPageParam: 1,
         getNextPageParam: (lastPage) => {
@@ -114,45 +97,44 @@ export function useMarkNotificationsRead({ authToken, user }) {
     const userKey = getNotificationUserKey(user);
 
     return useMutation({
-        mutationFn: () => apiClient.post("/notifications/mark-all-read", {}, {
-            headers: getAuthHeaders(authToken),
-        }),
+        mutationFn: () => apiClient.post("/notifications/mark-all-read", {}),
         onSuccess: () => {
-            queryClient.setQueryData(notificationQueryKeys.unreadCount(userKey), 0);
+            queryClient.invalidateQueries({ queryKey: notificationQueryKeys.unreadCount(userKey) });
+            queryClient.invalidateQueries({ queryKey: notificationQueryKeys.listForViewer(userKey) });
         },
     });
 }
 
-export function useOrganizationInviteAction({ authToken }) {
+export function useOrganizationInviteAction() {
+    const { user } = useAuth();
+    const userKey = getNotificationUserKey(user);
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: ({ inviteId, action }) => apiClient.post(`/organizations/invites/${inviteId}/${action}`, {}, {
-            headers: getAuthHeaders(authToken),
-        }),
+        mutationFn: ({ inviteId, action }) => apiClient.post(`/organizations/invites/${inviteId}/${action}`, {}),
         onSuccess: (_data, variables) => {
             queryClient.setQueriesData(
-                { queryKey: notificationQueryKeys.listRoot },
+                { queryKey: notificationQueryKeys.listForViewer(userKey) },
                 (oldData) => removeNotificationFromPages(oldData, variables.notificationId)
             );
-            queryClient.invalidateQueries({ queryKey: notificationQueryKeys.unreadCountRoot });
+            queryClient.invalidateQueries({ queryKey: notificationQueryKeys.unreadCount(userKey) });
         },
     });
 }
 
-export function useProjectCollaboratorInviteAction({ authToken }) {
+export function useProjectCollaboratorInviteAction() {
+	const { user } = useAuth();
+	const userKey = getNotificationUserKey(user);
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: ({ inviteId, action }) => apiClient.post(`/projects/collaborator-invitations/${inviteId}/${action}`, {}, {
-			headers: getAuthHeaders(authToken),
-		}),
+		mutationFn: ({ inviteId, action }) => apiClient.post(`/projects/collaborator-invitations/${inviteId}/${action}`, {}),
 		onSuccess: (_data, variables) => {
 			queryClient.setQueriesData(
-				{ queryKey: notificationQueryKeys.listRoot },
+				{ queryKey: notificationQueryKeys.listForViewer(userKey) },
 				(oldData) => removeNotificationFromPages(oldData, variables.notificationId)
 			);
-			queryClient.invalidateQueries({ queryKey: notificationQueryKeys.unreadCountRoot });
+			queryClient.invalidateQueries({ queryKey: notificationQueryKeys.unreadCount(userKey) });
 		},
 	});
 }

@@ -3,7 +3,7 @@ const crypto = require("crypto");
 const { db } = require("../config/db");
 const { enqueueJob } = require("./asyncJobs");
 
-const DOWNLOAD_DEDUPE_TTL_SECONDS = Math.max(1, Number(process.env.DOWNLOAD_DEDUPE_TTL_SECONDS) || 6 * 60 * 60);
+const DOWNLOAD_DEDUPE_TTL_SECONDS = 6 * 60 * 60;
 const DOWNLOAD_DEDUPE_LIMIT = Math.max(1, Number(process.env.DOWNLOAD_DEDUPE_LIMIT) || 1);
 
 const getIdentityHash = ({ ipIdentity, projectId }) => {

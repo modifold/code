@@ -1,4 +1,5 @@
 {
+  "AppError": {"title": "Sayfa yüklenemedi", "retry": "Tekrar dene"},
   "pageTitle": {
     "discover": "İçeriği keşfet - Modifold",
     "mods": "Modlar - Modifold",
@@ -7,6 +8,8 @@
     "prefabs": "Prefablar - Modifold"
   },
   "Common": {
+    "close": "Kapat",
+    "discardDraft": {"title": "Değişiklikler silinsin mi?", "continue": "Düzenlemeye devam et", "discard": "Değişiklikleri sil"},
 	"nameEmoji": "Adlarda emoji kullanılamaz.",
     "downloadsTooltip": "{count, plural, one {# indirme} other {# indirme}}"
   },
@@ -43,10 +46,9 @@
       "title": "Mod jamleri — Modifold",
       "description": "Topluluk mod jamlerini keşfedin, yaratıcı etkinliklere katılın, oy verin ve sonuçları Modifold'da görün."
     },
-    "title": "Topluluk mod jamleri",
-    "description": "Yaratıcı etkinliklere katılın, topluluğun neler yaptığını keşfedin, favorilerinize oy verin ve biten etkinliklere geri dönün.",
+    "title": "Kendi mod jamini düzenle",
+    "description": "Topluluğunu bir araya getir: mod jam oluştur, katılımcıları davet et ve eserlerini Modifold’da paylaş.",
     "create": "Mod jam oluştur",
-    "createFirst": "Mod jam oluştur",
     "loginToCreate": "Mod jam oluşturmak için giriş yapın",
     "statsLabel": "Mod jam istatistikleri",
     "stats": {
@@ -58,7 +60,8 @@
     "catalogDescription": "Topluluğun onaylanmış aktif ve tamamlanmış etkinlikleri.",
     "filtersLabel": "Mod jam filtreleri",
     "sidebar": {
-      "status": "Filtreler"
+      "status": "Filtreler",
+      "filterStatus": "Durum"
     },
     "links": {
       "title": "Bağlantılar",
@@ -312,7 +315,7 @@
     "submissionsCount": "{count} gönderi",
     "votesCount": "{count} puan",
     "emptyTitle": "Henüz mod jam yok",
-    "emptyDescription": "Onaylanan mod jamleri burada görünecek. İlkini oluşturup moderasyona gönderebilirsiniz.",
+    "emptyDescription": "Onaylanan mod jamleri burada görünecek.",
     "emptyFilteredTitle": "Bu bölüm boş",
     "emptyFilteredDescription": "Başka bir filtre deneyin veya bir sonraki etkinlik başladığında tekrar bakın."
   },
@@ -337,7 +340,8 @@
     }
   },
   "CookieBanner": {
-    "message": "Deneyiminizi geliştirmek için çerezleri kullanıyoruz. Gerekli çerezler sitenin çalışması için zorunludur; analiz çerezleri ise siteyi nasıl kullandığınızı anlamamıza yardımcı olur.",
+    "essentialOnly": "Yalnızca gerekli",
+    "message": "Gerekli çerezler sitenin çalışmasını sağlar. Analiz çerezleri siteyi geliştirmemize yardımcı olur.",
     "learnMore": "Daha fazla bilgi",
     "acceptAll": "Hepsini kabul et",
     "customize": "Özelleştir",
@@ -411,13 +415,14 @@
     },
     "safety": {
       "badge": "Güvenliğinizi koruyoruz",
-      "title": "Her dosya moderasyondan geçer",
-      "lead": "Sistemlerimiz yüklenen her dosyayı inceler. Gerçek bir moderatör sonuçları değerlendirir ve yayınlama ya da reddetme kararını verir.",
-		"queuedTitle": "Sürüm moderasyona gönderildi",
-		"reviewingTitle": "Bir moderatör sürümü inceliyor",
-		"publishedTitle": "Sürüm yayınlandı",
-		"uploadedLabel": "Yüklendi",
-		"animationLabel": "Gösterim"
+      "title": "Önce güvenlik",
+      "lead": "Yüklenen her dosya oyunculara ulaşmadan önce incelemeden geçer.",
+      "scanTitle": "Otomatik analiz",
+      "scanText": "Dosyalar şüpheli içerik ve olası riskler için taranır.",
+      "reviewTitle": "Moderatör incelemesi",
+      "reviewText": "Bir moderatör analiz sonuçlarını ve sürümü inceler.",
+      "decisionTitle": "Dikkatli bir karar",
+      "decisionText": "Moderatör, sürümü yayınlamaya veya engellemeye karar verir."
     },
     "openSource": {
       "badge": "Açık platform",
@@ -611,7 +616,6 @@
       "versions": "Sürümler",
       "gameVersion": "Oyun sürümleri",
       "gameChannel": "Kanallar",
-      "loader": "Yükleyiciler",
       "comments": "Yorumlar",
       "issues": "Issues"
     },
@@ -630,7 +634,7 @@
     "created": "Oluşturulma",
     "updated": "Güncellendi",
     "playersLast14dTooltip": "Son 14 gunde bu modu {count} oyuncu kullandi",
-    "id": "ID:",
+    "id": "ID",
     "notFound": "Proje bulunamadı",
     "metadata": {
       "title": "{title} {titlePrefix} - Modifold",
@@ -650,10 +654,8 @@
     "changelog": "Değişiklik günlüğü",
     "releaseChannel": "Yayın kanalı",
     "gameVersions": "Oyun sürümleri",
-    "loaders": "Yükleyiciler",
     "file": "Dosya",
     "selectGameVersions": "Oyun sürümlerini seçin",
-    "selectLoaders": "Yükleyicileri seçin",
     "update": "Güncelle",
     "updating": "Güncelleniyor...",
     "delete": "Sil",
@@ -665,7 +667,6 @@
     "errorOccurred": "Bir hata oluştu. Lütfen tekrar deneyin.",
     "detailsTitle": "Detaylar",
     "licenseTitle": "Lisans",
-    "licensedAs": "{license} ile lisanslandı",
     "download": "İndir",
     "featuredVersionsTitle": "Öne çıkan sürümler",
     "showAllVersions": "Tümü",
@@ -747,7 +748,6 @@
         "title": "Meta verileri",
         "gameVersion": "Oyun sürümü",
         "hytaleVersions": "Hytale sürümleri",
-        "platform": "Platform",
         "releaseChannel": "Yayın kanalı",
         "downloads": "İndirmeler",
         "publicationDate": "Yayın tarihi",
@@ -756,10 +756,11 @@
     },
     "filters": {
       "gameVersionsAria": "Oyun sürümlerine göre filtrele",
-      "channelsAria": "Kanallara göre filtrele",
-      "loadersAria": "Yükleyicilere göre filtrele"
+      "channelsAria": "Kanallara göre filtrele"
     },
     "gallery": {
+      "thumbnails": "Galeri küçük resimleri",
+      "thumbnail": "{number}. görsel",
       "updateSuccess": "Görsel güncellendi",
       "updateError": "Görsel güncellenirken hata oluştu",
       "deleteConfirm": "Bu görseli silmek istediğinize emin misiniz?",
@@ -1059,10 +1060,14 @@
     }
   },
   "BrowsePage": {
+    "loadError": "Projeler yüklenemedi",
+    "refreshError": "Sonuçlar güncellenemedi",
+    "retry": "Tekrar dene",
     "gameVersion": "Oyun sürümü",
     "gameVersions": "Oyun sürümleri",
-    "showAllVersions": "Tüm sürümleri göster",
-    "loader": "Yükleyici",
+    "showPrereleases": "Ön sürümleri göster",
+    "showMoreCategories": "Daha fazla göster",
+    "showLessCategories": "Daha az göster",
     "categories": "Kategoriler",
     "clearFilters": "Filtreleri temizle",
     "clearAllFilters": "Tüm filtreleri temizle",
@@ -1451,6 +1456,7 @@
         }
       },
       "errors": {
+        "shortUrl": "URL en az 4 karakter olmalıdır",
         "fileTooLarge": "Dosya çok büyük. Maksimum boyut 20 MB",
         "save": "Proje ayarları kaydedilemedi",
         "delete": "Proje silinemedi"
@@ -1607,7 +1613,7 @@
     },
     "versions": {
       "errors": {
-        "selectVersionsAndLoaders": "Lütfen en az bir oyun sürümü ve bir yükleyici seçin",
+        "selectGameVersion": "Lütfen en az bir oyun sürümü seçin",
         "upload": "Sürüm yüklenemedi",
         "fileTooLarge": "Dosya çok büyük. Maksimum boyut 100 MB"
       },
@@ -1658,8 +1664,7 @@
         "versionNumber": "Sürüm numarası",
         "changelog": "Değişiklik günlüğü",
         "releaseChannel": "Yayın kanalı",
-        "gameVersions": "Oyun sürümleri",
-        "loaders": "Yükleyiciler"
+        "gameVersions": "Oyun sürümleri"
       },
       "placeholders": {
         "versionNumber": "ör. 1.0",
@@ -1676,8 +1681,6 @@
       },
       "selectGameVersions": "Oyun sürümlerini seç",
       "selectedGameVersions": "{count, plural, one {# seçildi} other {# seçildi}}",
-      "selectLoaders": "Yükleyicileri seç",
-      "selectedLoaders": "{count, plural, one {# seçildi} other {# seçildi}}",
       "actions": {
         "upload": "Sürümü yükle"
       },
@@ -1700,7 +1703,9 @@
         "actions": {
           "continue": "Devam",
           "back": "Geri",
-          "uploading": "Yükleniyor..."
+          "create": "Sürüm oluştur",
+          "uploadingProgress": "Yükleniyor {progress, number, percent}",
+          "creating": "Sürüm oluşturuluyor…"
         }
       }
     },
@@ -2796,7 +2801,6 @@
   "Organizations": {
     "dashboard": {
       "title": "Organizasyonlar",
-	  "description": "Organizasyonlarınızı, üyeleri ve proje erişimini yönetin.",
       "create": "Organizasyon oluştur",
       "empty": "Henüz hiçbir organizasyona üye değilsin.",
       "noSummary": "Özet yok",

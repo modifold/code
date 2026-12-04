@@ -9,7 +9,7 @@ order: 10
 **Summary:** Update an existing project version
 
 Updates version metadata (version number, changelog, release channel, 
-supported game versions, loaders) and optionally replaces the version file.
+supported game versions) and optionally replaces the version file.
 
 Only the project owner can perform this action.
 
@@ -26,7 +26,6 @@ curl -X PUT "https://api.modifold.com/projects/example-project/versions/UddlN6L4
   -F "changelog=string" \
   -F "release_channel=release" \
   -F "game_versions=[\"0.5.0-pre.9.1\",\"0.5.0-pre.9\"]" \
-  -F "loaders=[\"vanilla\"]" \
   -F "dependencies=[{\"slug\":\"mermaids\",\"version_id\":\"oCK3bg\",\"type\":\"required\"}]" \
   -F "file=@file.png"
 ```
@@ -40,13 +39,14 @@ curl -X PUT "https://api.modifold.com/projects/example-project/versions/UddlN6L4
 
 ### Request Body
 
+For backward compatibility, a legacy `loaders` field is ignored.
+
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
 | version_number | string | no | New version number (e.g. 1.2.3) |
 | changelog | string | no | Update changelog (Markdown supported)<br>Nullable |
 | release_channel | string | no | Release stability channel<br>Allowed values: `release`, `beta`, `alpha`<br>Default: `release` |
 | game_versions | string | no | JSON-stringified array of supported game versions from GET /tags/game-versions. Early Access is not used. |
-| loaders | string | no | JSON-stringified array of supported loaders |
 | dependencies | string | no | JSON-stringified array of dependencies |
 | file | string (binary) | no | Optional new version file (replaces existing)<br>Format: `binary` |
 

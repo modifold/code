@@ -5,6 +5,7 @@ const crypto = require("crypto");
 const { db } = require("../config/db");
 
 const createJobId = () => crypto.randomUUID();
+const ACTIVE_LEASE = "locked_by = ? AND status = 'processing' AND locked_until > UTC_TIMESTAMP(3)";
 
 const enqueueJob = async ({
 	connection = db,
@@ -45,7 +46,7 @@ const enqueueJob = async ({
 	};
 };
 
-const claimJobs = async ({ workerId, jobTypes, limit = 100, leaseSeconds = 60 }) => {
+const claimJobs = async ({ jobTypes, limit = 100, leaseSeconds = 60 }) => {
 	const normalizedTypes = [...new Set(jobTypes.map((value) => String(value || "").trim()).filter(Boolean))];
 	if(!normalizedTypes.length) {
 		return [];
@@ -53,6 +54,7 @@ const claimJobs = async ({ workerId, jobTypes, limit = 100, leaseSeconds = 60 })
 
 	const connection = await db.getConnection();
 	const typePlaceholders = normalizedTypes.map(() => "?").join(", ");
+	const leaseId = crypto.randomUUID();
 
 	try {
 		await connection.beginTransaction();
@@ -78,16 +80,18 @@ const claimJobs = async ({ workerId, jobTypes, limit = 100, leaseSeconds = 60 })
 				locked_until = DATE_ADD(UTC_TIMESTAMP(3), INTERVAL ? SECOND),
 				locked_by = ?
 				WHERE id IN (${placeholders})`,
-				[Math.max(10, Number(leaseSeconds) || 60), workerId, ...rows.map((row) => row.id)]
+				[Math.max(10, Number(leaseSeconds) || 60), leaseId, ...rows.map((row) => row.id)]
 			);
 		}
 
-		await connection.commit();
-		return rows.map((row) => ({
+		const jobs = rows.map((row) => ({
 			...row,
+			leaseId,
 			payload: typeof row.payload === "string" ? JSON.parse(row.payload) : row.payload,
 			result: typeof row.result === "string" ? JSON.parse(row.result) : row.result,
 		}));
+		await connection.commit();
+		return jobs;
 	} catch(error) {
 		await connection.rollback();
 		throw error;
@@ -96,45 +100,52 @@ const claimJobs = async ({ workerId, jobTypes, limit = 100, leaseSeconds = 60 })
 	}
 };
 
-const completeJob = async (jobId) => {
-	await db.query(
+const renewJobLease = async (leaseId, leaseSeconds) => {
+	const [result] = await db.query(
 		`UPDATE async_jobs
-		SET status = 'completed', completed_at = UTC_TIMESTAMP(3),
-		locked_at = NULL, locked_until = NULL, locked_by = NULL, last_error = NULL
-		WHERE id = ? AND status != 'completed'`,
-		[jobId]
+		SET locked_until = DATE_ADD(UTC_TIMESTAMP(3), INTERVAL ? SECOND)
+		WHERE ${ACTIVE_LEASE}`,
+		[leaseSeconds, leaseId]
 	);
+	return result.affectedRows > 0;
 };
 
-const completeJobs = async (jobIds) => {
-	const normalizedIds = [...new Set(jobIds.map((value) => String(value || "").trim()).filter(Boolean))];
-	if(!normalizedIds.length) {
+const releaseJobLease = (leaseId) => db.query(
+	`UPDATE async_jobs SET status = 'pending', locked_at = NULL, locked_until = NULL, locked_by = NULL
+	WHERE ${ACTIVE_LEASE}`,
+	[leaseId]
+);
+
+const completeJobs = async (jobIds, leaseId) => {
+	if(!jobIds.length) {
 		return;
 	}
 
-	const placeholders = normalizedIds.map(() => "?").join(", ");
+	const placeholders = jobIds.map(() => "?").join(", ");
 	await db.query(
 		`UPDATE async_jobs
 		SET status = 'completed', completed_at = UTC_TIMESTAMP(3),
 		locked_at = NULL, locked_until = NULL, locked_by = NULL, last_error = NULL
-		WHERE id IN (${placeholders}) AND status != 'completed'`,
-		normalizedIds
+		WHERE id IN (${placeholders}) AND ${ACTIVE_LEASE}`,
+		[...jobIds, leaseId]
 	);
 };
 
-const retryOrDeadLetterJob = async (job, error) => {
+const completeJob = (job) => completeJobs([job.id], job.leaseId);
+
+const retryOrDeadLetterJob = async (job, error, connection = db) => {
 	const attempts = Number(job.attempts || 0) + 1;
 	const maxAttempts = Math.max(1, Number(job.max_attempts) || 10);
 	const dead = attempts >= maxAttempts;
 	const baseDelaySeconds = Math.min(1800, Math.max(1, 2 ** Math.min(attempts, 10)));
 	const delaySeconds = Math.max(1, Math.floor(baseDelaySeconds * (0.5 + Math.random())));
 
-	await db.query(
+	const [result] = await connection.query(
 		`UPDATE async_jobs
 		SET status = ?, attempts = ?,
 		available_at = IF(? = 'dead', available_at, DATE_ADD(UTC_TIMESTAMP(3), INTERVAL ? SECOND)),
 		locked_at = NULL, locked_until = NULL, locked_by = NULL, last_error = ?
-		WHERE id = ? AND status != 'completed'`,
+		WHERE id = ? AND ${ACTIVE_LEASE}`,
 		[
 			dead ? "dead" : "pending",
 			attempts,
@@ -142,19 +153,25 @@ const retryOrDeadLetterJob = async (job, error) => {
 			delaySeconds,
 			String(error?.message || error || "Unknown worker error").slice(0, 1000),
 			job.id,
+			job.leaseId,
 		]
 	);
 
-	if(dead) {
+	if(dead && result.affectedRows) {
 		logger.error(`[async-worker] job ${job.id} moved to DLQ after ${attempts} attempts`);
 	}
+
+	return { dead: dead && result.affectedRows > 0 };
 };
 
 module.exports = {
+	ACTIVE_LEASE,
 	claimJobs,
 	completeJob,
 	completeJobs,
 	createJobId,
 	enqueueJob,
+	releaseJobLease,
+	renewJobLease,
 	retryOrDeadLetterJob,
 };

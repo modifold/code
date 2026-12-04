@@ -9,7 +9,7 @@ order: 9
 **Summary:** Get details of a specific project version
 
 Retrieves detailed information about a specific version of the project by its ID.
-Includes parsed game versions and loaders as arrays, and file information as an array of objects.
+Includes parsed game versions as an array, and file information as an array of objects.
 
 ### Example Request
 
@@ -39,9 +39,6 @@ Status: `200`
   "game_versions": [
     "0.5.0-pre.9.1",
     "0.5.0-pre.9"
-  ],
-  "loaders": [
-    "vanilla"
   ],
   "file_url": "https://example.com",
   "file_size": 20,

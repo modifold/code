@@ -1,6 +1,8 @@
+const { getRequestCountryCode, getRequestIpAddress } = require("./clientIp");
 const path = require("path");
 
 const { db } = require("../config/db");
+const { canReadProject } = require("./projectVisibility");
 const { DOWNLOAD_DEDUPE_LIMIT, DOWNLOAD_DEDUPE_TTL_SECONDS, enqueueDownload } = require("./downloadQueue");
 
 const DOWNLOAD_FILE_EXTENSIONS = new Set([".jar", ".zip", ".rar"]);
@@ -59,65 +61,6 @@ const hasTrustedDownloadPageReferer = (req) => {
 	const refererOrigin = getRequestRefererOrigin(req);
 
 	return Boolean(refererOrigin && trustedOrigins.has(refererOrigin));
-};
-
-const extractIpAddress = (value) => {
-	if(Array.isArray(value)) {
-		for(const entry of value) {
-			const extracted = extractIpAddress(entry);
-			if(extracted) {
-				return extracted;
-			}
-		}
-
-		return null;
-	}
-
-	if(typeof value !== "string") {
-		return null;
-	}
-
-	const firstValue = value.split(",")[0]?.trim();
-	if(!firstValue || firstValue.toLowerCase() === "unknown") {
-		return null;
-	}
-
-	return firstValue.replace(/^::ffff:/i, "") || null;
-};
-
-const getRequestIpAddress = (req) => {
-	const useCloudflareIp = String(process.env.CLOUDFLARE_INTEGRATION || "").toLowerCase() === "true";
-	const candidates = useCloudflareIp
-		? [
-			req.headers["cf-connecting-ip"],
-			req.headers["x-real-ip"],
-			req.headers["x-forwarded-for"],
-			req.headers["true-client-ip"],
-			req.ip,
-			req.socket?.remoteAddress,
-		]
-		: [
-			req.headers["x-real-ip"],
-			req.headers["x-forwarded-for"],
-			req.headers["cf-connecting-ip"],
-			req.headers["true-client-ip"],
-			req.ip,
-			req.socket?.remoteAddress,
-		];
-
-	for(const candidate of candidates) {
-		const ipAddress = extractIpAddress(candidate);
-		if(ipAddress) {
-			return ipAddress;
-		}
-	}
-
-	return null;
-};
-
-const getRequestCountryCode = (req) => {
-	const countryCode = getHeaderValue(req.headers["cf-ipcountry"]).trim().toLowerCase();
-	return /^[a-z]{2}$/.test(countryCode) ? countryCode : null;
 };
 
 const getIpIdentity = (ipAddress) => {
@@ -186,6 +129,8 @@ const findApprovedVersionByFilePath = async (filePath) => {
 		p.id AS project_id,
 		p.slug AS project_slug,
 		p.user_id AS project_user_id,
+		p.status AS project_status,
+		p.visibility AS project_visibility,
 		p.downloads AS project_downloads
 		FROM project_versions v
 		INNER JOIN projects p ON p.id = v.project_id
@@ -213,6 +158,8 @@ const findApprovedVersionByProjectVersionId = async ({ slug, versionId }) => {
 		p.id AS project_id,
 		p.slug AS project_slug,
 		p.user_id AS project_user_id,
+		p.status AS project_status,
+		p.visibility AS project_visibility,
 		p.downloads AS project_downloads
 		FROM project_versions v
 		INNER JOIN projects p ON p.id = v.project_id
@@ -227,6 +174,13 @@ const findApprovedVersionByProjectVersionId = async ({ slug, versionId }) => {
 
 	return rows[0] || null;
 };
+
+const isVersionDownloadVisible = (version, userId) => version && canReadProject(db, {
+	id: version.project_id,
+	user_id: version.project_user_id,
+	status: version.project_status,
+	visibility: version.project_visibility,
+}, userId);
 
 const hasInternalSecret = (req) => {
 	const expectedSecret = process.env.INTERNAL_DOWNLOADS_SECRET;
@@ -308,7 +262,7 @@ const countCdnDownload = async (req) => {
 	}
 
 	const version = await findApprovedVersionByFilePath(originalPath);
-	if(!version) {
+	if(!(await isVersionDownloadVisible(version))) {
 		return { status: 404, body: { success: false, counted: false, reason: "version_not_found" } };
 	}
 
@@ -326,7 +280,7 @@ const countProjectVersionDownload = async (req, { slug, versionId }) => {
 	}
 
 	const version = await findApprovedVersionByProjectVersionId({ slug, versionId });
-	if(!version) {
+	if(!(await isVersionDownloadVisible(version, req.user?.id))) {
 		return { status: 404, body: { success: false, counted: false, reason: "version_not_found" } };
 	}
 
@@ -339,7 +293,7 @@ const prepareProjectVersionDownloadRedirect = async (req, { slug, versionId }) =
 	}
 
 	const version = await findApprovedVersionByProjectVersionId({ slug, versionId });
-	if(!version) {
+	if(!(await isVersionDownloadVisible(version, req.user?.id))) {
 		return { status: 404, body: { success: false, counted: false, reason: "version_not_found" } };
 	}
 

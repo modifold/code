@@ -1,5 +1,7 @@
 "use client";
 
+import useLayerDismiss from "./useLayerDismiss";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 
 const isValidDateValue = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""));
@@ -52,16 +54,14 @@ export default function DatePopover({ id, label, value, onChange, locale, labels
 		setMonthDate(getMonthStart(value));
 	}, [value]);
 
-	useEffect(() => {
-		const handleClickOutside = (event) => {
-			if(wrapperRef.current && !wrapperRef.current.contains(event.target)) {
-				setIsOpen(false);
-			}
-		};
-
-		document.addEventListener("mousedown", handleClickOutside);
-		return () => document.removeEventListener("mousedown", handleClickOutside);
-	}, []);
+	useLayerDismiss({
+		open: isOpen,
+		containerRef: wrapperRef,
+		onDismiss: (reason) => {
+			setIsOpen(false);
+			if(reason === "escape") wrapperRef.current?.querySelector("button")?.focus();
+		},
+	});
 
 	const goToPreviousMonth = () => {
 		setMonthDate((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1));

@@ -1,5 +1,7 @@
 "use client";
 
+import { getSafeReturnPath } from "@/utils/auth/returnPath";
+
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -14,18 +16,6 @@ function parseHashParams() {
     return new URLSearchParams(hash);
 }
 
-function getSafeNextPath(nextPath) {
-    if(!nextPath || typeof nextPath !== "string") {
-        return "/";
-    }
-
-    if(!nextPath.startsWith("/") || nextPath.startsWith("//")) {
-        return "/";
-    }
-
-    return nextPath;
-}
-
 export default function TwoFactorClient() {
     const t = useTranslations("TwoFactorLogin");
     const { completeLogin } = useAuth();
@@ -38,7 +28,7 @@ export default function TwoFactorClient() {
     useEffect(() => {
         const params = parseHashParams();
         const twoFactorToken = params.get("token");
-        const next = getSafeNextPath(params.get("next"));
+        const next = getSafeReturnPath(params.get("next"));
 
         if(!twoFactorToken) {
             setErrorMessage(t("errors.missingToken"));

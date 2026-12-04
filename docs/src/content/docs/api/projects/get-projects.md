@@ -9,15 +9,17 @@ order: 1
 **Summary:** Get list of approved projects (mods/modpacks)
 
 Retrieves a paginated list of approved projects with filtering, sorting and search capabilities.
-Supports filtering by project type, tags, game versions, loaders, search by title.
+Supports filtering by project type, tags, game versions and search by title.
 
 ### Example Request
 
 ```bash
-curl -X GET "https://api.modifold.com/projects?type=mod&sort=downloads&search=lighting&tags=Adventure&game_versions=0.5.0-pre.9.1&loaders=vanilla&page=1&limit=20"
+curl -X GET "https://api.modifold.com/projects?type=mod&sort=downloads&search=lighting&tags=Adventure&game_versions=0.5.0-pre.9.1&page=1&limit=20"
 ```
 
 ### Parameters
+
+For backward compatibility, the legacy `loaders` query parameter is ignored.
 
 | Name | In | Type | Required | Description |
 | --- | --- | --- | --- | --- |
@@ -26,7 +28,6 @@ curl -X GET "https://api.modifold.com/projects?type=mod&sort=downloads&search=li
 | search | query | string | no | Search by project title (partial match) |
 | tags | query | string | no | Comma-separated list of tags (example: "Adventure,Optimization") |
 | game_versions | query | string | no | Comma-separated list of supported game versions from GET /tags/game-versions (example: "0.5.0-pre.9.1,0.5.0-pre.9"). Early Access is not used. |
-| loaders | query | string | no | Comma-separated list of supported mod loaders (example: "vanilla") |
 | page | query | integer | no | Page number for pagination<br>Default: `1`<br>Minimum: `1` |
 | limit | query | integer | no | Number of projects per page<br>Default: `20`<br>Minimum: `1`<br>Maximum: `100` |
 
@@ -59,9 +60,6 @@ Status: `200`
       ],
       "game_versions": [
         "0.5.0-pre.9.1"
-      ],
-      "loaders": [
-        "vanilla"
       ],
       "gallery": [
         {

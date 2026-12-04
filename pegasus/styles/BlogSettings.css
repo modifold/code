@@ -39,6 +39,7 @@
     padding: 20px var(--layout-content-offset-x) 0 var(--layout-content-offset-x);
 }
 .blog-settings__field-title {
+    display: block;
     color: var(--theme-color-text-primary);
     font-weight: 500;
     margin-bottom: 12px;

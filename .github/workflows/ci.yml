@@ -58,6 +58,7 @@ jobs:
           bun-version: 1.4.5
 
       - run: bun install --frozen-lockfile
+      - run: bun run lint
       - run: bun run build
         env:
           NEXT_PUBLIC_API_BASE: https://api.modifold.com
@@ -85,7 +86,9 @@ jobs:
           bun-version: 1.4.5
 
       - run: bun install --frozen-lockfile
-      - run: node --check index.js
+      - run: git ls-files -z -- '*.js' | xargs -0 -n1 node --check
+      - run: bun audit
+      - run: docker build -t cronus-ci .
 
   docker-config:
     needs: changes

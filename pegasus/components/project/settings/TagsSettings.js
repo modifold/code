@@ -1,4 +1,7 @@
 ﻿"use client";
+import { apiFetch } from "@/utils/api/client";
+
+import { sanitizeTagIcon } from "@/utils/tags/safeIcon";
 
 import React, { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
@@ -30,13 +33,13 @@ export default function TagsSettings({ project, authToken, availableTags = [] })
         const controller = new AbortController();
         const fetchTags = async () => {
             try {
-                const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/tags/${project.project_type}`, {
+                const response = await apiFetch(`/tags/${project.project_type}`, {
                     signal: controller.signal,
                 });
                 if(response.ok) {
                     const data = await response.json();
                     const normalized = normalizeTags(Array.isArray(data?.tags) ? data.tags : []);
-                    setTagOptions(normalized);
+                    setTagOptions(normalized.map((tag) => ({ ...tag, icon: sanitizeTagIcon(tag.icon) })));
                 }
             } catch (err) {
                 if(!controller.signal.aborted) {
@@ -72,11 +75,10 @@ export default function TagsSettings({ project, authToken, availableTags = [] })
         setIsSaving(true);
 
         try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/projects/${slug}/tags`, {
+            const response = await apiFetch(`/projects/${slug}/tags`, {
                 method: "PUT",
                 headers: {
                     "Content-Type": "application/json",
-                    Authorization: `Bearer ${authToken}`,
                 },
                 body: JSON.stringify({ tags: selectedTags }),
             });

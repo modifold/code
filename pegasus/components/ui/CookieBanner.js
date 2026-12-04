@@ -1,87 +1,93 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
+import { usePathname } from "next/navigation";
+import ConsentAnalytics from "./ConsentAnalytics";
+import { COOKIE_PREFERENCES_KEY, parseCookiePreferences } from "@/utils/cookiePreferences";
 import { useTranslations } from 'next-intl';
 
 export default function CookieBanner() {
     const t = useTranslations("CookieBanner");
-    const [isVisible, setIsVisible] = useState(false);
+    const pathname = usePathname();
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-    const [cookiePreferences, setCookiePreferences] = useState({
-        essential: true,
-        analytics: false,
-    });
+    const [draftAnalytics, setDraftAnalytics] = useState(false);
+    const [preferences, setPreferences] = useState(undefined);
 
     useEffect(() => {
-        const savedPreferences = localStorage.getItem("cookiePreferences");
-        if(savedPreferences) {
-            setCookiePreferences(JSON.parse(savedPreferences));
-            setIsVisible(false);
-        } else {
-            setIsVisible(true);
+        try {
+            setPreferences(parseCookiePreferences(localStorage.getItem(COOKIE_PREFERENCES_KEY)));
+        } catch {
+            setPreferences(null);
         }
+
+        const onStorage = (event) => {
+            if(event.key === COOKIE_PREFERENCES_KEY || event.key === null) {
+                setPreferences(parseCookiePreferences(event.newValue));
+            }
+        };
+        window.addEventListener("storage", onStorage);
+        return () => window.removeEventListener("storage", onStorage);
     }, []);
 
-    const handleAcceptAll = () => {
-        const preferences = { essential: true, analytics: true };
-        localStorage.setItem("cookiePreferences", JSON.stringify(preferences));
-        setCookiePreferences(preferences);
-        setIsVisible(false);
-    };
-
-    const handleSavePreferences = () => {
-        localStorage.setItem("cookiePreferences", JSON.stringify(cookiePreferences));
-        setIsVisible(false);
+    const savePreferences = (analytics) => {
+        const next = { essential: true, analytics };
+        try {
+            localStorage.setItem(COOKIE_PREFERENCES_KEY, JSON.stringify(next));
+        } catch {}
+        setPreferences(next);
         setIsSettingsOpen(false);
     };
 
-    const handleToggleAnalytics = () => {
-        setCookiePreferences((prev) => ({ ...prev, analytics: !prev.analytics }));
-    };
-
-    if(!isVisible) {
-        return null;
-    }
+    const analyticsEnabled = preferences?.analytics === true && Boolean(pathname) && !/^\/auth(?:\/|$)/.test(pathname);
 
     return (
-        <div className="cookie-banner">
-            <div className="cookie-banner__content">
-                <p>
-                    {t("message")}{" "}
-                    <Link prefetch={false} href="/legal/privacy" className="cookie-banner__link">
-                        {t("learnMore")}
-                    </Link>
-                </p>
+        <>
+            <ConsentAnalytics enabled={analyticsEnabled} />
+            {preferences === null && (
+                <div className="cookie-banner">
+                    <div className="cookie-banner__content">
+                        <p>
+                            {t("message")}{" "}
+                            <Link prefetch={false} href="/legal/privacy" className="cookie-banner__link">
+                                {t("learnMore")}
+                            </Link>
+                        </p>
 
-                {isSettingsOpen ? (
-                    <div className="cookie-banner__settings">
-                        <label>
-                            <input type="checkbox" checked={cookiePreferences.essential} disabled />
-                            {t("essentialCookies")}
-                        </label>
+                        {isSettingsOpen ? (
+                            <div className="cookie-banner__settings">
+                                <label>
+                                    <input type="checkbox" checked disabled />
+                                    {t("essentialCookies")}
+                                </label>
 
-                        <label>
-                            <input type="checkbox" checked={cookiePreferences.analytics} onChange={handleToggleAnalytics} />
-                            {t("analyticsCookies")}
-                        </label>
+                                <label>
+                                    <input type="checkbox" checked={draftAnalytics} onChange={(event) => setDraftAnalytics(event.target.checked)} />
+                                    {t("analyticsCookies")}
+                                </label>
 
-                        <button className="button button--size-m button--type-primary" style={{ width: '100%' }} onClick={handleSavePreferences}>
-                            {t("savePreferences")}
-                        </button>
+                                <button type="button" className="button button--size-m button--type-primary" onClick={() => savePreferences(draftAnalytics)}>
+                                    {t("savePreferences")}
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="cookie-banner__actions">
+                                <button type="button" className="button button--size-m button--type-secondary" onClick={() => savePreferences(false)}>
+                                    {t("essentialOnly")}
+                                </button>
+
+                                <button type="button" className="button button--size-m button--type-primary" onClick={() => savePreferences(true)}>
+                                    {t("acceptAll")}
+                                </button>
+
+                                <button type="button" className="button button--size-m button--type-minimal" onClick={() => setIsSettingsOpen(true)}>
+                                    {t("customize")}
+                                </button>
+                            </div>
+                        )}
                     </div>
-                ) : (
-                    <div className="cookie-banner__actions">
-                        <button className="button button--size-m button--type-primary" onClick={handleAcceptAll}>
-                            {t("acceptAll")}
-                        </button>
-
-                        <button className="button button--size-m button--type-minimal" onClick={() => setIsSettingsOpen(true)}>
-                            {t("customize")}
-                        </button>
-                    </div>
-                )}
-            </div>
-        </div>
+                </div>
+            )}
+        </>
     );
 }

@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import Link from "@/components/ui/AppLink";
 import CategoryIcon from "@/utils/CategoryIcon";
 import { getCategoryLabel } from "@/utils/categoryLabels";
 import { getBrowseHref } from "./discoverHelpers";

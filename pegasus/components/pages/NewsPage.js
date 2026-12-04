@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+﻿import Link from "@/components/ui/AppLink";
 import { useTranslations, useLocale } from "next-intl";
 import Tooltip from "@/components/ui/Tooltip";
 
