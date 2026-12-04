@@ -4228,7 +4228,14 @@ button.context-list-option {
     margin: 0 auto 16px;
     color: #307DF0;
 }
+@font-face {
+	font-family: "Allo";
+	src: url("/fonts/AlloVariableFriendly.woff2") format("woff2");
+	font-weight: 100 900;
+	font-display: swap;
+}
 .hero-title {
+	font-family: "Allo", sans-serif;
 	margin-bottom: 26px;
     font-size: 84px;
     font-weight: 700;
@@ -4843,6 +4850,7 @@ button.context-list-option {
 }
 .discover-section__header h2,
 .discover-more h2 {
+	font-family: "Allo", sans-serif;
 	margin: 0;
 	color: var(--theme-color-text-primary);
 	font-size: 22px;
@@ -5956,6 +5964,7 @@ body.light div .image-container::before {
     background: rgb(48 125 240 / 15%);
 }
 .home-section-title {
+	font-family: "Allo", sans-serif;
     font-size: 44px;
     line-height: 1.06;
     font-weight: 600;
@@ -6396,6 +6405,7 @@ body.light div .image-container::before {
 	fill: none;
 }
 .home-player-tool h3 {
+	font-family: "Allo", sans-serif;
 	margin: 0 0 8px;
 	font-size: 20px;
 	font-weight: 600;
