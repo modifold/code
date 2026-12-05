@@ -8,6 +8,7 @@ const { getCacheJson, setCacheJson, getCacheGeneration } = require("../../utils/
 const { buildBooleanFullTextSearch, buildCursorPage, createCanonicalCacheKey, decodeCursor, getCursorContext, normalizeCsvFilter, normalizeEnum, normalizeSearch, parsePagination } = require("../../utils/queryPagination");
 const { getGameVersionBranch, normalizeGameVersionBranches } = require("../../utils/gameVersionBranches");
 const { normalizeProjectType, parseVersionArray } = require("../../utils/projectDetails");
+const { PUBLIC_PROJECT_CONDITION, searchProjectIds } = require("../../utils/projectSearch");
 
 const registerProjectCatalogRoutes = (router) => {
 	router.get("/", async (req, res) => {
@@ -17,7 +18,6 @@ const registerProjectCatalogRoutes = (router) => {
 			const sort = normalizeEnum(req.query.sort, ["downloads", "recent", "updated"], "downloads");
 			const order = normalizeEnum(req.query.order, ["asc", "desc"], "desc");
 			const search = normalizeSearch(req.query.search);
-			const fullTextSearch = buildBooleanFullTextSearch(search);
 			const tags = normalizeCsvFilter(req.query.tags, { name: "tags" });
 			const gameVersions = normalizeGameVersionBranches(normalizeCsvFilter(req.query.game_versions, { name: "game_versions", maxItems: 128 }));
 			const normalizedDependencyProject = normalizeSearch(req.query.dependency_project, { maxLength: 120 });
@@ -79,7 +79,7 @@ const registerProjectCatalogRoutes = (router) => {
 				LEFT JOIN organizations o ON o.id COLLATE utf8mb4_unicode_ci = op.organization_id COLLATE utf8mb4_unicode_ci
 			`;
 			let countQuery = "SELECT COUNT(*) AS total FROM projects p";
-			let whereClause = " WHERE p.status = 'approved' AND p.is_archived = 0 AND p.visibility = 'public'";
+			let whereClause = ` WHERE ${PUBLIC_PROJECT_CONDITION}`;
 			const params = [];
 			const countParams = [];
 			const addFilterParams = (...values) => {
@@ -93,13 +93,24 @@ const registerProjectCatalogRoutes = (router) => {
 			}
 
 			if(search) {
-				if(fullTextSearch) {
-					whereClause += " AND MATCH(p.title, p.summary) AGAINST (? IN BOOLEAN MODE)";
-					addFilterParams(fullTextSearch);
+				const projectIds = await searchProjectIds(search, normalizedType);
+				if(projectIds !== null) {
+					if(projectIds.length) {
+						whereClause += " AND p.id IN (?)";
+						addFilterParams(projectIds);
+					} else {
+						whereClause += " AND 1 = 0";
+					}
 				} else {
-					const prefixSearch = `${search.replace(/[\\%_]/g, "\\$&")}%`;
-					whereClause += " AND p.title LIKE ?";
-					addFilterParams(prefixSearch);
+					const fullTextSearch = buildBooleanFullTextSearch(search);
+					if(fullTextSearch) {
+						whereClause += " AND MATCH(p.title, p.summary) AGAINST (? IN BOOLEAN MODE)";
+						addFilterParams(fullTextSearch);
+					} else {
+						const prefixSearch = `${search.replace(/[\\%_]/g, "\\$&")}%`;
+						whereClause += " AND p.title LIKE ?";
+						addFilterParams(prefixSearch);
+					}
 				}
 			}
 

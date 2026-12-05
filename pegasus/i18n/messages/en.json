@@ -1743,6 +1743,10 @@
       "errors": {
         "save": "Error updating links"
       },
+      "columns": {
+        "type": "Link type",
+        "url": "URL"
+      },
       "fields": {
         "issueTracker": "Issue Tracker",
         "sourceCode": "Source Code",
@@ -1758,6 +1762,7 @@
         "discord": "URL to Discord"
       },
       "actions": {
+        "open": "Open “{type}” in a new tab",
         "save": "Save"
       }
     },

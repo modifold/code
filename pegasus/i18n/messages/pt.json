@@ -1565,6 +1565,10 @@
       "errors": {
         "save": "Erro ao salvar links"
       },
+      "columns": {
+        "type": "Tipo de link",
+        "url": "URL"
+      },
       "fields": {
         "issueTracker": "Rastreador de issues",
         "sourceCode": "Código-fonte",
@@ -1580,6 +1584,7 @@
         "discord": "URL do Discord"
       },
       "actions": {
+        "open": "Abrir «{type}» em uma nova aba",
         "save": "Salvar"
       }
     },

@@ -192,7 +192,12 @@ export default function SettingsAccountSecurityPage({ initialUser = null, initia
 							)}
 						</div>
 
-						<p className="blog-settings__field-title settings-auth-providers__title">{t("authProviders.title")}</p>
+					</div>
+				</div>
+
+				<div className="settings-wrapper blog-settings settings-auth-providers-panel">
+					<div className="blog-settings__body">
+						<p className="blog-settings__field-title">{t("authProviders.title")}</p>
 						<p className="settings-auth-providers__description">{t("authProviders.description")}</p>
 
 						{providersQuery.isError || providerActionError ? (
@@ -222,25 +227,26 @@ export default function SettingsAccountSecurityPage({ initialUser = null, initia
 											<div className="settings-auth-provider__status">
 												{providersQuery.isLoading ? t("authProviders.loading") : connected ? (
 													<>
-												{status?.account_name ? (
-													<span className="settings-auth-provider__account-name">
-														<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-															<circle cx="12" cy="8" r="5"/>
-															<path d="M20 21a8 8 0 0 0-16 0"/>
-														</svg>
+														{status?.account_name ? (
+															<span className="settings-auth-provider__account-name">
+																<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+																	<circle cx="12" cy="8" r="5"/>
+																	<path d="M20 21a8 8 0 0 0-16 0"/>
+																</svg>
 
-														{status.account_name}
-													</span>
-												) : null}
-												<span className="settings-auth-provider__connected-at">
-													<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-														<path d="M12 6v6l4 2"/>
-														<circle cx="12" cy="12" r="9"/>
-													</svg>
+																{status.account_name}
+															</span>
+														) : null}
+														
+														<span className="settings-auth-provider__connected-at">
+															<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+																<path d="M12 6v6l4 2"/>
+																<circle cx="12" cy="12" r="9"/>
+															</svg>
 
-													{formatConnectedAt(status?.connected_at)}
-												</span>
-											</>
+															{formatConnectedAt(status?.connected_at)}
+														</span>
+													</>
 												) : t("authProviders.notConnected")}
 											</div>
 

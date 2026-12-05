@@ -1743,6 +1743,10 @@
       "errors": {
         "save": "Ошибка при обновлении ссылок"
       },
+      "columns": {
+        "type": "Тип ссылки",
+        "url": "URL"
+      },
       "fields": {
         "issueTracker": "Трекер задач",
         "sourceCode": "Исходный код",
@@ -1758,6 +1762,7 @@
         "discord": "URL Discord"
       },
       "actions": {
+        "open": "Открыть «{type}» в новой вкладке",
         "save": "Сохранить"
       }
     },

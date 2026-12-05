@@ -52,6 +52,18 @@ export default function ProjectSettingsSidebar({ project, labels, iconAlt }) {
 					</Link>
 				) : null}
 
+				{canEditDetails ? (
+					<Link href={`${baseProjectPath}/settings/tags`} prefetch={false} scroll={false} className={`sidebar-item ${isActive(`${baseProjectPath}/settings/tags`) ? "sidebar-item--active" : ""}`} data-ripple>
+						<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="icon lucide lucide-tags" aria-hidden="true">
+							<path d="M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z" />
+							<path d="M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193" />
+							<circle cx="10.5" cy="6.5" r=".5" fill="currentColor" />
+						</svg>
+
+						{labels.tags}
+					</Link>
+				) : null}
+
 				{canEditBody ? (
                     <Link href={`${baseProjectPath}/settings/description`} prefetch={false} scroll={false} className={`sidebar-item ${isActive(`${baseProjectPath}/settings/description`) ? "sidebar-item--active" : ""}`} data-ripple>
                         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="icon lucide-type-icon lucide-type">
@@ -110,17 +122,6 @@ export default function ProjectSettingsSidebar({ project, labels, iconAlt }) {
                         </svg>
 
                         {labels.gallery}
-                    </Link>
-				) : null}
-
-				{canEditDetails ? (
-                    <Link href={`${baseProjectPath}/settings/tags`} prefetch={false} scroll={false} className={`sidebar-item ${isActive(`${baseProjectPath}/settings/tags`) ? "sidebar-item--active" : ""}`} data-ripple>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="icon lucide lucide-tag-icon lucide-tag">
-                            <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
-                            <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
-                        </svg>
-
-                        {labels.tags}
                     </Link>
 				) : null}
 
