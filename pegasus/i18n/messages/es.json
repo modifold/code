@@ -385,6 +385,14 @@
     "title": "Página no encontrada",
     "message": "El enlace no existe, fue movido o eliminado."
   },
+	"CatalogMetadata": {
+		"discover": {"title": "Descubre proyectos de Hytale — Modifold", "description": "Explora mods, prefabs y mundos de Hytale populares y recién actualizados."},
+		"mod": {"title": "Descarga mods de Hytale — Modifold", "description": "Busca y descarga mods para Hytale por categoría y versión del juego."},
+		"modpack": {"title": "Modpacks de Hytale — Modifold", "description": "Encuentra colecciones de mods compatibles con tu versión de Hytale."},
+		"prefab": {"title": "Descarga prefabs de Hytale — Modifold", "description": "Encuentra edificios, castillos y decoraciones para tus creaciones en Hytale."},
+		"world": {"title": "Descarga mundos y mapas de Hytale — Modifold", "description": "Descubre y descarga mundos y mapas de Hytale creados por la comunidad."},
+		"pageTitle": "{title} · Página {page}"
+	},
   "HomePage": {
     "title": "Modifold — Los mods de Hytale empiezan aquí",
     "description": "Encuentra mods, descubre proyectos de la comunidad y comparte tus propias creaciones.",

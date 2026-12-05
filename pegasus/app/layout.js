@@ -26,39 +26,7 @@ const inter = localFont({
 
 export const viewport = { viewportFit: "cover", themeColor: "#3b82f6" };
 
-export async function generateMetadata() {
-    const messages = await getMessages();
-
-    return {
-        title: messages.HomePage.title,
-        description: messages.HomePage.description,
-		keywords: "Hytale mods, shaders, resource packs, modpacks, worlds, prefabs, maps, download Hytale prefabs, Modifold, download mods Hytale",
-        robots: "index, follow",
-        openGraph: {
-            title: messages.HomePage.title,
-            description: messages.HomePage.description,
-            url: "https://modifold.com/",
-            site_name: "Modifold",
-            locale: "en_US",
-            type: "website",
-            images: [
-                {
-                    url: "https://modifold.com/images/banner.png?v=3",
-                    width: 1200,
-                    height: 630,
-                    alt: "Modifold Banner",
-                }
-            ],
-        },
-        twitter: {
-            card: "summary_large_image",
-            title: messages.HomePage.title,
-            description: messages.HomePage.description,
-            images: ["https://modifold.com/images/banner.png?v=3"],
-            site: "@modifold",
-        },
-    };
-}
+export const metadata = { metadataBase: new URL("https://modifold.com"), title: "Modifold" };
 
 export default async function RootLayout({ children }) {
     const [resolvedLocale, messages, now, cookieStore, requestHeaders] = await Promise.all([getLocale(), getMessages(), getNow(), cookies(), headers()]);
@@ -81,9 +49,6 @@ export default async function RootLayout({ children }) {
     return (
         <html lang={resolvedLocale} style={{ colorScheme: initialTheme }}>
             <head>
-
-                <link rel="alternate" hrefLang="x-default" href="https://modifold.com/" />
-
                 <link rel="shortcut icon" href="/images/favicon.ico" />
                 <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-180x180.png" />
                 <link rel="icon" type="image/png" href="/images/apple-touch-icon-180x180.png" />
@@ -93,8 +58,6 @@ export default async function RootLayout({ children }) {
                 <link rel="apple-touch-icon" href="/images/Modifold icon.png" />
 
                 <meta name="apple-mobile-web-app-capable" content="yes" />
-                <meta property="og:site_name" content="Modifold" />
-                <meta property="og:type" content="website" />
 
                 <meta name="yandex-verification" content="f4ef5ccaa38a277f" />
             </head>

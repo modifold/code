@@ -385,9 +385,17 @@
     "title": "Страница не найдена",
     "message": "Ссылка не найдена, перемещена или удалена."
   },
+	"CatalogMetadata": {
+		"discover": {"title": "Проекты сообщества Hytale — Modifold", "description": "Популярные и недавно обновлённые моды, префабы и миры для Hytale от сообщества Modifold."},
+		"mod": {"title": "Скачать моды для Hytale — Modifold", "description": "Найдите и скачайте моды для Hytale по категории и версии игры. В каталоге есть RPG-моды, мебель, утилиты и текстурпаки."},
+		"modpack": {"title": "Сборки модов для Hytale — Modifold", "description": "Откройте каталог сборок модов для Hytale и подберите сборку для своей версии игры."},
+		"prefab": {"title": "Скачать префабы для Hytale — Modifold", "description": "Готовые постройки для Hytale: здания, замки, декорации и элементы ландшафта."},
+		"world": {"title": "Скачать миры и карты для Hytale — Modifold", "description": "Найдите и скачайте пользовательские миры и карты для Hytale."},
+		"pageTitle": "{title} · Страница {page}"
+	},
   "HomePage": {
-    "title": "Modifold — Моды для Hytale начинаются здесь",
-    "description": "Находите моды, открывайте проекты сообщества и делитесь своими творениями.",
+    "title": "Моды для Hytale, префабы и миры — Modifold",
+    "description": "Скачивайте моды для Hytale, префабы и миры от сообщества Modifold. Подбирайте проекты по категории и версии игры.",
     "heroTitle": "Моды для {hytale} начинаются здесь",
     "heroDescription": "Находите моды, открывайте проекты сообщества и делитесь своими творениями.",
     "exploreMods": "Найти моды",
@@ -724,6 +732,9 @@
     "id": "ID",
     "notFound": "Проект не найден",
     "metadata": {
+			"galleryDescription": "Скриншоты и изображения проекта {project}.",
+			"versionsDescription": "Релизы, поддерживаемые версии Hytale и списки изменений проекта {project}.",
+			"issuesDescription": "Сообщения об ошибках и предложения по проекту {project}.",
       "title": "{title} {titlePrefix} — Modifold",
       "openGraph": {
         "title": "{titlePrefix}: {title}"

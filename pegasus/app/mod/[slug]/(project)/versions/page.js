@@ -1,15 +1,17 @@
 import VersionsPage from "@/components/pages/VersionsPage";
-import { getProjectBasePath } from "@/utils/projectRoutes";
+import { getTranslations } from "next-intl/server";
 import { fetchGameVersionItems } from "@/utils/gameVersions/server";
 import { getProjectForRequest } from "@/utils/projects/server";
 import { getProjectMetadata } from "@/utils/projects/metadata";
 
 export async function generateMetadata({ params }) {
-    const { slug } = await params;
-	const { project } = await getProjectForRequest(slug);
-    const basePath = getProjectBasePath(project.project_type);
+	const { slug } = await params;
+	const [{ project }, t] = await Promise.all([getProjectForRequest(slug), getTranslations("ProjectPage")]);
 
-    return getProjectMetadata(project, `${basePath}/${project.slug}/versions`);
+	return getProjectMetadata(project, "/versions", {
+		title: t("tabs.versions"),
+		description: t("metadata.versionsDescription", { project: project.title }),
+	});
 }
 
 export default async function Page({ params }) {

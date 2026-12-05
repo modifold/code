@@ -386,6 +386,14 @@
     "message": "Посилання відсутнє, переміщене або видалене.",
     "joke": "Навіщо CurseForge? Краще завантажуй свої моди на Modifold."
   },
+	"CatalogMetadata": {
+		"discover": {"title": "Проєкти спільноти Hytale — Modifold", "description": "Перегляньте популярні й нещодавно оновлені моди, префаби та світи для Hytale."},
+		"mod": {"title": "Завантажити моди для Hytale — Modifold", "description": "Знаходьте й завантажуйте моди для Hytale за категорією та версією гри."},
+		"modpack": {"title": "Збірки модів для Hytale — Modifold", "description": "Знайдіть збірку модів, сумісну з вашою версією Hytale."},
+		"prefab": {"title": "Завантажити префаби для Hytale — Modifold", "description": "Готові будівлі, замки й декорації для ваших проєктів у Hytale."},
+		"world": {"title": "Завантажити світи й карти для Hytale — Modifold", "description": "Знаходьте й завантажуйте світи та карти для Hytale від спільноти."},
+		"pageTitle": "{title} · Сторінка {page}"
+	},
   "HomePage": {
     "title": "Modifold — Моди для Hytale починаються тут",
     "description": "Знаходьте моди, відкривайте проєкти спільноти та діліться тим, що створили самі.",

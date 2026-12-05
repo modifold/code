@@ -3,6 +3,7 @@ import { serverApiFetch } from "@/utils/api/server";
 import { getLocale, getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
 import HomePage from "@/components/pages/HomePage";
+import { getPageMetadata } from "@/utils/metadata";
 import { getNewsIndex } from "@/utils/news/server";
 
 export const revalidate = 60;
@@ -13,10 +14,7 @@ export async function generateMetadata() {
     const resolvedLocale = await getLocale();
     const t = await getTranslations({ locale: resolvedLocale, namespace: "HomePage" });
 
-    return {
-        title: t("title"),
-        description: t("description"),
-    };
+	return getPageMetadata({ path: "/", title: t("title"), description: t("description") });
 }
 
 async function fetchDiscoverData() {
