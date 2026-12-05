@@ -66,8 +66,9 @@ bun-debug.log*
 docs/scripts/
 docs/pnpm-lock.yaml
 
-# Private services checked out separately on production.
+# Services managed separately on production.
 argus/
+/monitoring/
 
 # Local agent state.
 AGENTS.md

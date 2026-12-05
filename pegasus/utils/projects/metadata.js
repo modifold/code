@@ -1,48 +1,49 @@
-import sanitizeHtml from "sanitize-html";
-import { getProjectPath } from "@/utils/projectRoutes";
+import { getProjectBasePath } from "@/utils/projectRoutes";
 import { getProjectTypeTitle } from "@/utils/projects/server";
 
-function getDescription(text) {
-	if(typeof text !== "string") return undefined;
+const getDescription = (summary) => {
+	const value = typeof summary === "string" ? summary.trim() : "";
 
-	const value = sanitizeHtml(text
-		.replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-		.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-		.replace(/^[\t ]{0,3}([#>*+-]+|\d+\.)[\t ]+/gm, "")
-		.replace(/[*`~]/g, ""), { allowedTags: [], allowedAttributes: {} })
-		.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&")
-		.replace(/\s+/g, " ").trim();
+	return value.length > 160 ? `${value.substring(0, 160 - 3)}...` : value;
+};
 
-	if(value.length <= 160) return value || undefined;
-	const wordEnd = value.lastIndexOf(" ", 159);
-	return `${value.slice(0, wordEnd > 120 ? wordEnd : 159).trimEnd()}…`;
-}
-
-export const isIndexableProject = (project) => project.status === "approved" && project.visibility === "public";
-
-export function getProjectMetadata(project, suffix = "", { title: pageTitle, description: content, index = true, canonical = true } = {}) {
-	const projectType = getProjectTypeTitle(project.project_type);
-	const url = `https://modifold.com${getProjectPath(project, suffix)}`;
-	const title = [pageTitle, project.title, projectType, "Modifold"].filter(Boolean).join(" — ");
-	const description = getDescription(suffix ? content : project.summary);
-	const gallery = Array.isArray(project.gallery) ? project.gallery : [];
-	const image = (suffix === "/gallery" && gallery.find((item) => item?.featured)?.url)
-		|| project.icon_url || "https://modifold.com/images/no-project-icon.svg";
+export const getProjectMetadata = (project, path = "", { title: titleOverride, titleSuffix = "" } = {}) => {
+	const basePath = getProjectBasePath(project.project_type);
+	const projectTypeTitle = getProjectTypeTitle(project.project_type);
+	const projectPath = path || `${basePath}/${project.slug}`;
+	const url = `https://modifold.com${projectPath}`;
+	const description = getDescription(project.summary);
+	const title = titleOverride || `${project.title}${titleSuffix ? ` ${titleSuffix}` : ""} — ${projectTypeTitle} — Modifold`;
+	const iconImage = project.icon_url || "https://modifold.com/images/no-project-icon.svg";
 
 	return {
 		title,
 		description,
-		authors: project.owner?.username ? [{ name: project.owner.username }] : undefined,
-		robots: index && isIndexableProject(project) ? undefined : { index: false, follow: true },
-		alternates: canonical ? { canonical: url } : undefined,
+		keywords: `${project.title}, Hytale, mods, shaders, resource packs, modpacks, worlds, prefabs, maps, download Hytale prefabs, Modifold`,
+		author: project.owner?.username,
+		robots: "index, follow",
+		alternates: {
+			canonical: url,
+			"x-default": url,
+		},
 		openGraph: {
-			type: "website",
-			siteName: "Modifold",
 			title,
 			description,
+			images: [
+				{
+					url: iconImage,
+					alt: `${project.title} ${projectTypeTitle}`,
+				},
+			],
 			url,
-			images: [{ url: image, alt: `${project.title} — ${projectType}` }],
+			type: "website",
+			locale: "en_US",
 		},
-		twitter: { card: "summary", title, description, images: [image] },
+		twitter: {
+			card: "summary",
+			title,
+			description,
+			images: [iconImage],
+		},
 	};
-}
+};

@@ -48,7 +48,6 @@ export async function generateMetadata({ params }) {
         return {
             title: `${data.title} — Modifold`,
             description: data.description || data.title,
-			alternates: { canonical: data.slug },
             openGraph: {
                 title: `${data.title} — Modifold`,
                 description: data.description || data.title,

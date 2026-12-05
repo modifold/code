@@ -1,7 +1,6 @@
 "use client";
 
 import PaginationPages from "@/components/ui/PaginationPages";
-import Link from "@/components/ui/AppLink";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -48,11 +47,10 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
     const resultsRef = useRef(null);
 
     const urlQueryString = searchParams.toString();
-    const browseState = useMemo(() => parseQueryString(urlQueryString, projectType), [urlQueryString, projectType]);
     const {
         sort, search, tags: selectedTags, gameVersions: selectedGameVersions,
         useDefaultGameVersions, dependencyProjectId, dependencyType, page: currentPage,
-    } = browseState;
+    } = useMemo(() => parseQueryString(urlQueryString, projectType), [urlQueryString, projectType]);
     const [searchDraft, setSearchDraft] = useState(null);
     const searchInput = searchDraft && searchDraft.pathname === pathname && searchDraft.committed === search ? searchDraft.value : search;
     const [cardView, setCardView] = useState(initialCardView === "media" ? "media" : "list");
@@ -323,22 +321,11 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
     };
 
     const getPageButtons = (shouldScrollToResults) => (
-        <PaginationPages currentPage={currentPage} totalPages={totalPages} renderPage={(page) => {
-			const query = buildQueryString({ ...browseState, page }, projectType);
-			const href = query ? `${pathname}?${query}` : pathname;
-
-			return (
-				<Link key={page} href={href} prefetch={false}
-					className={`button button--size-m pagination-button ${currentPage === page ? "button--type-primary" : "button--type-secondary"}`}
-					onNavigate={(event) => {
-						event.preventDefault();
-						handlePageChange(page, shouldScrollToResults);
-					}}
-					aria-current={currentPage === page ? "page" : undefined}>
-					{page}
-				</Link>
-			);
-		}} />
+        <PaginationPages currentPage={currentPage} totalPages={totalPages} renderPage={(i) => (
+            <button key={i} className={`button button--size-m pagination-button ${currentPage === i ? "button--type-primary" : "button--type-secondary"}`} onClick={() => handlePageChange(i, shouldScrollToResults)} aria-current={currentPage === i ? "page" : undefined}>
+                {i}
+            </button>
+        )} />
     );
 
     const renderPaginationControls = ({ style, shouldScrollToResults = false } = {}) => {

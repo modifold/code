@@ -1,7 +1,7 @@
 const { logger } = require("../../packages/shared/logger");
 
 const express = require("express");
-const { randomUUID } = require("node:crypto");
+const { randomUUID, timingSafeEqual } = require("node:crypto");
 const { db } = require("../../config/db");
 const { clickhouse } = require("../../config/clickhouse");
 const auth = require("../../middleware/auth");
@@ -782,17 +782,15 @@ router.post("/:id/moderate", auth, async (req, res) => {
     }
 });
 
-router.get("/analytics", auth, async (req, res) => {
-    if(!(await ensureModerator(req, res))) {
-        return;
-    }
-
+const sendModerationAnalytics = async (req, res, beszelReport = false) => {
     try {
-		const timeRange = normalizeEnum(req.query.time_range, ["7d", "30d", "90d", "1y"], "30d", { name: "time_range", rejectInvalid: true });
+		const timeRange = normalizeEnum(req.query.time_range, ["7d", "30d", "90d", "1y"], beszelReport ? "7d" : "30d", { name: "time_range", rejectInvalid: true });
 		const days = { "7d": 7, "30d": 30, "90d": 90, "1y": 365 }[timeRange];
 		const endDate = new Date();
 		endDate.setUTCHours(0, 0, 0, 0);
-		endDate.setUTCDate(endDate.getUTCDate() + 1);
+		if(!beszelReport) {
+			endDate.setUTCDate(endDate.getUTCDate() + 1);
+		}
 		const startDate = new Date(endDate);
 		startDate.setUTCDate(startDate.getUTCDate() - days);
 		const previousStartDate = new Date(startDate);
@@ -908,7 +906,7 @@ router.get("/analytics", auth, async (req, res) => {
 		let onlineAvailable = Boolean(clickhouse);
 
 		if(clickhouse) {
-			const getDownloadRows = async (selection, grouping, start) => {
+			const getDownloadRows = async (selection, grouping, start, extraParams) => {
 				const result = await clickhouse.query({
 					query: `
 						SELECT ${selection},
@@ -919,19 +917,23 @@ router.get("/analytics", auth, async (req, res) => {
 						AND created_at < toDateTime({to:String}, 'UTC')
 						GROUP BY ${grouping}
 					`,
-					query_params: { from: start, to: toExclusive },
+					query_params: { from: start, to: toExclusive, ...extraParams },
 					format: "JSONEachRow",
 				});
 
 				return result.json();
 			};
+			const projectRows = beszelReport
+				? getDownloadRows("project_slug, toUInt8(created_at >= toDateTime({split:String}, 'UTC')) AS current_period",
+					"project_slug, current_period", previousFrom, { split: from })
+				: getDownloadRows("project_slug", "project_slug ORDER BY count DESC, project_slug ASC", from);
 			const [dailyResult, countriesResult, projectsResult] = await Promise.allSettled([
 				getDownloadRows("toDate(created_at, 'UTC') AS date", "date ORDER BY date", previousFrom),
 				getDownloadRows(`
 					if(match(lower(ifNull(country_code, '')), '^[a-z]{2}$') AND lower(ifNull(country_code, '')) NOT IN ('xx', 'zz'),
 						lower(ifNull(country_code, '')), '') AS country
 				`, "country ORDER BY count DESC, country ASC", from),
-				getDownloadRows("project_slug", "project_slug ORDER BY count DESC, project_slug ASC", from),
+				projectRows,
 			]);
 
 			if(dailyResult.status === "fulfilled") {
@@ -951,15 +953,22 @@ router.get("/analytics", auth, async (req, res) => {
 
 			if(projectsResult.status === "fulfilled") {
 				try {
-					const slugs = projectsResult.value.map((row) => String(row.project_slug || "")).filter(Boolean);
+					const countsBySlug = new Map();
+					for(const row of projectsResult.value) {
+						const slug = String(row.project_slug || "");
+						const counts = countsBySlug.get(slug) ?? { count: 0, previousCount: 0 };
+						const period = beszelReport && Number(row.current_period) === 0 ? "previousCount" : "count";
+						counts[period] = toSafeNumber(row.count);
+						countsBySlug.set(slug, counts);
+					}
+					const slugs = [...countsBySlug.keys()].filter(Boolean);
 					const [projects] = slugs.length ? await db.query(
 						"SELECT slug, title, icon_url, project_type FROM projects WHERE slug IN (?)",
 						[slugs]
 					) : [[]];
 					const projectsBySlug = new Map(projects.map((project) => [project.slug, project]));
 
-					downloadProjects = projectsResult.value.map((row) => {
-						const slug = String(row.project_slug || "");
+					downloadProjects = [...countsBySlug].map(([slug, counts]) => {
 						const project = projectsBySlug.get(slug);
 
 						return {
@@ -968,7 +977,8 @@ router.get("/analytics", auth, async (req, res) => {
 							icon_url: project?.icon_url || null,
 							project_type: project?.project_type || null,
 							available: Boolean(project),
-							count: toSafeNumber(row.count),
+							count: counts.count,
+							...(beszelReport ? { previousCount: counts.previousCount } : {}),
 						};
 					});
 				} catch(error) {
@@ -977,6 +987,31 @@ router.get("/analytics", auth, async (req, res) => {
 			} else {
 				logger.error("Error fetching global download projects:", projectsResult.reason);
 			}
+		}
+		if(beszelReport) {
+			const [[[{ total: totalUsers }]], [[{ total: totalProjectDownloads }]]] = await Promise.all([
+				db.query(totalUsersQuery),
+				db.query(totalProjectDownloadsQuery),
+			]);
+			return res.json({
+				from,
+				toExclusive,
+				previousFrom,
+				totalUsers: toSafeNumber(totalUsers),
+				totalProjectDownloads: toSafeNumber(totalProjectDownloads),
+				activity: {
+					users: { current: userActivity.current, previous: userActivity.previous },
+					projects: { current: projectActivity.current, previous: projectActivity.previous },
+					versions: { current: versionActivity.current, previous: versionActivity.previous },
+					downloads: downloadActivity ? { current: downloadActivity.current, previous: downloadActivity.previous } : null,
+				},
+				userRegistrations: userActivity.series,
+				approvedProjects: projectActivity.series,
+				publishedVersions: versionActivity.series,
+				projectDownloads: downloadActivity?.series ?? null,
+				downloadCountries,
+				downloadProjects,
+			});
 		}
         const [[{ total: totalApproved }]] = await db.query(totalApprovedQuery);
         const [[{ total: totalPending }]] = await db.query(totalPendingQuery);
@@ -1037,6 +1072,24 @@ router.get("/analytics", auth, async (req, res) => {
         logger.error("Error fetching moderation analytics:", error);
 		res.status(error.statusCode || 500).json({ message: error.statusCode ? error.message : "Error fetching analytics" });
     }
+};
+
+router.get("/analytics", auth, async (req, res) => {
+	if(await ensureModerator(req, res)) {
+		return sendModerationAnalytics(req, res);
+	}
+});
+
+router.get("/analytics/beszel", (req, res) => {
+	res.set("Cache-Control", "private, no-store");
+	const secret = process.env.BESZEL_ANALYTICS_TOKEN?.trim();
+	const authHeader = Buffer.from(req.get("authorization") || "");
+	const expected = Buffer.from(`Bearer ${secret}`);
+	if(!secret || authHeader.length !== expected.length || !timingSafeEqual(authHeader, expected)) {
+		return res.status(401).json({ message: "Unauthorized" });
+	}
+
+	return sendModerationAnalytics(req, res, true);
 });
 
 router.get("/reports", auth, async (req, res) => {

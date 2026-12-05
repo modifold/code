@@ -6451,9 +6451,6 @@ body.light div .image-container::before {
 	color: #a64b00;
 	background: #f5e3d6;
 }
-body.dark .home-pill--safety {
-	color: #ffb774;
-}
 .home-safety-section__grid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));

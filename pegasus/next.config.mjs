@@ -13,16 +13,6 @@ const nextConfig = {
 	experimental: {
 		authInterrupts: true,
 	},
-	async headers() {
-		const internalRoutes = [
-			"/:area(auth|dashboard|moderation|settings|notifications|403)/:path*",
-			"/:type(mod|modpack|prefab|world|jams|organization)/:slug/settings/:path*",
-		];
-		return (isStaging ? ["/:path*"] : internalRoutes).map((source) => ({
-			source,
-			headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
-		}));
-	},
     async redirects() {
         return [
             {

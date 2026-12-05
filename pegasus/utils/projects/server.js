@@ -107,17 +107,6 @@ export const getProjectForRequest = cache(async (slug, versionsLimit = 0, versio
 	return { project, authToken };
 });
 
-export const getProjectWiki = cache(async (slug, authToken, pageSlug = "") => {
-	const path = `/projects/${encodeURIComponent(slug)}/wiki${pageSlug ? `/${encodeURIComponent(pageSlug)}` : ""}`;
-	const response = await serverApiFetch(`${serverApiBase}${path}`, getAuthorizedFetchOptions(authToken, { cache: "no-store" }));
-	if(response.status === 404) notFound();
-	if(!response.ok) throw new Error(`Could not load project wiki: HTTP ${response.status}`);
-
-	const data = await response.json();
-	if(!data.page) notFound();
-	return data;
-});
-
 export const recordProjectView = (slug, requestHeaders) => {
 	const purpose = requestHeaders.get("sec-purpose") || requestHeaders.get("purpose") || "";
 	if(purpose.includes("prefetch") || requestHeaders.has("next-router-prefetch") || requestHeaders.has("next-router-segment-prefetch")) {

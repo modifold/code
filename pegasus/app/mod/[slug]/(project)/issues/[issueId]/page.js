@@ -1,40 +1,57 @@
-import { cache } from "react";
 import { serverApiFetch } from "@/utils/api/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import IssueDetailPage from "@/components/pages/IssueDetailPage";
-import { getProjectMetadata } from "@/utils/projects/metadata";
+import { getProjectBasePath } from "@/utils/projectRoutes";
 import { getProjectForRequest } from "@/utils/projects/server";
 
 const serverApiBase = process.env.API_BASE || process.env.NEXT_PUBLIC_API_BASE;
 
-const getIssue = cache(async (slug, issueId, authToken) => {
-	const response = await serverApiFetch(`${serverApiBase}/projects/${encodeURIComponent(slug)}/issues/${encodeURIComponent(issueId)}`, {
-		headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
-		cache: "no-store",
-	});
-	if(response.status === 404) notFound();
-	if(!response.ok) throw new Error(`Could not load issue: HTTP ${response.status}`);
-	return response.json();
-});
-
 export async function generateMetadata({ params }) {
-	const { slug, issueId } = await params;
-	const { project, authToken } = await getProjectForRequest(slug);
-	if(!project.issues_enabled) notFound();
+    const { slug, issueId } = await params;
+    const resolvedLocale = await getLocale();
+    const t = await getTranslations({ locale: resolvedLocale, namespace: "ProjectPage" });
 
-	const { issue } = await getIssue(slug, issueId, authToken);
-	return getProjectMetadata(project, `/issues/${issue.id}`, {
-		title: issue.title,
-		description: issue.body,
-	});
+	const { project } = await getProjectForRequest(slug);
+    if(!project.issues_enabled) {
+        return { title: t("metadata.notFound") };
+    }
+
+    const basePath = getProjectBasePath(project.project_type);
+    return {
+        title: `${project.title} — Issue #${issueId} — Modifold`,
+        description: project.summary,
+        openGraph: {
+            title: `${project.title} — Issue #${issueId} — Modifold`,
+            description: project.summary,
+            images: [project.icon_url],
+            url: `https://modifold.com${basePath}/${project.slug}/issues/${issueId}`,
+        },
+    };
 }
 
 export default async function Page({ params }) {
-	const { slug, issueId } = await params;
+    const { slug, issueId } = await params;
+    const resolvedLocale = await getLocale();
+    const t = await getTranslations({ locale: resolvedLocale, namespace: "ProjectPage" });
 	const { project, authToken } = await getProjectForRequest(slug);
-	if(!project.issues_enabled) notFound();
+    if(!project.issues_enabled) {
+        notFound();
+    }
 
-	const issueData = await getIssue(slug, issueId, authToken);
+    const issueRes = await serverApiFetch(`${serverApiBase}/projects/${slug}/issues/${issueId}`, {
+        headers: {
+            Accept: "application/json",
+			...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        },
+        cache: "no-store",
+    });
+
+    if(!issueRes.ok) {
+        return <div>{t("projectNotFound")}</div>;
+    }
+
+    const issueData = await issueRes.json();
 
     return (
         <IssueDetailPage key={`${project.slug}:${issueData.issue?.id}`}

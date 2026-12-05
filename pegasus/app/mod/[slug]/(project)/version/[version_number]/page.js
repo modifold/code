@@ -1,7 +1,8 @@
 import { cache } from "react";
 import { serverApiFetch } from "@/utils/api/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import VersionPage from "@/components/pages/VersionPage";
-import { notFound } from "next/navigation";
+import { getProjectBasePath } from "@/utils/projectRoutes";
 import { fetchGameVersionItems } from "@/utils/gameVersions/server";
 import { getProjectForRequest } from "@/utils/projects/server";
 import { getProjectMetadata } from "@/utils/projects/metadata";
@@ -13,28 +14,31 @@ const getVersion = cache(async (slug, versionNumber, authToken) => {
         headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
         cache: "no-store",
     });
-	if(response.status === 404) notFound();
-	if(!response.ok) throw new Error(`Could not load version: HTTP ${response.status}`);
-
-	return response.json();
+    return response.ok ? response.json() : null;
 });
 
 export async function generateMetadata({ params }) {
     const { slug, version_number } = await params;
     const { project, authToken } = await getProjectForRequest(slug);
     const version = await getVersion(slug, version_number, authToken);
-	return getProjectMetadata(project, `/version/${encodeURIComponent(version.id)}`, {
-		title: version.version_number || version.id,
-		description: version.changelog,
-		index: !version.moderation_status || version.moderation_status === "approved",
-	});
+    const basePath = getProjectBasePath(project.project_type);
+    const versionNumber = typeof version?.version_number === "string" ? version.version_number.trim() : "";
+
+    return getProjectMetadata(project, `${basePath}/${project.slug}/version/${version_number}`, {
+        title: versionNumber ? `${versionNumber} — ${project.title} — Modifold` : undefined,
+    });
 }
 
 export default async function Page({ params }) {
     const { slug, version_number } = await params;
+    const resolvedLocale = await getLocale();
+    const t = await getTranslations({ locale: resolvedLocale, namespace: "ProjectPage" });
 	const { project, authToken } = await getProjectForRequest(slug);
 
     const version = await getVersion(slug, version_number, authToken);
+    if(!version) {
+        return <div>{t("versionNotFound")}</div>;
+    }
 
     const [settingsAccessRes, gameVersions] = await Promise.all([
         authToken ? serverApiFetch(`${serverApiBase}/projects/${encodeURIComponent(slug)}/settings`, {
