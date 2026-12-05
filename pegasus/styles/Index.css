@@ -2385,11 +2385,11 @@ input[type="file"]::-webkit-file-upload-button:hover {
         opacity 300ms cubic-bezier(0.22, 1, 0.36, 1);
     will-change: transform, opacity;
 }
-html:has(body.ReactModal__Body--open) {
+html:has(> body > .ReactModalPortal > *) {
 	overflow: hidden;
 	overscroll-behavior: none;
 }
-body.ReactModal__Body--open {
+body:has(> .ReactModalPortal > *) {
 	overflow: visible;
 	overscroll-behavior: none;
 }
