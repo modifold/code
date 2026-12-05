@@ -10,7 +10,6 @@ export async function generateMetadata() {
 	const t = await getTranslations({ locale: resolvedLocale, namespace: "ModJamsPage" });
 
 	return {
-		alternates: { canonical: "/jams" },
 		title: t("metadata.title"),
 		description: t("metadata.description"),
 	};

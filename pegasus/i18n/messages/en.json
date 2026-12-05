@@ -385,17 +385,9 @@
     "title": "Page not found",
     "message": "The link is missing, moved, or deleted."
   },
-	"CatalogMetadata": {
-		"discover": {"title": "Discover Hytale projects — Modifold", "description": "Explore trending and recently updated Hytale mods, prefabs and worlds from the Modifold community."},
-		"mod": {"title": "Download Hytale mods — Modifold", "description": "Find and download Hytale mods by category and game version, from RPG adventures and furniture to utility mods and texture packs."},
-		"modpack": {"title": "Hytale modpacks — Modifold", "description": "Browse Hytale modpacks and find collections of mods that work with your game version."},
-		"prefab": {"title": "Download Hytale prefabs — Modifold", "description": "Find and download Hytale prefabs for your builds, including buildings, castles, decorations and terrain."},
-		"world": {"title": "Download Hytale worlds and maps — Modifold", "description": "Find and download custom Hytale worlds and maps shared by the community."},
-		"pageTitle": "{title} · Page {page}"
-	},
   "HomePage": {
-    "title": "Hytale mods, prefabs and worlds — Modifold",
-    "description": "Download Hytale mods, prefabs and worlds from the Modifold community. Find projects by category and supported Hytale version.",
+    "title": "Modifold — Hytale mods start here",
+    "description": "Find mods, discover community projects, and share your own creations.",
     "heroTitle": "{hytale} mods start here",
     "heroDescription": "Find mods, discover community projects, and share your own creations.",
     "exploreMods": "Discover mods",
@@ -732,9 +724,6 @@
     "id": "ID",
     "notFound": "Project not found",
     "metadata": {
-			"galleryDescription": "Browse screenshots and images from {project}.",
-			"versionsDescription": "See releases, supported Hytale versions and changelogs for {project}.",
-			"issuesDescription": "Browse bug reports and feature requests for {project}.",
       "title": "{title} {titlePrefix} — Modifold",
       "openGraph": {
         "title": "{titlePrefix}: {title}"

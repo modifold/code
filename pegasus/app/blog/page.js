@@ -9,7 +9,6 @@ export async function generateMetadata() {
     return {
         title: `${t("title")} — Modifold`,
 		alternates: {
-			canonical: "https://modifold.com/blog",
 			types: {
 				"application/rss+xml": "https://modifold.com/blog/rss.xml",
 			},

@@ -1,28 +1,34 @@
 import { loadViewer } from "@/utils/auth/server";
 import { serverApiFetch } from "@/utils/api/server";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import IssuesPage from "@/components/pages/IssuesPage";
-import { getProjectMetadata } from "@/utils/projects/metadata";
+import { getProjectBasePath } from "@/utils/projectRoutes";
 import { getProjectForRequest } from "@/utils/projects/server";
 
 const serverApiBase = process.env.API_BASE || process.env.NEXT_PUBLIC_API_BASE;
 
-export async function generateMetadata({ params, searchParams }) {
-	const { slug } = await params;
-	const [{ project }, query, t] = await Promise.all([getProjectForRequest(slug), searchParams, getTranslations("ProjectPage")]);
-	if(!project.issues_enabled) notFound();
+export async function generateMetadata({ params }) {
+    const { slug } = await params;
+    const resolvedLocale = await getLocale();
+    const t = await getTranslations({ locale: resolvedLocale, namespace: "ProjectPage" });
 
-	const isDefault = (!query?.status || query.status === "open")
-		&& (!query?.sort || query.sort === "newest")
-		&& (!query?.page || query.page === "1");
+	const { project } = await getProjectForRequest(slug);
+    if(!project.issues_enabled) {
+        return { title: t("metadata.notFound") };
+    }
 
-	return getProjectMetadata(project, "/issues", {
-		title: t("tabs.issues"),
-		description: t("metadata.issuesDescription", { project: project.title }),
-		index: isDefault && Number(project.issues_count) > 0,
-		canonical: isDefault,
-	});
+    const basePath = getProjectBasePath(project.project_type);
+    return {
+        title: `${project.title} — Issues — Modifold`,
+        description: project.summary,
+        openGraph: {
+            title: project.title,
+            description: project.summary,
+            images: [project.icon_url],
+            url: `https://modifold.com${basePath}/${project.slug}/issues`,
+        },
+    };
 }
 
 export default async function Page({ params, searchParams }) {

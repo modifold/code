@@ -385,14 +385,6 @@
     "title": "Sayfa bulunamadı",
     "message": "Bağlantı yok, taşınmış ya da silinmiş."
   },
-	"CatalogMetadata": {
-		"discover": {"title": "Hytale projelerini keşfet — Modifold", "description": "Popüler ve yakın zamanda güncellenen Hytale modlarını, prefabrik yapılarını ve dünyalarını keşfet."},
-		"mod": {"title": "Hytale modları indir — Modifold", "description": "Kategoriye ve oyun sürümüne göre Hytale modlarını bul ve indir."},
-		"modpack": {"title": "Hytale mod paketleri — Modifold", "description": "Hytale sürümünle uyumlu mod paketlerini bul."},
-		"prefab": {"title": "Hytale prefabrik yapıları indir — Modifold", "description": "Hytale projelerin için hazır binalar, kaleler ve dekorasyonlar bul."},
-		"world": {"title": "Hytale dünyaları ve haritaları indir — Modifold", "description": "Topluluk tarafından oluşturulan Hytale dünyalarını ve haritalarını keşfet ve indir."},
-		"pageTitle": "{title} · Sayfa {page}"
-	},
   "HomePage": {
     "title": "Modifold — Hytale modları burada başlıyor",
     "description": "Modları bulun, topluluk projelerini keşfedin ve kendi eserlerinizi paylaşın.",
