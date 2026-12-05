@@ -1424,8 +1424,8 @@ body.light .ripple-effect {
 	color: var(--theme-color-text-secondary);
 	margin-bottom: 20px;
 }
-.settings-auth-providers__title {
-	margin-top: 28px;
+.settings-auth-providers-panel {
+	margin-top: 12px;
 }
 .settings-auth-providers__description {
 	color: var(--theme-color-text-secondary);
