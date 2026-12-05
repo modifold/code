@@ -1,5 +1,9 @@
-.content-table-scroll {
+.content-table-scroll,
+.project-links-settings {
 	--_table-divider: color-mix(in srgb, var(--theme-color-text-primary) 10%, transparent);
+	--_table-heading-background: color-mix(in srgb, var(--theme-color-text-primary) 5%, transparent);
+}
+.content-table-scroll {
 	contain: inline-size;
 	max-inline-size: 100%;
 	overflow: auto;
@@ -23,7 +27,7 @@
 }
 .content-table-scroll > table > thead,
 .content-table-scroll > table:not(:has(> thead)) > tbody:first-of-type > tr:first-child:has(> th):not(:has(> td, > th[scope="row"])) {
-	background: color-mix(in srgb, var(--theme-color-text-primary) 5%, transparent);
+	background: var(--_table-heading-background);
 	color: var(--theme-color-text-secondary);
 }
 .content-table-scroll > table > :is(thead, tbody, tfoot) > tr + tr,

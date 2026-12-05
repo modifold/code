@@ -1565,6 +1565,10 @@
       "errors": {
         "save": "Bağlantılar güncellenemedi"
       },
+      "columns": {
+        "type": "Bağlantı türü",
+        "url": "URL"
+      },
       "fields": {
         "issueTracker": "Hata/İş takip sistemi",
         "sourceCode": "Kaynak kodu",
@@ -1580,6 +1584,7 @@
         "discord": "Discord URL"
       },
       "actions": {
+        "open": "“{type}” bağlantısını yeni sekmede aç",
         "save": "Kaydet"
       }
     },

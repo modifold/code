@@ -1562,6 +1562,10 @@
       "errors": {
         "save": "Помилка оновлення посилань"
       },
+      "columns": {
+        "type": "Тип посилання",
+        "url": "URL"
+      },
       "fields": {
         "issueTracker": "Трекер задач",
         "sourceCode": "Вихідний код",
@@ -1577,6 +1581,7 @@
         "discord": "URL до Discord"
       },
       "actions": {
+        "open": "Відкрити «{type}» у новій вкладці",
         "save": "Зберегти"
       }
     },
