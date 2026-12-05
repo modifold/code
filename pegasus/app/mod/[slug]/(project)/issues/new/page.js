@@ -1,33 +1,17 @@
 import { serverApiFetch } from "@/utils/api/server";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import IssueCreatePage from "@/components/pages/IssueCreatePage";
-import { getProjectBasePath } from "@/utils/projectRoutes";
 import { getProjectForRequest } from "@/utils/projects/server";
 
 const serverApiBase = process.env.API_BASE || process.env.NEXT_PUBLIC_API_BASE;
 
-export async function generateMetadata({ params, searchParams }) {
-    const { slug } = await params;
-    const resolvedLocale = await getLocale();
-    const tProject = await getTranslations({ locale: resolvedLocale, namespace: "ProjectPage" });
-    const tIssues = await getTranslations({ locale: resolvedLocale, namespace: "Issues" });
+export async function generateMetadata({ params }) {
+	const { slug } = await params;
+	const [{ project }, t] = await Promise.all([getProjectForRequest(slug), getTranslations("Issues")]);
+	if(!project.issues_enabled) notFound();
 
-	const { project } = await getProjectForRequest(slug);
-    if(!project.issues_enabled) {
-        return { title: tProject("metadata.notFound") };
-    }
-
-    const basePath = getProjectBasePath(project.project_type);
-    const templateId = (await searchParams)?.template;
-
-    return {
-        title: templateId ? `${project.title} — ${tIssues("newIssue.createTitle")} — Modifold` : `${project.title} — ${tIssues("newIssue.createTitle")} — Modifold`,
-        openGraph: {
-            title: `${project.title} — ${tIssues("newIssue.createTitle")}`,
-            url: `https://modifold.com${basePath}/${project.slug}/issues/new${templateId ? `?template=${encodeURIComponent(templateId)}` : ""}`,
-        },
-    };
+	return { title: `${project.title} — ${t("newIssue.createTitle")} — Modifold`, robots: { index: false, follow: true } };
 }
 
 export default async function Page({ params, searchParams }) {
