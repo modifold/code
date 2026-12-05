@@ -17,6 +17,7 @@ const { IMPORT_JOB_TYPE, processImportJob, retryImportJob } = require("../utils/
 const { PROJECT_ANALYTICS_DELETE_JOB, deleteProjectAnalytics } = require("../utils/projectDeletion");
 const { STORAGE_DELETE_JOB, deleteQueuedStorageObject } = require("../utils/storageCleanupJobs");
 const { recoverArgusScans } = require("../utils/argus");
+const { syncProjectSearchIndex } = require("../utils/projectSearch");
 
 const WORKER_ID = `${os.hostname()}:${process.pid}`;
 const BATCH_SIZE = 250;
@@ -25,6 +26,8 @@ const FANOUT_JOB_BATCH_SIZE = 10;
 const LEASE_SECONDS = 120;
 const IDLE_DELAY_MS = 500;
 const CLEANUP_INTERVAL_MS = 5 * 60 * 1000;
+const SEARCH_SYNC_INTERVAL_MS = 5 * 60 * 1000;
+const SEARCH_SYNC_RETRY_DELAY_MS = 60 * 1000;
 const CLEANUP_BATCH_SIZE = 1000;
 const COMPLETED_JOB_RETENTION_DAYS = 7;
 const FANOUT_JOB_TYPES = ["notification.project_release", "notification.version_release"];
@@ -36,6 +39,8 @@ const shutdown = new AbortController();
 let lastCleanupAt = 0;
 let lastArgusRecoveryAt = 0;
 let argusRecovery = null;
+let nextSearchSyncAt = 0;
+let searchSync = null;
 
 const delay = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const placeholders = (values) => values.map(() => "?").join(", ");
@@ -283,6 +288,7 @@ const processFanoutJob = async (job) => {
 			}),
 			Number(payload.createdAt),
 		]);
+
 		await connection.query(
 			`INSERT INTO notification_events
 			(recipient_user_id, actor_user_id, event_type, object_type, object_id, delivery_key, created_at)
@@ -292,10 +298,12 @@ const processFanoutJob = async (job) => {
 			created_at = GREATEST(created_at, VALUES(created_at))`,
 			[values]
 		);
+
 		await connection.query(
 			"UPDATE async_jobs SET status = 'pending', attempts = 0, cursor_value = ?, locked_at = NULL, locked_until = NULL, locked_by = NULL, last_error = NULL WHERE id = ?",
 			[nextCursor, job.id]
 		);
+
 		await connection.commit();
 	} catch(error) {
 		await connection.rollback();
@@ -349,6 +357,7 @@ const cleanupNotifications = async () => {
 			"DELETE FROM download_dedupe WHERE expires_at < UTC_TIMESTAMP(3) ORDER BY expires_at ASC LIMIT ?",
 			[CLEANUP_BATCH_SIZE]
 		);
+
 		await connection.query(
 			`DELETE FROM async_jobs
 			WHERE status = 'completed'
@@ -368,6 +377,7 @@ const processClaim = async (jobs, processJobs) => {
 	for(const job of jobs) {
 		recordServiceMetric(`job_age:${job.job_type}`, Date.now() - new Date(job.created_at).getTime());
 	}
+
 	const lease = new AbortController();
 	let running = true;
 	let heartbeat;
@@ -385,10 +395,12 @@ const processClaim = async (jobs, processJobs) => {
 			}
 		});
 	};
+
 	const schedule = () => {
 		heartbeat = setTimeout(renew, Math.floor(LEASE_SECONDS * 1000 / 3));
 		heartbeat.unref();
 	};
+
 	schedule();
 
 	try {
@@ -422,6 +434,7 @@ const runLane = async (jobTypes, limit, processJobs) => {
 			if(stopping) {
 				return;
 			}
+
 			logger.error({ event: "worker_lane_failed", jobTypes, error }, "Job worker lane failed");
 			for(const job of jobs || []) {
 				try {
@@ -448,6 +461,17 @@ const runMaintenance = async () => {
 				logger.error("[async-worker] Argus recovery failed:", error.message);
 			}).finally(() => { argusRecovery = null; });
 		}
+
+		if(!searchSync && Date.now() >= nextSearchSyncAt) {
+			nextSearchSyncAt = Date.now() + SEARCH_SYNC_INTERVAL_MS;
+			searchSync = syncProjectSearchIndex(shutdown.signal).catch((error) => {
+				if(!stopping) {
+					nextSearchSyncAt = Date.now() + SEARCH_SYNC_RETRY_DELAY_MS;
+					logger.error("[async-worker] project search sync failed:", error.message);
+				}
+			}).finally(() => { searchSync = null; });
+		}
+
 		if(Date.now() - lastCleanupAt >= CLEANUP_INTERVAL_MS) {
 			lastCleanupAt = Date.now();
 			try {
@@ -455,15 +479,17 @@ const runMaintenance = async () => {
 			} catch(error) {
 				logger.error("[async-worker] notification cleanup failed:", error.message);
 			}
+
 			try {
 			} catch(error) {
 				logger.error({ event: "version_upload_cleanup_failed", error }, "Failed to clean archive upload sessions");
 			}
 		}
+
 		await delay(IDLE_DELAY_MS);
 	}
 
-	await argusRecovery;
+	await Promise.all([argusRecovery, searchSync]);
 };
 
 const startWorkerReadiness = async () => {
@@ -471,11 +497,13 @@ const startWorkerReadiness = async () => {
 	if(!port) {
 		return;
 	}
+
 	healthServer = http.createServer(async (req, res) => {
 		if(req.url !== "/ready") {
 			res.writeHead(404).end();
 			return;
 		}
+
 		try {
 			shutdown.signal.throwIfAborted();
 			await db.query({ sql: "SELECT id FROM async_jobs LIMIT 1", timeout: 1500 });
@@ -484,6 +512,7 @@ const startWorkerReadiness = async () => {
 			res.writeHead(503).end();
 		}
 	});
+
 	await new Promise((resolve, reject) => {
 		healthServer.once("error", reject);
 		healthServer.listen(port, "127.0.0.1", resolve);
@@ -527,6 +556,7 @@ const requestShutdown = (signal) => {
 	if(stopping) {
 		return;
 	}
+
 	logger.info(`[async-worker] received ${signal}, stopping`);
 	stopping = true;
 	shutdown.abort();
@@ -535,6 +565,7 @@ const requestShutdown = (signal) => {
 		logger.error({ event: "worker_shutdown_timeout" }, "Worker shutdown deadline exceeded");
 		process.exit(1);
 	}, 8000);
+	
 	shutdownDeadline.unref();
 };
 
