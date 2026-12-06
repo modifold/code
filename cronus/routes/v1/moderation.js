@@ -788,9 +788,7 @@ const sendModerationAnalytics = async (req, res, beszelReport = false) => {
 		const days = { "7d": 7, "30d": 30, "90d": 90, "1y": 365 }[timeRange];
 		const endDate = new Date();
 		endDate.setUTCHours(0, 0, 0, 0);
-		if(!beszelReport) {
-			endDate.setUTCDate(endDate.getUTCDate() + 1);
-		}
+		endDate.setUTCDate(endDate.getUTCDate() + 1);
 		const startDate = new Date(endDate);
 		startDate.setUTCDate(startDate.getUTCDate() - days);
 		const previousStartDate = new Date(startDate);
