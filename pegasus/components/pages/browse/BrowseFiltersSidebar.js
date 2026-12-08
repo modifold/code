@@ -6,6 +6,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import Tooltip from "@/components/ui/Tooltip";
 import { getBrowseGameVersionGroups, normalizeGameVersionItemsPayload } from "@/utils/gameVersions";
 import { apiClient } from "@/utils/api/client";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 const normalizeTags = (tags) => tags.map((tag) => (typeof tag === "string" ? { name: tag } : tag)).filter((tag) => tag && typeof tag.name === "string");
 const DEPENDENCY_PROJECT_SEARCH_DEBOUNCE_MS = 350;
@@ -139,7 +140,7 @@ function DependencyFilter({ t, selectedProjectId, dependencyType, onSelectProjec
 
 						<div className="browse-dependency-filter__type" ref={dependencyTypeRef}>
 							<button type="button" className="browse-dependency-filter__type-button" onClick={() => setIsDependencyTypePopoverOpen((previous) => !previous)} aria-expanded={isDependencyTypePopoverOpen}>
-								{t(`dependencies.types.${selectedDependencyType}`)}
+								<RollingButtonLabel>{t(`dependencies.types.${selectedDependencyType}`)}</RollingButtonLabel>
 
 								<svg className={`icon icon--chevron_down ${isDependencyTypePopoverOpen ? "rotate" : ""}`} xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
 									<path d="m6 9 6 6 6-6"/>
@@ -317,7 +318,7 @@ export default function BrowseFiltersSidebar({ t, projectType, tags = [], select
 
             {normalizedTags.length > VISIBLE_CATEGORY_COUNT && (
 				<button className="browse-categories-toggle" type="button" aria-expanded={showAllCategories} onClick={() => setShowAllCategories((previous) => !previous)}>
-					{t(showAllCategories ? "showLessCategories" : "showMoreCategories")}
+					<RollingButtonLabel showAlternate={showAllCategories} alternateLabel={t("showLessCategories")}>{t("showMoreCategories")}</RollingButtonLabel>
 				</button>
 			)}
         </div>

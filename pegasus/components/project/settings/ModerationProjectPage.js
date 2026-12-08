@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { useLocale, useTranslations } from "next-intl";
 import ProjectStatusBanner from "@/components/ui/ProjectStatusBanner";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 const MODERATION_PROJECT_STATUSES = new Set(["queued", "pending", "in_review"]);
 
@@ -178,7 +179,7 @@ export default function ModerationProjectPage({ project, authToken, initialModer
 
 				{projectStatus !== "queued" && projectStatus !== "approved" ? (
 					<button className="button button--size-m button--type-primary button--active-transform project-moderation__action" type="button" onClick={handleSubmit} disabled={loading || !canSubmit}>
-						{loading ? t("moderation.actions.submitting") : t("moderation.actions.submit")}
+						<RollingButtonLabel showAlternate={loading} alternateLabel={t("moderation.actions.submitting")}>{t("moderation.actions.submit")}</RollingButtonLabel>
 					</button>
 				) : null}
 			</section>

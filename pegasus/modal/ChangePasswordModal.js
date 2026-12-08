@@ -7,6 +7,7 @@ import { useState } from "react";
 import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 function PasswordInput({ autoComplete, name, placeholder, value, onChange, showPassword, onToggle, labelShow, labelHide }) {
     return (
@@ -150,7 +151,7 @@ export default function ChangePasswordModal({ isOpen, authToken, onRequestClose 
                             </button>
 
                             <button type="submit" className="button button--size-m button--type-primary" disabled={isSubmitting || !form.currentPassword.trim() || !form.newPassword.trim()}>
-                                {isSubmitting ? t("passwordChange.submitting") : t("passwordChange.submit")}
+                                <RollingButtonLabel showAlternate={isSubmitting} alternateLabel={t("passwordChange.submitting")}>{t("passwordChange.submit")}</RollingButtonLabel>
                             </button>
                         </div>
                     </form>

@@ -21,6 +21,7 @@ import ProfileStats from "@/components/ui/ProfileStats";
 import ProfileBadgeIcon from "@/components/ui/ProfileBadgeIcon";
 import Tooltip from "@/components/ui/Tooltip";
 import { PROFILE_BADGES, getProfileBadgeCode } from "@/utils/profileBadges";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 const DESCRIPTION_URL_RE = /\bhttps?:\/\/[^\s<]+/gi;
 const PROFILE_IMAGE_MAX_SIZE = 10 * 1024 * 1024;
@@ -340,7 +341,7 @@ export default function ProfilePage({ user, isBanned, isSubscribed: initialSubsc
                                             <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>
                                         </svg>
                                         
-                                        {t(authorCover ? "editCover" : "addCover")}
+                                        <RollingButtonLabel showAlternate={authorCover} alternateLabel={t("editCover")}>{t("addCover")}</RollingButtonLabel>
                                     </button>
                                 )}
                             </div>
@@ -373,7 +374,7 @@ export default function ProfilePage({ user, isBanned, isSubscribed: initialSubsc
                                                 <Link prefetch={false} href="/settings" className="button button--size-l button--type-secondary button--active-transform">{t("edit")}</Link>
                                             ) : (
                                                 <button className={`button button--size-l ${isSubscribed ? "button--type-secondary" : "button--type-primary"}`} type="button" onClick={handleSubscribe}>
-                                                    {isSubscribed ? t("subscribed") : t("subscribe")}
+                                                    <RollingButtonLabel showAlternate={isSubscribed} alternateLabel={t("subscribed")}>{t("subscribe")}</RollingButtonLabel>
                                                 </button>
                                             )}
 

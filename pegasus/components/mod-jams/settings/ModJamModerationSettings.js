@@ -6,6 +6,7 @@ import Link from "@/components/ui/AppLink";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function ModJamModerationSettings({ authToken, jam }) {
 	const t = useTranslations("ModJamsPage");
@@ -68,7 +69,7 @@ export default function ModJamModerationSettings({ authToken, jam }) {
 							</Link>
 
 							<button className="button button--size-m button--type-primary" type="button" disabled={saving || isPendingReview || isApproved} onClick={submitForReview}>
-								{isPendingReview ? t("settings.moderation.pendingReview") : isApproved ? t("settings.moderation.approved") : t("settings.moderation.submitForReview")}
+								<RollingButtonLabel showAlternate={isPendingReview} alternateLabel={t("settings.moderation.pendingReview")}>{isApproved ? t("settings.moderation.approved") : t("settings.moderation.submitForReview")}</RollingButtonLabel>
 							</button>
 						</div>
 					</div>

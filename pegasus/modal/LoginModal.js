@@ -12,6 +12,7 @@ import { getLastSignInProvider, setLastSignInProvider, setPendingSignInProvider 
 import { createSignInState } from "@/utils/auth/signInState";
 import { getSafeReturnPath } from "@/utils/auth/returnPath";
 import { containsEmoji } from "@/utils/slug";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 function getReturnPath() {
     if(typeof window === "undefined") {
@@ -470,7 +471,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "", emb
                                     {loginError && <p id="email-login-error" className="email-auth__status email-auth__status--error" role="alert">{loginError}</p>}
                                     
                                     <button className="button button--size-xl button--type-primary button--active-transform" type="submit" disabled={isSubmitting}>
-                                        {isSubmitting ? t("submitting") : t("loginButton")}
+                                        <RollingButtonLabel showAlternate={isSubmitting} alternateLabel={t("submitting")}>{t("loginButton")}</RollingButtonLabel>
                                     </button>
                                 </form>
                             )}
@@ -495,7 +496,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "", emb
                                     {statusMessage && <p className="email-auth__status">{statusMessage}</p>}
                                     
                                     <button className="button button--size-xl button--type-primary button--active-transform" type="submit" disabled={isSubmitting || !captchaToken}>
-                                        {isSubmitting ? t("submitting") : t("registerButton")}
+                                        <RollingButtonLabel showAlternate={isSubmitting} alternateLabel={t("submitting")}>{t("registerButton")}</RollingButtonLabel>
                                     </button>
                                 </form>
                             )}
@@ -508,7 +509,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "", emb
                                     {statusMessage && <p className="email-auth__status">{statusMessage}</p>}
                                     
                                     <button className="button button--size-xl button--type-primary button--active-transform" type="submit" disabled={isSubmitting || verificationCode.length !== 6}>
-                                        {isSubmitting ? t("submitting") : t("verifyButton")}
+                                        <RollingButtonLabel showAlternate={isSubmitting} alternateLabel={t("submitting")}>{t("verifyButton")}</RollingButtonLabel>
                                     </button>
                                 </form>
                             )}

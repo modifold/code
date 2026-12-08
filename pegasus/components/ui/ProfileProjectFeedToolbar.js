@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "@/components/ui/AppLink";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function ProfileProjectFeedToolbar({ username, currentPage = 1, totalPages = 1, currentSort = "downloads", showSort = true, className = "" }) {
     const t = useTranslations("ProfilePage");
@@ -95,7 +96,7 @@ export default function ProfileProjectFeedToolbar({ username, currentPage = 1, t
                     <div className="sort-wrapper button button--size-m button--type-secondary" ref={sortRef}>
                         <div className="dropdown">
                             <button className="dropdown__label" onClick={() => setIsSortOpen((prev) => !prev)} aria-expanded={isSortOpen} type="button">
-                                {normalizedSort === "recent" ? tBrowse("sort.recent") : normalizedSort === "updated" ? tBrowse("sort.updated") : tBrowse("sort.downloads")}
+                                <RollingButtonLabel showAlternate={normalizedSort === "recent"} alternateLabel={tBrowse("sort.recent")}>{normalizedSort === "updated" ? tBrowse("sort.updated") : tBrowse("sort.downloads")}</RollingButtonLabel>
 
                                 <svg style={{ fill: "none" }} xmlns="http://www.w3.org/2000/svg" className={`icon icon--chevron_up ${isSortOpen ? "open" : ""}`} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                     <path d="m6 9 6 6 6-6"></path>

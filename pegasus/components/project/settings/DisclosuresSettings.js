@@ -9,6 +9,7 @@ import { LICENSES } from "@/components/Licenses";
 import Checkbox from "@/components/ui/Checkbox";
 import ToggleSwitch from "@/components/ui/ToggleSwitch";
 import UnsavedChangesBar from "@/components/ui/UnsavedChangesBar";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 const EMPTY_DISCLOSURES = {
 	ai_generated: false,
@@ -274,7 +275,7 @@ export default function DisclosuresSettings({ project, authToken }) {
 								<button ref={licenseTriggerRef} type="button" className="field__wrapper disclosures-license__trigger" aria-haspopup="listbox" aria-expanded={isLicensePopoverOpen} aria-controls="license-options" onClick={() => setIsLicensePopoverOpen((current) => !current)}>
 									<span className="field__wrapper-body">
 										<span className="select">
-											<span className="select__selected">{selectedLicense?.name || t("license.noSelection")}</span>
+											<span className="select__selected"><RollingButtonLabel>{selectedLicense?.name || t("license.noSelection")}</RollingButtonLabel></span>
 										</span>
 									</span>
 

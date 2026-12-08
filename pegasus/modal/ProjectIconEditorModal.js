@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import ProjectIconCanvas, { getCachedProjectIconThumbnail, renderProjectIconThumbnail } from "@/components/project/ProjectIconCanvas";
 import Checkbox from "@/components/ui/Checkbox";
 import { loadCatalogs } from "@/utils/prefabViewer/BlockCatalog";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 const BACKGROUNDS = [
 	{ id: "sunrise", from: "#ffb02e", to: "#ffe96a" },
@@ -669,7 +670,7 @@ export default function ProjectIconEditorModal({ isOpen, onRequestClose, project
 						</button>
 						
 						<button type="button" className="button button--size-m button--type-primary" onClick={saveIcon} disabled={saving || previewStatus !== "ready"}>
-							{saving ? t("saving") : t("save")}
+							<RollingButtonLabel showAlternate={saving} alternateLabel={t("saving")}>{t("save")}</RollingButtonLabel>
 						</button>
 					</div>
 				</footer>

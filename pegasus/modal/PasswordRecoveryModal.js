@@ -5,6 +5,7 @@ import Modal from "@/components/ui/AppModal";
 import { useLocale, useTranslations } from "next-intl";
 import { EmailAuthField } from "@/components/auth/EmailAuthFields";
 import { passwordRecoveryRequest } from "@/utils/auth/passwordRecovery";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export function PasswordRecoveryContent({ onClose, onBack = onClose, initialEmail = "" }) {
 	const t = useTranslations("PasswordRecovery");
@@ -65,7 +66,7 @@ export function PasswordRecoveryContent({ onClose, onBack = onClose, initialEmai
 							</EmailAuthField>
 
 							<button className="button button--size-xl button--type-primary" type="submit" disabled={busy}>
-								{busy ? authT("submitting") : t("requestButton")}
+								<RollingButtonLabel showAlternate={busy} alternateLabel={authT("submitting")}>{t("requestButton")}</RollingButtonLabel>
 							</button>
 						</form>}
 

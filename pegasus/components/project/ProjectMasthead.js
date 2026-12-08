@@ -1,4 +1,5 @@
 "use client";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 import { apiClient, apiFetch } from "@/utils/api/client";
 
 import { useEffect, useRef, useState } from "react";
@@ -378,7 +379,7 @@ export default function ProjectMasthead({ project, authToken }) {
                                                 </div>
 
                                                 <div className="context-list-option__label">
-                                                    {reportStatus.hasReported ? t("report.alreadySubmitted") : t("report.openModal")}
+                                                    <RollingButtonLabel showAlternate={reportStatus.hasReported} alternateLabel={t("report.alreadySubmitted")}>{t("report.openModal")}</RollingButtonLabel>
                                                 </div>
                                             </button>
                                         </div>

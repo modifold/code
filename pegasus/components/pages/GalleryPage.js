@@ -10,7 +10,7 @@ import ImageLightbox, { useImageLightbox } from "../ui/ImageLightbox";
 import ProjectSidebar from "../project/ProjectSidebar";
 import ConfirmModal from "@/modal/ConfirmModal";
 import { getYouTubeEmbedUrl, isGalleryVideo, normalizeGalleryMedia } from "@/utils/gallery/media";
-
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function GalleryPage({ project, authToken }) {
     const t = useTranslations("ProjectPage");
@@ -249,7 +249,7 @@ export default function GalleryPage({ project, authToken }) {
                                         <p className="blog-settings__field-title">{t("gallery.featured")}</p>
                                         
                                         <button type="button" className="button button--size-m button--type-minimal" aria-pressed={editFormData.featured} onClick={() => setEditFormData((prev) => ({ ...prev, featured: !prev.featured }))} disabled={editLoading}>
-                                            {editFormData.featured ? tSettings("gallerySettings.states.enabled") : tSettings("gallerySettings.states.disabled")}
+                                            <RollingButtonLabel showAlternate={editFormData.featured} alternateLabel={tSettings("gallerySettings.states.enabled")}>{tSettings("gallerySettings.states.disabled")}</RollingButtonLabel>
                                         </button>
 
                                         <p className="gallery-modal-help">{tSettings("gallerySettings.featuredHint")}</p>

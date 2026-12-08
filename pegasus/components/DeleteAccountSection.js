@@ -7,7 +7,7 @@ import { toast } from "react-toastify";
 import { useRouter } from "next/navigation";
 import { useAuth } from "./providers/AuthProvider";
 import { useTranslations } from "next-intl";
-
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function DeleteAccountSection() {
     const t = useTranslations("DeleteAccountSection");
@@ -78,7 +78,7 @@ export default function DeleteAccountSection() {
                             </button>
 
                             <button type="button" onClick={handleDeleteAccount} className="button button--size-m button--type-danger" disabled={isDeleting}>
-                                {isDeleting ? t("deleting") : t("confirmDelete")}
+                                <RollingButtonLabel showAlternate={isDeleting} alternateLabel={t("deleting")}>{t("confirmDelete")}</RollingButtonLabel>
                             </button>
                         </div>
                     </div>

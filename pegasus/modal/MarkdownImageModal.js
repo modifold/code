@@ -1,5 +1,6 @@
 "use client";
 
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Modal from "@/components/ui/AppModal";
 import { getProjectDescriptionImageValidationError, uploadProjectDescriptionImage } from "@/utils/projects/images";
@@ -265,7 +266,7 @@ export default function MarkdownImageModal({ isOpen, onRequestClose, onInsert, p
 									<div className="version-upload-dropzone__text">
 										<strong style={{ fontSize: "16px" }}>{uploadFile ? uploadFile.name : t("dropzoneTitle")}</strong>
 
-										<span style={{ fontSize: "16px" }}>{isUploading ? t("uploading") : uploadFile ? t("dropzoneReplace") : t("dropzoneHint")}</span>
+										<span style={{ fontSize: "16px" }}><RollingButtonLabel showAlternate={isUploading} alternateLabel={t("uploading")}>{uploadFile ? t("dropzoneReplace") : t("dropzoneHint")}</RollingButtonLabel></span>
 									</div>
 								</div>
 							</>

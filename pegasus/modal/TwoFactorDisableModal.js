@@ -5,6 +5,7 @@ import { useState } from "react";
 import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function TwoFactorDisableModal({ isOpen, authToken, onRequestClose, onDisabled }) {
     const t = useTranslations("SettingsBlogPage");
@@ -70,7 +71,7 @@ export default function TwoFactorDisableModal({ isOpen, authToken, onRequestClos
                         </button>
 
                         <button type="button" className="button button--size-m button--type-primary" onClick={handleDisable} disabled={isLoading}>
-                            {isLoading ? t("twoFactor.submitting") : t("twoFactor.disable")}
+                            <RollingButtonLabel showAlternate={isLoading} alternateLabel={t("twoFactor.submitting")}>{t("twoFactor.disable")}</RollingButtonLabel>
                         </button>
                     </div>
                 </div>

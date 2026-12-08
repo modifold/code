@@ -14,6 +14,7 @@ import { insertMarkdownLink } from "@/utils/markdown/editor";
 import useMarkdownTextarea from "@/components/markdown/useMarkdownTextarea";
 import { getProjectPath } from "@/utils/projectRoutes";
 import { MarkdownEditorToolbar } from "@/components/project/settings/DescriptionSettings";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function IssueTemplateEditorPage({ project, authToken, labels = [], template = null }) {
     const t = useTranslations("IssueSettings");
@@ -327,7 +328,7 @@ export default function IssueTemplateEditorPage({ project, authToken, labels = [
                                 </button>
 
                                 <button type="submit" className="button button--size-m button--type-primary" disabled={isSubmitting}>
-                                    {isSubmitting ? t("common.saving") : t("template.save")}
+                                    <RollingButtonLabel showAlternate={isSubmitting} alternateLabel={t("common.saving")}>{t("template.save")}</RollingButtonLabel>
                                 </button>
                             </div>
                         </form>

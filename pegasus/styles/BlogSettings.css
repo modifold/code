@@ -67,10 +67,10 @@
 	color: var(--theme-color-text-secondary);
 }
 .settings-slug__status--invalid:not(:empty) {
-	color: color-mix(in srgb, var(--theme-color-signal-negative-default) 75%, var(--theme-color-text-primary));
+	color: var(--theme-color-signal-negative-default);
 }
 .settings-slug__status--available:not(:empty) {
-	color: color-mix(in srgb, var(--theme-color-signal-positive-default) 65%, var(--theme-color-text-primary));
+	color: var(--theme-color-signal-positive-default);
 }
 .settings-slug__status svg {
 	fill: none;

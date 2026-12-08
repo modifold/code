@@ -13,6 +13,7 @@ import Tooltip from "@/components/ui/Tooltip";
 import { getProjectPathByType } from "@/utils/projectRoutes";
 
 import { getCurseForgeImport, prepareCurseForgeProfile, prepareCurseForgeProjects, retryCurseForgeImportItem, startCurseForgeImport, verifyCurseForgeImport } from "@/utils/imports/curseForge";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 const TERMINAL_STATUSES = new Set(["completed", "partial", "failed"]);
 const MAX_PROJECTS_PER_IMPORT = 10;
@@ -382,7 +383,7 @@ export default function CurseForgeImportModal({ isOpen, authToken, onBack, onReq
 
 					<div className="curseforge-import__actions">
 						<button className="button button--size-m button--type-primary" type="submit" disabled={loading || profileUrlStatus !== "valid"}>
-							{loading ? t("checking") : t("continue")}
+							<RollingButtonLabel showAlternate={loading} alternateLabel={t("checking")}>{t("continue")}</RollingButtonLabel>
 						</button>
 					</div>
 				</form>
@@ -440,7 +441,7 @@ export default function CurseForgeImportModal({ isOpen, authToken, onBack, onReq
 						</button>
 
 						<button className="button button--size-m button--type-primary" type="submit" disabled={loading || !areProjectUrlsValid}>
-							{loading ? t("checking") : t("continue")}
+							<RollingButtonLabel showAlternate={loading} alternateLabel={t("checking")}>{t("continue")}</RollingButtonLabel>
 						</button>
 					</div>
 				</form>
@@ -552,7 +553,7 @@ export default function CurseForgeImportModal({ isOpen, authToken, onBack, onReq
 				</button>
 
 				<button className="button button--size-m button--type-primary" type="button" onClick={handleVerify} disabled={loading || verificationRemainingMinutes === 0}>
-					{loading ? t("verification.checking") : t("verification.check")}
+					<RollingButtonLabel showAlternate={loading} alternateLabel={t("verification.checking")}>{t("verification.check")}</RollingButtonLabel>
 				</button>
 			</div>
 		</div>
@@ -567,7 +568,7 @@ export default function CurseForgeImportModal({ isOpen, authToken, onBack, onReq
 				</div>
 
 				<button className="button button--size-s button--type-minimal" type="button" onClick={() => isAllSelected ? setSelectedIds(new Set()) : selectAll(sessionItems)} disabled={selectableItems.length === 0}>
-					{isAllSelected ? t("selection.clear") : t(selectableItems.length > MAX_PROJECTS_PER_IMPORT ? "selection.firstTen" : "selection.all")}
+					<RollingButtonLabel showAlternate={isAllSelected} alternateLabel={t("selection.clear")}>{t(selectableItems.length > MAX_PROJECTS_PER_IMPORT ? "selection.firstTen" : "selection.all")}</RollingButtonLabel>
 				</button>
 			</div>
 
@@ -628,7 +629,7 @@ export default function CurseForgeImportModal({ isOpen, authToken, onBack, onReq
 				</button>
 
 				<button className="button button--size-m button--type-primary" type="button" onClick={handleStart} disabled={loading || selectedCount === 0}>
-					{loading ? t("starting") : t("selection.import", { count: selectedCount })}
+					<RollingButtonLabel showAlternate={loading} alternateLabel={t("starting")}>{t("selection.import", { count: selectedCount })}</RollingButtonLabel>
 				</button>
 			</div>
 		</div>
@@ -707,7 +708,7 @@ export default function CurseForgeImportModal({ isOpen, authToken, onBack, onReq
 
 							{status === "failed" ? (
 								<button className="button button--size-s button--type-minimal" type="button" onClick={() => handleRetryItem(item.id)} disabled={retryingItemId === item.id}>
-									{retryingItemId === item.id ? t("progress.retrying") : t("progress.retry")}
+									<RollingButtonLabel showAlternate={retryingItemId === item.id} alternateLabel={t("progress.retrying")}>{t("progress.retry")}</RollingButtonLabel>
 								</button>
 							) : (
 								<strong>
@@ -721,7 +722,7 @@ export default function CurseForgeImportModal({ isOpen, authToken, onBack, onReq
 
 			<div className="curseforge-import__actions" data-layout-key="actions">
 				<button className="button button--size-m button--type-primary" type="button" onClick={handleProgressClose}>
-					{showFinishedState ? t("done") : t("closeAndContinue")}
+					<RollingButtonLabel showAlternate={showFinishedState} alternateLabel={t("done")}>{t("closeAndContinue")}</RollingButtonLabel>
 				</button>
 			</div>
 		</div>

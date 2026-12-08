@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import ConfirmModal from "@/modal/ConfirmModal";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function UnsavedChangesBar({ isDirty, onSave, onReset, isSaving = false, saveDisabled = false, showBar = true, error, message = "You have unsaved changes.", resetLabel = "Reset", saveLabel = "Save" }) {
 	const router = useRouter();
@@ -185,7 +186,7 @@ export default function UnsavedChangesBar({ isDirty, onSave, onReset, isSaving =
 								</button>
 
 								<button type="button" className="button button--size-m button--type-primary" onClick={onSave} disabled={isSaving || saveDisabled}>
-									{isSaving ? `${saveLabel}...` : saveLabel}
+									<RollingButtonLabel showAlternate={isSaving} alternateLabel={`${saveLabel}...`}>{saveLabel}</RollingButtonLabel>
 								</button>
 							</div>
 						</div>

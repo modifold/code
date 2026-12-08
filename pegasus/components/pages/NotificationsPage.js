@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import UserSettingsSidebar from "@/components/ui/UserSettingsSidebar";
 import NotificationItem from "@/components/ui/NotificationItem";
 import { useMarkNotificationsRead, useNotificationsFeed, useOrganizationInviteAction, useProjectCollaboratorInviteAction } from "@/utils/notifications/hooks";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 const getDayKey = (date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 
@@ -188,7 +189,7 @@ export default function NotificationsPage({ authToken, initialNotifications = []
                             {canLoadMore && (
                                 <div className="notifications-feed__load-more">
                                     <button className="button button--size-m button--type-secondary" onClick={() => notificationsQuery.fetchNextPage()} disabled={loadingMore}>
-                                        {loadingMore ? t("loadingMore") : t("loadMore")}
+                                        <RollingButtonLabel showAlternate={loadingMore} alternateLabel={t("loadingMore")}>{t("loadMore")}</RollingButtonLabel>
                                     </button>
                                 </div>
                             )}

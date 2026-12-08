@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
-
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function ModJamVoteButton({ authToken, jamSlug, submissionId, nominations = [], userVotes = [], onVoted, disabled = false, selected = false, visibleWhenDisabled = false, buttonType = "minimal" }) {
 	const t = useTranslations("ModJamsPage");
@@ -81,7 +81,7 @@ export default function ModJamVoteButton({ authToken, jamSlug, submissionId, nom
 					<path d="M12 5v14"></path>
 				</svg>
 				
-				{isVoting || selected || hasVoted ? t("vote.voted") : t("vote.action")}
+				<RollingButtonLabel showAlternate={isVoting || selected || hasVoted} alternateLabel={t("vote.voted")}>{t("vote.action")}</RollingButtonLabel>
 			</button>
 
 			<Modal closeTimeoutMS={150} isOpen={isNominationModalOpen} onRequestClose={() => setIsNominationModalOpen(false)} className="modal active" overlayClassName="modal-overlay">

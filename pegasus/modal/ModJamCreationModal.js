@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 import { useAuth } from "../components/providers/AuthProvider";
-
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function ModJamCreationModal({ isOpen, authToken, onRequestClose, onCreated }) {
 	const t = useTranslations("ModJamsPage");
@@ -95,7 +95,7 @@ export default function ModJamCreationModal({ isOpen, authToken, onRequestClose,
 							</button>
 							
 							<button type="submit" className="button button--size-m button--type-primary" disabled={loading || !isFormValid}>
-								{loading ? t("creation.creating") : t("creation.submit")}
+								<RollingButtonLabel showAlternate={loading} alternateLabel={t("creation.creating")}>{t("creation.submit")}</RollingButtonLabel>
 							</button>
 						</div>
 					</form>

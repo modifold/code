@@ -2,6 +2,7 @@
 
 import Modal from "@/components/ui/AppModal";
 import { useId, useRef } from "react";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function ConfirmModal({ isOpen, title, description, messageTitle, confirmLabel, cancelLabel, isLoading = false, error, onConfirm, onRequestClose, confirmButtonClassName = "button--type-danger" }) {
 	const hasMessage = Boolean(messageTitle);
@@ -47,7 +48,7 @@ export default function ConfirmModal({ isOpen, title, description, messageTitle,
 								</svg>
 							) : null}
 
-							{cancelLabel}
+							<RollingButtonLabel>{cancelLabel}</RollingButtonLabel>
 						</button>
 
 						<button type="button" className={`button button--size-m ${confirmButtonClassName}${hasMessage ? " button--with-icon" : ""}`} onClick={onConfirm} disabled={isLoading}>
@@ -57,7 +58,7 @@ export default function ConfirmModal({ isOpen, title, description, messageTitle,
 								</svg>
 							) : null}
 
-							{confirmLabel}
+							<RollingButtonLabel>{confirmLabel}</RollingButtonLabel>
 						</button>
 					</div>
 				</div>

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Modal from "@/components/ui/AppModal";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 const hasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
 const normalizePermissions = (permissions) => Array.from(new Set(Array.isArray(permissions) ? permissions : []));
@@ -218,7 +219,7 @@ export default function OrganizationProjectPermissionsModal({ isOpen, draft, pro
 					</button>
 
 					<button type="button" className="button button--size-m button--type-primary" onClick={() => onSave(workingDraft)} disabled={isSaving}>
-						{t(`settings.projectAccess.${isSaving ? "saving" : "save"}`)}
+						<RollingButtonLabel showAlternate={isSaving} alternateLabel={t("settings.projectAccess.saving")}>{t("settings.projectAccess.save")}</RollingButtonLabel>
 					</button>
 				</div>
 			</div>

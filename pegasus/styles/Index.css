@@ -706,6 +706,41 @@ body[data-feature-flag-frosted-menus="true"] .account-menu-root {
     padding: var(--button-padding);
     height: var(--button-height);
 }
+.rolling-button-label {
+	position: relative;
+	display: inline-grid;
+	min-width: 0;
+	overflow: hidden;
+	vertical-align: bottom;
+}
+.rolling-button-label__current,
+.rolling-button-label__alternate {
+	grid-area: 1 / 1;
+}
+.rolling-button-label__alternate {
+	visibility: hidden;
+}
+.rolling-button-label__current,
+.rolling-button-label__previous {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.rolling-button-label__previous {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	.rolling-button-label__previous {
+		display: none;
+	}
+	.rolling-button-label__current {
+		transform: none !important;
+		opacity: 1 !important;
+		filter: none !important;
+	}
+}
 .button--size-s {
     --button-icon-margin: 0 5px 0 8px;
     --button-padding: 0 12px;

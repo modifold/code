@@ -1,5 +1,6 @@
 "use client";
 
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 import { formatAnalyticsDate } from "@/utils/date/analytics";
 
 import { useEffect, useRef, useState } from "react";
@@ -352,10 +353,7 @@ export default function ProjectAnalyticsSettingsPage({ project, analytics, selec
 														<path d="M3 10h18"></path>
 													</svg>
 													
-													{currentTimeRange === "3d" && t("analytics.ranges.3d")}
-													{currentTimeRange === "7d" && t("analytics.ranges.7d")}
-													{currentTimeRange === "30d" && t("analytics.ranges.30d")}
-													{currentTimeRange === "90d" && t("analytics.ranges.90d")}
+													<RollingButtonLabel>{t(`analytics.ranges.${currentTimeRange}`)}</RollingButtonLabel>
 
 													<svg style={{ fill: "none" }} xmlns="http://www.w3.org/2000/svg" className={`icon icon--chevron_up ${isSortOpen ? "open" : ""}`} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 														<path d="m6 9 6 6 6-6"/>

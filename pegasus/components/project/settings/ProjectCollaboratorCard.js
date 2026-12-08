@@ -1,6 +1,7 @@
 "use client";
 
 import UserName from "@/components/ui/UserName";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 function PermissionCheck({ selected }) {
 	return (
@@ -103,7 +104,7 @@ export default function ProjectCollaboratorCard({ collaborator, draft, available
 							<div className="organization-member-card__remove-row">
 								{canRemove ? (
 									<button type="button" className="button button--size-m button--type-danger" onClick={onRemove} disabled={isRemoving}>
-										{isRemoving ? t("actions.removing") : t(isPending ? "actions.cancelInvitation" : "actions.remove")}
+										<RollingButtonLabel showAlternate={isRemoving} alternateLabel={t("actions.removing")}>{t(isPending ? "actions.cancelInvitation" : "actions.remove")}</RollingButtonLabel>
 									</button>
 								) : null}
 

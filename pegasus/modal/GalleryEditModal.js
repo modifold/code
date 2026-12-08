@@ -1,6 +1,7 @@
 "use client";
 
 import Modal from "@/components/ui/AppModal";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function GalleryEditModal({ isOpen, onRequestClose, editLoading, editStep, editSteps, editSelectedFile, isEditDragActive, editFileRef, openEditFilePicker, handleEditDragOver, handleEditDragLeave, handleEditDrop, handleEditFileChange, formatFileSize, goToEditFilesStep, goToEditMetadataStep, handleUpdate, handleDelete, editFormData, handleEditInputChange, toggleEditFeatured, t, tProject }) {
     const isFilesStep = editStep === editSteps.FILES;
@@ -106,7 +107,7 @@ export default function GalleryEditModal({ isOpen, onRequestClose, editLoading, 
 								<p className="blog-settings__field-title">{tProject("gallery.featured")}</p>
 
                                 <button type="button" className="button button--size-m button--type-minimal" aria-pressed={editFormData.featured} onClick={toggleEditFeatured} disabled={editLoading}>
-                                    {editFormData.featured ? t("gallerySettings.states.enabled") : t("gallerySettings.states.disabled")}
+                                    <RollingButtonLabel showAlternate={editFormData.featured} alternateLabel={t("gallerySettings.states.enabled")}>{t("gallerySettings.states.disabled")}</RollingButtonLabel>
                                 </button>
 
                                 <p className="gallery-modal-help">{t("gallerySettings.featuredHint")}</p>
@@ -125,7 +126,7 @@ export default function GalleryEditModal({ isOpen, onRequestClose, editLoading, 
                                     </button>
 
                                     <button type="submit" className="button button--size-m button--type-primary" disabled={editLoading}>
-                                        {editLoading ? tProject("updating") : tProject("update")}
+                                        <RollingButtonLabel showAlternate={editLoading} alternateLabel={tProject("updating")}>{tProject("update")}</RollingButtonLabel>
                                     </button>
                                 </div>
                             </>

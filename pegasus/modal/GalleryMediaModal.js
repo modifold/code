@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Modal from "@/components/ui/AppModal";
 import { getYouTubeEmbedUrl, getYouTubeVideoId } from "@/utils/gallery/media";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function GalleryMediaModal({ isOpen, onRequestClose, mediaType, onMediaTypeChange, uploadLoading, uploadProgress, uploadStep, uploadSteps, uploadItems, uploadIndex, isUploadDragActive, uploadFileRef, openUploadFilePicker, handleUploadDragOver, handleUploadDragLeave, handleUploadDrop, handleUploadFileChange, formatFileSize, removeUploadItem, goToUploadFilesStep, goToUploadMetadataStep, goToUploadItem, handleSubmit, handleUploadInputChange, toggleUploadFeatured, videoLoading, videoForm, setVideoForm, onVideoSubmit, t, tProject }) {
 	const isImageMode = mediaType === "image";
@@ -178,7 +179,7 @@ export default function GalleryMediaModal({ isOpen, onRequestClose, mediaType, o
 
 													<p className="blog-settings__field-title">{t("gallerySettings.fields.featured")}</p>
 													<button type="button" className="button button--size-m button--type-minimal" aria-pressed={uploadItem.featured} onClick={toggleUploadFeatured}>
-														{uploadItem.featured ? t("gallerySettings.states.enabled") : t("gallerySettings.states.disabled")}
+														<RollingButtonLabel showAlternate={uploadItem.featured} alternateLabel={t("gallerySettings.states.enabled")}>{t("gallerySettings.states.disabled")}</RollingButtonLabel>
 													</button>
 
 													<p className="gallery-modal-help">{t("gallerySettings.featuredHint")}</p>
@@ -245,7 +246,7 @@ export default function GalleryMediaModal({ isOpen, onRequestClose, mediaType, o
 
 								<div className="version-upload-actions">
 									<button type="submit" className="button button--size-m button--type-primary" disabled={videoLoading || !previewVideoId}>
-										{videoLoading ? tProject("updating") : t("gallerySettings.video.add")}
+										<RollingButtonLabel showAlternate={videoLoading} alternateLabel={tProject("updating")}>{t("gallerySettings.video.add")}</RollingButtonLabel>
 									</button>
 								</div>
 							</form>

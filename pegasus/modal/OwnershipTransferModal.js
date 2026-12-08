@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Modal from "@/components/ui/AppModal";
 import UserName from "@/components/ui/UserName";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 function UserSummary({ user, outcome }) {
 	return (
@@ -160,7 +161,7 @@ export default function OwnershipTransferModal({ isOpen, resourceTitle, translat
 								</button>
 
 								<button type="submit" className="button button--size-m button--type-danger" disabled={!canSubmit || isLoading}>
-									{isLoading ? t("transferring") : t("confirm")}
+									<RollingButtonLabel showAlternate={isLoading} alternateLabel={t("transferring")}>{t("confirm")}</RollingButtonLabel>
 								</button>
 							</div>
 						</form>

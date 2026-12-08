@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 function createEmptyForm() {
 	return {
@@ -136,7 +137,7 @@ export default function ModJamNominationsSettings({ authToken, jam, initialNomin
 								)}
 
 								<button className="button button--size-m button--type-primary" type="submit" disabled={saving || !isFormValid}>
-									{isEditing ? t("settings.nominations.saveEdit") : t("settings.nominations.add")}
+									<RollingButtonLabel showAlternate={isEditing} alternateLabel={t("settings.nominations.saveEdit")}>{t("settings.nominations.add")}</RollingButtonLabel>
 								</button>
 							</div>
 						</form>

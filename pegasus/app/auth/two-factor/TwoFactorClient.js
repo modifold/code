@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { commitPendingSignInProvider } from "@/utils/authSignInProvider";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 function parseHashParams() {
     if(typeof window === "undefined") {
@@ -100,7 +101,7 @@ export default function TwoFactorClient() {
                     )}
 
                     <button type="submit" className="button button--size-m button--type-primary" disabled={isSubmitting || !token}>
-                        {isSubmitting ? t("submitting") : t("submit")}
+                        <RollingButtonLabel showAlternate={isSubmitting} alternateLabel={t("submitting")}>{t("submit")}</RollingButtonLabel>
                     </button>
                 </form>
             </div>

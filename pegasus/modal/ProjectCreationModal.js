@@ -13,6 +13,7 @@ import { containsEmoji } from "@/utils/slug";
 
 import DiscardDraftPanel from "./DiscardDraftPanel";
 import DraftPanelWindow from "./DraftPanelWindow";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 const emptyDraft = { title: "", summary: "", visibility: "public", project_type: "mod" };
 
@@ -179,7 +180,7 @@ export default function ProjectCreationModal({ isOpen, authToken, onRequestClose
                                 </button>
                                 
                                 <button type="submit" className="button button--size-m button--type-primary" disabled={loading || !isFormValid}>
-                                    {loading ? t("creating") : t("createProject")}
+                                    <RollingButtonLabel showAlternate={loading} alternateLabel={t("creating")}>{t("createProject")}</RollingButtonLabel>
                                 </button>
                             </div>
 

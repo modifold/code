@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import ConfirmModal from "@/modal/ConfirmModal";
 import { useUpdateProjectOrganization } from "@/utils/collaborators/hooks";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function ProjectOrganizationSettings({ authToken, project, organizationOptions = [], t }) {
 	const router = useRouter();
@@ -79,7 +80,7 @@ export default function ProjectOrganizationSettings({ authToken, project, organi
 					<div className="field field--default blog-settings__input project-team-settings__organization-field" ref={fieldRef}>
 						<button type="button" className="field__wrapper project-team-settings__organization-trigger" onClick={() => setIsMenuOpen((current) => !current)} aria-haspopup="listbox" aria-expanded={isMenuOpen} aria-controls={isMenuOpen ? listboxId : undefined}>
 							<span className="project-team-settings__organization-choice">
-								<strong>{selectedOrganization?.name || t("organization.noOrganization")}</strong>
+								<strong><RollingButtonLabel>{selectedOrganization?.name || t("organization.noOrganization")}</RollingButtonLabel></strong>
 								
 								{selectedOrganization ? <small>@{selectedOrganization.slug}</small> : null}
 							</span>
@@ -107,7 +108,7 @@ export default function ProjectOrganizationSettings({ authToken, project, organi
 					</div>
 
 					<button type="button" className="button button--size-l button--type-minimal project-team-settings__organization-save" onClick={() => setIsConfirmOpen(true)} disabled={!isDirty || updateMutation.isPending}>
-						{updateMutation.isPending ? t("organization.saving") : t("organization.save")}
+						<RollingButtonLabel showAlternate={updateMutation.isPending} alternateLabel={t("organization.saving")}>{t("organization.save")}</RollingButtonLabel>
 					</button>
 				</div>
 
