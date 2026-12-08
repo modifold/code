@@ -8,6 +8,20 @@
     "prefabs": "Prefablar - Modifold"
   },
   "Common": {
+    "slugAvailability": {
+      "checking": "URL’nin kullanılabilirliği kontrol ediliyor…",
+      "available": "Bu URL kullanılabilir.",
+      "checkFailed": "URL’nin kullanılabilirliği kontrol edilemedi. Yine de değişiklikleri kaydetmeyi deneyebilirsiniz.",
+      "errors": {
+        "required": "Bir URL girin.",
+        "too_short": "En az 4 karakter kullanın.",
+        "too_long": "En fazla 30 karakter kullanın.",
+        "leading_hyphen": "URL kısa çizgiyle başlayamaz.",
+        "trailing_hyphen": "URL kısa çizgiyle bitemez.",
+        "invalid_format": "Latin harfleri, rakamlar ve kelimeler arasında tek kısa çizgi kullanın.",
+        "slug_taken": "Bu URL zaten kullanılıyor."
+      }
+    },
     "close": "Kapat",
     "discardDraft": {"title": "Değişiklikler silinsin mi?", "continue": "Düzenlemeye devam et", "discard": "Değişiklikleri sil"},
 	"nameEmoji": "Adlarda emoji kullanılamaz.",
@@ -903,19 +917,7 @@
     "username": "Kullanıcı adı",
     "slug": {
       "label": "URL",
-      "placeholder": "Enter profile URL",
-      "checking": "Checking URL availability...",
-      "available": "This URL is available.",
-      "errors": {
-        "required": "Enter a profile URL",
-        "too_short": "URL must be at least 4 characters",
-        "reserved_word": "URL cannot contain \"modifold\"",
-        "leading_hyphen": "URL cannot start with a hyphen",
-        "trailing_hyphen": "URL cannot end with a hyphen",
-        "invalid_format": "Only English letters, numbers, and hyphens between words are allowed",
-        "slug_taken": "This URL is already taken",
-        "generic": "Failed to check URL"
-      }
+      "placeholder": "Enter profile URL"
     },
     "description": "Açıklama",
     "socialNetworks": "Sosyal ağlar",
@@ -2920,7 +2922,6 @@
         "errors": {
           "required": "Enter an organization URL",
           "too_short": "URL must be at least 4 characters",
-          "reserved_word": "URL cannot contain \"modifold\"",
           "leading_hyphen": "URL cannot start with a hyphen",
           "trailing_hyphen": "URL cannot end with a hyphen",
           "invalid_format": "Only English letters, numbers, and hyphens between words are allowed",

@@ -1925,6 +1925,7 @@ body[data-feature-flag-frosted-menus="true"] .popover {
     position: relative;
 }
 .field__wrapper {
+    --field-focus-ring-color: var(--theme-color-signal-active-lightest);
     font-size: 17px;
     line-height: 24px;
     display: flex;
@@ -1950,19 +1951,21 @@ body[data-feature-flag-frosted-menus="true"] .popover {
     font-size: 15px;
     line-height: 22px;
 }
-.field--invalid > .field__wrapper {
-    background-color: var(--theme-color-field-background-hover);
-    border-color: var(--theme-color-signal-negative-default);
-}
 @media (hover: hover) {
     .field__wrapper:hover {
-        box-shadow: 0 0 0 3px var(--theme-color-signal-active-lightest);
+        box-shadow: 0 0 0 3px var(--field-focus-ring-color);
     }
 }
+.field__wrapper:focus-within,
 .field--focused > .field__wrapper {
     background-color: var(--theme-color-field-background-hover);
     border-color: var(--theme-color-signal-active-default);
-    box-shadow: 0 0 0 3px var(--theme-color-signal-active-lightest);
+    box-shadow: 0 0 0 3px var(--field-focus-ring-color);
+}
+.field--invalid > .field__wrapper {
+    --field-focus-ring-color: color-mix(in srgb, var(--theme-color-signal-negative-default) 22%, transparent);
+    background-color: #f0303d2e;
+    border-color: var(--theme-color-signal-negative-default);
 }
 .field--disabled > .field__wrapper {
     color: var(--theme-color-field-icon-disabled);

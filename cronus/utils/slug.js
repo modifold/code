@@ -22,10 +22,6 @@ const validateSlug = (value, { minLength = 4, maxLength = 30, allowLegacy = fals
         return { valid: false, normalized, reason: "too_long" };
     }
 
-    if(normalized.includes("modifold")) {
-        return { valid: false, normalized, reason: "reserved_word" };
-    }
-
     if(normalized.endsWith("-")) {
         return { valid: false, normalized, reason: "trailing_hyphen" };
     }
@@ -49,8 +45,6 @@ const getSlugValidationMessage = (reason) => {
         return "Slug must be at least 4 characters";
     case "too_long":
         return "Slug must be 30 characters or fewer";
-    case "reserved_word":
-        return 'Slug cannot contain "modifold"';
     case "trailing_hyphen":
         return "Slug cannot end with a hyphen";
     case "leading_hyphen":

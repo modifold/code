@@ -15,7 +15,7 @@ const auth = require('../../middleware/auth');
 const slugify = require('slugify');
 const crypto = require('crypto');
 const { sanitizeExternalUrl, sanitizeMarkdownText, sanitizePlainText, containsEmoji } = require('../../utils/sanitize');
-const { validateSlug } = require("../../utils/slug");
+const { validateSlug, getSlugValidationMessage } = require("../../utils/slug");
 const { ORG_PERMISSIONS, ORG_PROJECT_PERMISSIONS, PROJECT_COLLABORATOR_PERMISSION_KEYS, DEFAULT_ORGANIZATION_PROJECT_PERMISSIONS, parsePermissions, resolveProjectAccess, getOrganizationMemberAccess, hasProjectPermission, hasOrganizationPermission, logOrganizationAudit } = require("../../utils/organizations");
 const optionalAuth = require('../../middleware/optionalAuth');
 const { getProjectPlayersInLastDaysBySlug } = require("../../utils/projectPlayers");
@@ -108,8 +108,6 @@ const resolveProjectIdentifier = async (req, res, next, identifier) => {
 };
 router.param("slug", resolveProjectIdentifier);
 
-router.use("/:slug", bumpProjectCacheAfterMutation);
-
 const uploadProjectIcon = imageUpload({ maxMiB: 20, fields: ["icon"] });
 
 const generateId = () => crypto.randomBytes(4).toString('base64url');
@@ -118,6 +116,45 @@ const getProjectById = async (projectId) => {
     const [rows] = await db.query("SELECT id, user_id, slug, status, icon_url FROM projects WHERE id = ? LIMIT 1", [projectId]);
     return rows[0] || null;
 };
+
+const isProjectSlugTaken = async (slug, projectId) => {
+	const [rows] = await db.query("SELECT 1 FROM projects WHERE slug = ? AND id <> ? LIMIT 1", [slug, projectId]);
+	return rows.length > 0;
+};
+
+const projectSlugTakenError = { code: "slug_taken", message: "Slug is already taken" };
+
+router.get("/:id/slug-availability/:candidate", auth, async (req, res) => {
+	res.set("Cache-Control", "no-store");
+	try {
+		const project = await getProjectById(req.params.id);
+		if(!project) return res.status(404).json({ message: "Project not found" });
+
+		const access = await requireProjectPermission(res, {
+			project,
+			userId: req.user.id,
+			permission: ORG_PROJECT_PERMISSIONS.EDIT_DETAILS,
+		});
+		if(!access) return;
+
+		const validation = validateSlug(req.params.candidate, { allowLegacy: req.params.candidate === project.slug });
+		const { normalized } = validation;
+		if(!validation.valid) {
+			return res.json({ available: false, normalized, reason: validation.reason, message: getSlugValidationMessage(validation.reason) });
+		}
+
+		if(req.params.candidate !== project.slug && await isProjectSlugTaken(normalized, project.id)) {
+			return res.json({ available: false, normalized, reason: projectSlugTakenError.code, message: projectSlugTakenError.message });
+		}
+
+		return res.json({ available: true, normalized, reason: null, message: null });
+	} catch(error) {
+		logger.error("Error checking project slug availability:", error);
+		return res.status(500).json({ message: "Error checking slug availability" });
+	}
+});
+
+router.use("/:slug", bumpProjectCacheAfterMutation);
 
 const getModJamLifecycleFromDates = (jam) => {
     const now = Date.now();
@@ -1119,16 +1156,17 @@ router.put('/:id', auth, uploadProjectIcon, async (req, res) => {
             return res.status(400).json({ message: `Summary must be 256 characters or fewer` });
         }
 
-        if(slug) {
-            const validation = validateSlug(slug, { allowLegacy: slug === projectMeta.slug });
+		let nextSlug = projectMeta.slug;
+        if(slug && slug !== projectMeta.slug) {
+            const validation = validateSlug(slug);
             if(!validation.valid) {
                 return res.status(400).json({ message: validation.reason === "too_short" ? "Slug must be at least 4 characters" : "Slug must be 4-30 characters, lowercase, alphanumeric, or hyphens" });
             }
 
-            const [existingSlug] = await db.query('SELECT 1 FROM projects WHERE slug = ? AND id != ?', [validation.normalized, id]);
-            if(existingSlug.length) {
-                return res.status(400).json({ message: 'Slug is already taken' });
+			if(await isProjectSlugTaken(validation.normalized, id)) {
+				return res.status(400).json(projectSlugTakenError);
             }
+			nextSlug = validation.normalized;
         }
 
         let iconUrl = projectMeta.icon_url || "https://modifold.com/images/no-project-icon.svg";
@@ -1161,20 +1199,17 @@ router.put('/:id', auth, uploadProjectIcon, async (req, res) => {
             }
         }
 
-        await db.query(
-            'UPDATE projects SET title = ?, summary = ?, visibility = ?, icon_url = ?, color = ?, slug = ?, issues_enabled = COALESCE(?, issues_enabled), show_players_last_14d = COALESCE(?, show_players_last_14d) WHERE id = ?',
-            [
-                safeTitle,
-                safeSummary,
-                visibility,
-                iconUrl,
-                projectColor,
-                (slug ? validateSlug(slug, { allowLegacy: slug === projectMeta.slug }).normalized : projectMeta.slug),
-                normalizedIssuesEnabled,
-                normalizedShowPlayersLast14Days,
-                id,
-            ]
-        );
+		try {
+			await db.query(
+				'UPDATE projects SET title = ?, summary = ?, visibility = ?, icon_url = ?, color = ?, slug = ?, issues_enabled = COALESCE(?, issues_enabled), show_players_last_14d = COALESCE(?, show_players_last_14d) WHERE id = ?',
+				[safeTitle, safeSummary, visibility, iconUrl, projectColor, nextSlug, normalizedIssuesEnabled, normalizedShowPlayersLast14Days, id]
+			);
+		} catch(error) {
+			if(error.code === "ER_DUP_ENTRY" && nextSlug !== projectMeta.slug) {
+				return res.status(400).json(projectSlugTakenError);
+			}
+			throw error;
+		}
 
 		commitRequestImages(req);
 		if(req.file && projectMeta.icon_url !== iconUrl) {
@@ -1182,8 +1217,6 @@ router.put('/:id', auth, uploadProjectIcon, async (req, res) => {
 				logger.warn(`Failed to delete replaced project icon: ${error.message}`);
 			});
 		}
-
-        const nextSlug = slug ? validateSlug(slug, { allowLegacy: slug === projectMeta.slug }).normalized : projectMeta.slug;
 
         if(nextSlug !== projectMeta.slug) {
             await Promise.all([

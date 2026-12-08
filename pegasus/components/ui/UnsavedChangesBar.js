@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import ConfirmModal from "@/modal/ConfirmModal";
 
-export default function UnsavedChangesBar({ isDirty, onSave, onReset, isSaving = false, showBar = true, error, message = "You have unsaved changes.", resetLabel = "Reset", saveLabel = "Save" }) {
+export default function UnsavedChangesBar({ isDirty, onSave, onReset, isSaving = false, saveDisabled = false, showBar = true, error, message = "You have unsaved changes.", resetLabel = "Reset", saveLabel = "Save" }) {
 	const router = useRouter();
 	const t = useTranslations("SettingsProjectPage.unsavedBar.leaveConfirm");
 	const [transitionState, setTransitionState] = useState(isDirty ? "enter-from" : "hidden");
@@ -184,7 +184,7 @@ export default function UnsavedChangesBar({ isDirty, onSave, onReset, isSaving =
 									{resetLabel}
 								</button>
 
-								<button type="button" className="button button--size-m button--type-primary" onClick={onSave} disabled={isSaving}>
+								<button type="button" className="button button--size-m button--type-primary" onClick={onSave} disabled={isSaving || saveDisabled}>
 									{isSaving ? `${saveLabel}...` : saveLabel}
 								</button>
 							</div>

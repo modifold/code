@@ -8,6 +8,20 @@
     "prefabs": "Префаби — Modifold"
   },
   "Common": {
+    "slugAvailability": {
+      "checking": "Перевіряємо доступність URL…",
+      "available": "Цей URL вільний.",
+      "checkFailed": "Не вдалося перевірити доступність URL. Можна спробувати зберегти зміни.",
+      "errors": {
+        "required": "Введіть URL.",
+        "too_short": "Введіть щонайменше 4 символи.",
+        "too_long": "Введіть щонайбільше 30 символів.",
+        "leading_hyphen": "URL не може починатися з дефіса.",
+        "trailing_hyphen": "URL не може закінчуватися дефісом.",
+        "invalid_format": "Використовуйте латинські літери, цифри й одинарні дефіси між словами.",
+        "slug_taken": "Цей URL уже зайнятий."
+      }
+    },
     "close": "Закрити",
     "discardDraft": {"title": "Скасувати зміни?", "continue": "Продовжити", "discard": "Скасувати зміни"},
 	"nameEmoji": "Емодзі не можна використовувати в імені або назві.",
@@ -900,19 +914,7 @@
     "username": "Ім'я користувача",
     "slug": {
       "label": "URL",
-      "placeholder": "Enter profile URL",
-      "checking": "Checking URL availability...",
-      "available": "This URL is available.",
-      "errors": {
-        "required": "Enter a profile URL",
-        "too_short": "URL must be at least 4 characters",
-        "reserved_word": "URL cannot contain \"modifold\"",
-        "leading_hyphen": "URL cannot start with a hyphen",
-        "trailing_hyphen": "URL cannot end with a hyphen",
-        "invalid_format": "Only English letters, numbers, and hyphens between words are allowed",
-        "slug_taken": "This URL is already taken",
-        "generic": "Failed to check URL"
-      }
+      "placeholder": "Enter profile URL"
     },
     "description": "Опис",
     "socialNetworks": "Соціальні мережі",
@@ -2914,7 +2916,6 @@
         "errors": {
           "required": "Enter an organization URL",
           "too_short": "URL must be at least 4 characters",
-          "reserved_word": "URL cannot contain \"modifold\"",
           "leading_hyphen": "URL cannot start with a hyphen",
           "trailing_hyphen": "URL cannot end with a hyphen",
           "invalid_format": "Only English letters, numbers, and hyphens between words are allowed",

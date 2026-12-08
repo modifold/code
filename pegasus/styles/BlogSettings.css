@@ -54,6 +54,29 @@
 .blog-settings__input {
     max-width: var(--layout-settings-input-max-width);
 }
+.settings-slug__input {
+	margin-bottom: 10px;
+}
+.settings-slug__status:not(:empty) {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	margin: 0 0 6px;
+	font-size: 14px;
+	line-height: 20px;
+	color: var(--theme-color-text-secondary);
+}
+.settings-slug__status--invalid:not(:empty) {
+	color: color-mix(in srgb, var(--theme-color-signal-negative-default) 75%, var(--theme-color-text-primary));
+}
+.settings-slug__status--available:not(:empty) {
+	color: color-mix(in srgb, var(--theme-color-signal-positive-default) 65%, var(--theme-color-text-primary));
+}
+.settings-slug__status svg {
+	fill: none;
+	flex-shrink: 0;
+	margin-top: 2px;
+}
 .blog-settings .checkbox {
     display: block;
 }
