@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { getProjectPath } from "@/utils/projectRoutes";
 import showOverTheTopDownloadAnimation from "@/components/ui/showOverTheTopDownloadAnimation";
 import { getVersionDownloadHref } from "@/utils/projects/downloadTracking";
-
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 function getDependencyProjectPath(dependency) {
 	if(!dependency?.project_slug) {
@@ -238,7 +238,7 @@ export default function VersionDownloadDependenciesModal({ isOpen, project, vers
 									<label id="quick-download-game-version-label">{tProject("quickDownload.title")}</label>
 
 									<button ref={versionTriggerRef} type="button" className="button button--size-l button--type-minimal version-download-modal__version-trigger" onClick={() => setIsVersionPopoverOpen((current) => !current)} aria-expanded={isVersionPopoverOpen} aria-controls="quick-download-game-version-options" aria-labelledby="quick-download-game-version-label quick-download-game-version-value">
-										<span id="quick-download-game-version-value">{selectedOption?.gameVersionLabel || tProject("quickDownload.placeholder")}</span>
+										<span id="quick-download-game-version-value"><RollingButtonLabel>{selectedOption?.gameVersionLabel || tProject("quickDownload.placeholder")}</RollingButtonLabel></span>
 
 										<svg className={`icon icon--chevron_down ${isVersionPopoverOpen ? "rotate" : ""}`} width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
 											<path fillRule="evenodd" clipRule="evenodd" d="M17.707 8.793a1 1 0 0 1 0 1.414l-5 5a1 1 0 0 1-1.414 0l-5-5a1 1 0 1 1 1.414-1.414L12 13.086l4.293-4.293a1 1 0 0 1 1.414 0Z" fill="currentColor" />

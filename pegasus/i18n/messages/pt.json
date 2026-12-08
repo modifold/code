@@ -8,6 +8,21 @@
     "prefabs": "Prefabs — Modifold"
   },
   "Common": {
+    "oneTimeCodeFormat": "Insira um código de seis dígitos.",
+    "slugAvailability": {
+      "checking": "Verificando a disponibilidade do URL…",
+      "available": "Este URL está disponível.",
+      "checkFailed": "Não foi possível verificar a disponibilidade do URL. Você ainda pode tentar salvar as alterações.",
+      "errors": {
+        "required": "Insira um URL.",
+        "too_short": "Use pelo menos 4 caracteres.",
+        "too_long": "Use no máximo 30 caracteres.",
+        "leading_hyphen": "O URL não pode começar com um hífen.",
+        "trailing_hyphen": "O URL não pode terminar com um hífen.",
+        "invalid_format": "Use letras latinas, números e hífens simples entre palavras.",
+        "slug_taken": "Este URL já está em uso."
+      }
+    },
     "close": "Fechar",
     "discardDraft": {"title": "Descartar alterações?", "continue": "Continuar editando", "discard": "Descartar alterações"},
 	"nameEmoji": "Os nomes não podem conter emojis.",
@@ -903,19 +918,7 @@
     "username": "Nome de usuário",
     "slug": {
       "label": "URL",
-      "placeholder": "Enter profile URL",
-      "checking": "Checking URL availability...",
-      "available": "This URL is available.",
-      "errors": {
-        "required": "Enter a profile URL",
-        "too_short": "URL must be at least 4 characters",
-        "reserved_word": "URL cannot contain \"modifold\"",
-        "leading_hyphen": "URL cannot start with a hyphen",
-        "trailing_hyphen": "URL cannot end with a hyphen",
-        "invalid_format": "Only English letters, numbers, and hyphens between words are allowed",
-        "slug_taken": "This URL is already taken",
-        "generic": "Failed to check URL"
-      }
+      "placeholder": "Enter profile URL"
     },
     "description": "Descrição",
     "socialNetworks": "Redes sociais",
@@ -1054,7 +1057,6 @@
       "close": "Fechar",
       "errors": {
         "setup": "Falha ao iniciar a configuração de 2FA",
-        "missingCode": "Digite o código",
         "invalidCode": "Código inválido"
       }
     }
@@ -2920,7 +2922,6 @@
         "errors": {
           "required": "Enter an organization URL",
           "too_short": "URL must be at least 4 characters",
-          "reserved_word": "URL cannot contain \"modifold\"",
           "leading_hyphen": "URL cannot start with a hyphen",
           "trailing_hyphen": "URL cannot end with a hyphen",
           "invalid_format": "Only English letters, numbers, and hyphens between words are allowed",
@@ -3237,7 +3238,6 @@
     "submitting": "Verificando...",
     "errors": {
       "missingToken": "Token de 2FA ausente.",
-      "missingCode": "Digite o código.",
       "invalidCode": "Código inválido.",
       "invalidResponse": "Resposta inválida do servidor.",
       "generic": "Falha ao verificar o código."

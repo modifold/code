@@ -7,9 +7,17 @@ import DiscardDraftPanel from "./DiscardDraftPanel";
 import DraftPanelWindow from "./DraftPanelWindow";
 import VersionDependenciesEditor from "./VersionDependenciesEditor";
 import GameVersionPopover from "@/components/GameVersionPopover";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function VersionUploadModal({ isOpen, onRequestClose, isConfirmingDiscard, onDiscard, onAfterClose, error, uploadLoading, uploadProgress, uploadStep, uploadSteps, uploadFile, isUploadDragActive, uploadFileRef, versionFileAccept, openUploadFilePicker, handleUploadDragOver, handleUploadDragLeave, handleUploadDrop, handleUploadFileChange, formatFileSize, goToUploadCompatibilityStep, goToUploadFilesStep, goToUploadMetadataStepBack, handleSubmit, formData, handleInputChange, releaseChannels, handleSelectReleaseChannel, gameVersionsRef, toggleGameVersionsPopover, isGameVersionsPopoverOpen, gameVersions, handleToggleGameVersion, gameVersionsLabel, dependencyTypes, uploadDependencyDraft, handleUploadDependencyDraftChange, handleAddUploadDependency, handleRemoveUploadDependency, t, tProject }) {
 	const tCommon = useTranslations("Common");
+	const uploadPhase = uploadLoading ? (uploadProgress === 100 ? "creating" : "uploading") : "idle";
+	let uploadLabel = t("versions.modal.actions.create");
+	if(uploadPhase === "creating") {
+		uploadLabel = t("versions.modal.actions.creating");
+	} else if(uploadPhase === "uploading") {
+		uploadLabel = t("versions.modal.actions.uploadingProgress", { progress: (uploadProgress ?? 0) / 100 });
+	}
 	const title = isConfirmingDiscard ? tCommon("discardDraft.title") : t("versions.title");
 	const closeRef = useRef(null);
 	const stepsRef = useRef(null);
@@ -57,7 +65,7 @@ export default function VersionUploadModal({ isOpen, onRequestClose, isConfirmin
 
     return (
         <Modal aria={{ modal: true }} contentLabel={title} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={requestClose} onAfterClose={() => { previousFocus.current = null; onAfterClose(); }} className="modal active version-game-versions-modal" overlayClassName="modal-overlay">
-            <DraftPanelWindow className="version-upload-modal" isConfirmingDiscard={isConfirmingDiscard} onKeyDownCapture={handleEscape}>
+            <DraftPanelWindow className="version-upload-modal" motionKey={isConfirmingDiscard ? 3 : isCompatibilityStep ? 2 : isMetadataStep ? 1 : 0} onKeyDownCapture={handleEscape}>
                 <div className="modal-window__header">
                     {isConfirmingDiscard ? <h2 className="modal-window__title">{title}</h2> : (
                         <div ref={stepsRef} className="version-upload-steps" role="group" aria-label={title}>
@@ -110,7 +118,7 @@ export default function VersionUploadModal({ isOpen, onRequestClose, isConfirmin
 
                                 {error && <p className="field-error" role="alert">{error}</p>}
 
-                                <div key={uploadStep} className="version-upload-step">
+                                <div key={uploadStep}>
                                     {isFilesStep ? (
                                         <>
                                             <button type="button" className={dropzoneClassName} disabled={uploadLoading} onClick={openUploadFilePicker} onDragOver={handleUploadDragOver} onDragLeave={handleUploadDragLeave} onDrop={handleUploadDrop} aria-label={tProject("file")}>
@@ -215,7 +223,7 @@ export default function VersionUploadModal({ isOpen, onRequestClose, isConfirmin
                                             <p className="blog-settings__field-title" style={{ marginTop: "0" }}>{t("versions.fields.gameVersions")}</p>
                                             <div className="field field--default" ref={gameVersionsRef}>
                                                 <button type="button" className="field__wrapper version-upload-select" disabled={uploadLoading} onClick={toggleGameVersionsPopover} aria-expanded={isGameVersionsPopoverOpen} aria-label={`${t("versions.fields.gameVersions")}: ${gameVersionsLabel}`}>
-                                                    <span className="select__selected">{gameVersionsLabel}</span>
+                                                    <span className="select__selected"><RollingButtonLabel>{gameVersionsLabel}</RollingButtonLabel></span>
                                                 </button>
 
                                                 {isGameVersionsPopoverOpen && !uploadLoading && (
@@ -253,12 +261,10 @@ export default function VersionUploadModal({ isOpen, onRequestClose, isConfirmin
                                                 </button>
 
                                                 <button type="submit" className="button button--size-m button--type-primary" disabled={uploadLoading || !uploadFile}>
-                                                    {uploadLoading ? (
-                                                        <>
-                                                            <span className="version-upload-spinner" aria-hidden="true" />
-                                                            {uploadProgress === 100 ? t("versions.modal.actions.creating") : t("versions.modal.actions.uploadingProgress", { progress: (uploadProgress ?? 0) / 100 })}
-                                                        </>
-                                                    ) : t("versions.modal.actions.create")}
+													{uploadLoading && <span className="version-upload-spinner" aria-hidden="true" />}
+													<RollingButtonLabel transitionKey={uploadPhase} alternateLabel={t("versions.modal.actions.uploadingProgress", { progress: 1 })}>
+														{uploadLabel}
+													</RollingButtonLabel>
                                                 </button>
                                             </div>
                                         </>

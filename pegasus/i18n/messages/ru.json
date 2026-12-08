@@ -8,6 +8,21 @@
     "prefabs": "Префабы — Modifold"
   },
   "Common": {
+    "oneTimeCodeFormat": "Введите шестизначный код.",
+    "slugAvailability": {
+      "checking": "Проверяем доступность URL…",
+      "available": "Этот URL свободен.",
+      "checkFailed": "Не удалось проверить доступность URL. Можно попробовать сохранить изменения.",
+      "errors": {
+        "required": "Введите URL.",
+        "too_short": "Введите не менее 4 символов.",
+        "too_long": "Введите не более 30 символов.",
+        "leading_hyphen": "URL не может начинаться с дефиса.",
+        "trailing_hyphen": "URL не может заканчиваться дефисом.",
+        "invalid_format": "Используйте латинские буквы, цифры и одиночные дефисы между словами.",
+        "slug_taken": "Этот URL уже занят."
+      }
+    },
     "close": "Закрыть",
     "discardDraft": {"title": "Отменить изменения?", "continue": "Продолжить", "discard": "Отменить изменения"},
 	"nameEmoji": "Эмодзи нельзя использовать в имени или названии.",
@@ -990,19 +1005,7 @@
     "username": "Имя пользователя",
     "slug": {
       "label": "URL",
-      "placeholder": "Введите URL профиля",
-      "checking": "Проверяем доступность URL...",
-      "available": "Этот URL свободен.",
-      "errors": {
-        "required": "Введите URL профиля",
-        "too_short": "URL должен быть не короче 4 символов",
-        "reserved_word": "URL не может содержать \"modifold\"",
-        "leading_hyphen": "URL не может начинаться с дефиса",
-        "trailing_hyphen": "URL не может заканчиваться дефисом",
-        "invalid_format": "Разрешены английские буквы, цифры и дефисы между словами",
-        "slug_taken": "Этот URL уже занят",
-        "generic": "Не удалось проверить URL"
-      }
+      "placeholder": "Введите URL профиля"
     },
     "description": "Описание",
     "socialNetworks": "Соцсети",
@@ -1141,7 +1144,6 @@
       "close": "Закрыть",
       "errors": {
         "setup": "Не удалось начать настройку 2ФА",
-        "missingCode": "Введите код",
         "invalidCode": "Неверный код"
       }
     }
@@ -3102,7 +3104,6 @@
         "errors": {
           "required": "Введите URL организации",
           "too_short": "URL должен быть не короче 4 символов",
-          "reserved_word": "URL не может содержать \"modifold\"",
           "leading_hyphen": "URL не может начинаться с дефиса",
           "trailing_hyphen": "URL не может заканчиваться дефисом",
           "invalid_format": "Разрешены английские буквы, цифры и дефисы между словами",
@@ -3419,7 +3420,6 @@
     "submitting": "Проверка...",
     "errors": {
       "missingToken": "Отсутствует токен 2ФА.",
-      "missingCode": "Введите код.",
       "invalidCode": "Неверный код.",
       "invalidResponse": "Неверный ответ сервера.",
       "generic": "Не удалось проверить код."

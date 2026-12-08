@@ -11,6 +11,7 @@ import UserName from "@/components/ui/UserName";
 import ProjectCollaboratorCard from "@/components/project/settings/ProjectCollaboratorCard";
 import ProjectOrganizationSettings from "@/components/project/settings/ProjectOrganizationSettings";
 import { useCollaboratorUserSearch, useInviteProjectCollaborator, useRemoveProjectCollaborator, useTransferProjectOwnership, useUpdateProjectCollaborator, useUpdateProjectOwnerAttribution } from "@/utils/collaborators/hooks";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -416,7 +417,7 @@ export default function ProjectCollaboratorsSettings({ authToken, project, owner
 						</div>
 
 						<button type="button" className="button button--size-l button--type-primary project-collaborators-settings__invite-button" onClick={handleInvite} disabled={selectedUsers.length === 0 || isInviting}>
-							{isInviting ? t("actions.inviting") : t("actions.invite")}
+							<RollingButtonLabel showAlternate={isInviting} alternateLabel={t("actions.inviting")}>{t("actions.invite")}</RollingButtonLabel>
 						</button>
 					</div>
 				</section> : null}

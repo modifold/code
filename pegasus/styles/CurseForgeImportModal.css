@@ -28,6 +28,9 @@
 	max-height: min(680px, calc(100dvh - 32px));
 	overflow: hidden;
 }
+.curseforge-import-modal .modal-window[data-resizing] {
+	min-height: 0;
+}
 .curseforge-import-modal__media {
 	position: relative;
 	display: none;
@@ -76,37 +79,10 @@
 	overflow-clip-margin: 4px;
 }
 .curseforge-import__page {
-	position: absolute;
-	inset: 0;
 	display: flex;
 	min-width: 0;
 	flex-direction: column;
 	gap: 20px;
-	opacity: 0;
-	pointer-events: none;
-	visibility: hidden;
-	transform: translateX(16px);
-	filter: blur(2px);
-	transition: opacity 240ms cubic-bezier(.23, 1, .32, 1), transform 260ms cubic-bezier(.23, 1, .32, 1), filter 260ms cubic-bezier(.23, 1, .32, 1), visibility 0s linear 260ms;
-	will-change: opacity, transform, filter;
-}
-.curseforge-import__pages[data-page="verification"] .curseforge-import__page[data-page-id="source"],
-.curseforge-import__pages[data-page="selection"] .curseforge-import__page[data-page-id="source"],
-.curseforge-import__pages[data-page="selection"] .curseforge-import__page[data-page-id="verification"],
-.curseforge-import__pages[data-page="progress"] .curseforge-import__page:not([data-page-id="progress"]) {
-	transform: translateX(-16px);
-}
-.curseforge-import__pages[data-page="source"] .curseforge-import__page[data-page-id="source"],
-.curseforge-import__pages[data-page="verification"] .curseforge-import__page[data-page-id="verification"],
-.curseforge-import__pages[data-page="selection"] .curseforge-import__page[data-page-id="selection"],
-.curseforge-import__pages[data-page="progress"] .curseforge-import__page[data-page-id="progress"] {
-	position: relative;
-	opacity: 1;
-	pointer-events: auto;
-	visibility: visible;
-	transform: translateX(0);
-	filter: blur(0);
-	transition-delay: 0s;
 }
 .curseforge-import__methods {
 	position: relative;
@@ -687,11 +663,6 @@
 	.curseforge-import__methods::before,
 	.curseforge-import__methods button {
 		transition: none;
-	}
-	.curseforge-import__page {
-		transform: none !important;
-		filter: none;
-		transition: opacity 150ms cubic-bezier(.23, 1, .32, 1), visibility 0s linear 150ms;
 	}
 	.curseforge-import__overall span {
 		transition: none;

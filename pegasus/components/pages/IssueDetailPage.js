@@ -15,6 +15,7 @@ import { DescriptionMarkdownEditor } from "@/components/project/settings/Descrip
 import Tooltip from "@/components/ui/Tooltip";
 import { formatIssueTimestamp } from "@/utils/date/issueTimestamp";
 import { useHydrationTimeZone } from "@/utils/date/useHydrationTimeZone";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 const applyLabelStyle = (label) => ({
     background: `${label.color}22`,
@@ -433,7 +434,7 @@ export default function IssueDetailPage({ project, authToken, initialIssue, init
                                 </button>
 
                                 <button type="button" className="button button--size-m button--type-primary button--active-transform" disabled={isCommentSaving} onClick={() => handleCommentEditSubmit(comment.id)}>
-                                    {isCommentSaving ? t("common.saving") : t("common.save")}
+                                    <RollingButtonLabel showAlternate={isCommentSaving} alternateLabel={t("common.saving")}>{t("common.save")}</RollingButtonLabel>
                                 </button>
                             </div>
                         </div>
@@ -469,7 +470,7 @@ export default function IssueDetailPage({ project, authToken, initialIssue, init
                             </button>
 
                             <button type="button" className="button button--size-m button--type-primary button--active-transform" disabled={isPosting} onClick={() => handleCommentSubmit(replyText, comment.id)}>
-                                {isPosting ? t("common.sending") : t("comments.send")}
+                                <RollingButtonLabel showAlternate={isPosting} alternateLabel={t("common.sending")}>{t("comments.send")}</RollingButtonLabel>
                             </button>
                         </div>
                     </div>
@@ -604,7 +605,7 @@ export default function IssueDetailPage({ project, authToken, initialIssue, init
 
                         <div style={{ display: "flex", justifyContent: "flex-end" }}>
                             <button type="button" className="button button--size-m button--type-primary button--active-transform" disabled={isPosting} onClick={() => handleCommentSubmit(commentText)}>
-                                {isPosting ? t("common.sending") : t("comments.send")}
+                                <RollingButtonLabel showAlternate={isPosting} alternateLabel={t("common.sending")}>{t("comments.send")}</RollingButtonLabel>
                             </button>
                         </div>
                     </div>
@@ -639,7 +640,7 @@ export default function IssueDetailPage({ project, authToken, initialIssue, init
                                 </button>
 
                                 <button type="button" className="button button--size-m button--type-primary button--active-transform" onClick={handleIssueSave} disabled={isIssueSaving}>
-                                    {isIssueSaving ? t("common.saving") : t("common.save")}
+                                    <RollingButtonLabel showAlternate={isIssueSaving} alternateLabel={t("common.saving")}>{t("common.save")}</RollingButtonLabel>
                                 </button>
                             </>
                         ) : (

@@ -13,6 +13,7 @@ import ConfirmModal from "@/modal/ConfirmModal";
 import OwnershipTransferModal from "@/modal/OwnershipTransferModal";
 import { useCollaboratorUserSearch } from "@/utils/collaborators/hooks";
 import { useTransferOrganizationOwnership, useUpdateOrganizationMemberProjectAccess } from "@/utils/organizations/hooks";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -502,7 +503,7 @@ export default function OrganizationMembersSettingsPage({ authToken, organizatio
                                     </div>
 
                                     <button type="button" className="button button--size-l button--type-primary project-collaborators-settings__invite-button" onClick={handleInvite} disabled={selectedUsers.length === 0 || isInviting}>
-                                        {isInviting ? t("settings.actions.inviting") : t("settings.actions.invite")}
+                                        <RollingButtonLabel showAlternate={isInviting} alternateLabel={t("settings.actions.inviting")}>{t("settings.actions.invite")}</RollingButtonLabel>
                                     </button>
                                 </div>
                             </>

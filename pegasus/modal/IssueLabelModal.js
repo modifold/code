@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Modal from "@/components/ui/AppModal";
 import { useTranslations } from "next-intl";
-
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 const DEFAULT_COLORS = [
     "#c1121f",
@@ -184,7 +184,7 @@ export default function IssueLabelModal({ isOpen, label, onSubmit, onRequestClos
                             </button>
 
                             <button type="submit" className="button button--size-m button--type-primary" disabled={isSubmitting}>
-                                {isSubmitting ? t("common.saving") : t("labels.save")}
+                                <RollingButtonLabel showAlternate={isSubmitting} alternateLabel={t("common.saving")}>{t("labels.save")}</RollingButtonLabel>
                             </button>
                         </div>
                     </form>

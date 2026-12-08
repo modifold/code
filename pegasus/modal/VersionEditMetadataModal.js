@@ -2,6 +2,7 @@
 
 import Modal from "@/components/ui/AppModal";
 import GameVersionPopover from "@/components/GameVersionPopover";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function VersionEditMetadataModal({ isOpen, onRequestClose, editLoading, onSubmit, t, tProject, editFormData, editGameVersionsRef, toggleEditGameVersionsPopover, isEditGameVersionsPopoverOpen, gameVersions, handleEditToggleGameVersion, editGameVersionsLabel }) {
     return (
@@ -44,7 +45,7 @@ export default function VersionEditMetadataModal({ isOpen, onRequestClose, editL
 
                         <div className="version-upload-actions">
                             <button type="submit" className="button button--size-m button--type-primary" disabled={editLoading}>
-                                {editLoading ? tProject("updating") : tProject("update")}
+                                <RollingButtonLabel showAlternate={editLoading} alternateLabel={tProject("updating")}>{tProject("update")}</RollingButtonLabel>
                             </button>
                         </div>
                     </form>

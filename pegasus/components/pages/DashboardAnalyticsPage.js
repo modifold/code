@@ -11,6 +11,7 @@ import DatePopover from "@/components/ui/DatePopover";
 import AnalyticsOnlineInfoModal from "@/modal/AnalyticsOnlineInfoModal";
 import DownloadCount from "@/components/ui/DownloadCount";
 import { AnalyticsChart, AnalyticsSeriesModeToggle, BarTooltipCursor, ChartTypeToggle, OnlineChart, formatChartDate } from "@/components/project/settings/ProjectAnalyticsSettingsPage";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 const FALLBACK_COLORS = ["#00af5c", "#307df0", "#ff4f5e", "#e6833f", "#8b5cf6", "#14b8a6", "#f97316", "#ec4899"];
 
@@ -131,7 +132,7 @@ function DashboardChartLegend({ payload, hiddenSeries, onToggleSeries, isExpande
 
 			{hiddenCount > 0 || isExpanded ? (
 				<button type="button" className="dashboard-analytics-legend__more" onClick={onToggleExpanded}>
-					{isExpanded ? t("legend.showLess") : t("legend.showMore", { count: hiddenCount })}
+					<RollingButtonLabel showAlternate={isExpanded} alternateLabel={t("legend.showLess")}>{t("legend.showMore", { count: hiddenCount })}</RollingButtonLabel>
 				</button>
 			) : null}
 		</div>
@@ -490,7 +491,7 @@ export default function DashboardAnalyticsPage({ initialAnalytics, initialFrom, 
 												<span className="dashboard-analytics-project-filter__dot" />
 												
 												<span className="dashboard-analytics-project-filter__label">
-													{projectFilterLabel}
+													<RollingButtonLabel>{projectFilterLabel}</RollingButtonLabel>
 												</span>
 
 												<svg className={`icon icon--chevron_down ${isProjectFilterOpen ? "open" : ""}`} width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
@@ -543,7 +544,7 @@ export default function DashboardAnalyticsPage({ initialAnalytics, initialFrom, 
 										</div>
 
 										<button type="button" className="button button--size-m button--type-primary button--active-transform dashboard-analytics-apply" onClick={applyFilters} disabled={isPending || !hasFilterChanges}>
-											{isPending ? t("filters.applying") : t("filters.apply")}
+											<RollingButtonLabel showAlternate={isPending} alternateLabel={t("filters.applying")}>{t("filters.apply")}</RollingButtonLabel>
 										</button>
 									</div>
 								</div>

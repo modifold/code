@@ -7,7 +7,9 @@ import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useTranslations } from "next-intl";
 import UnsavedChangesBar from "@/components/ui/UnsavedChangesBar";
-import { SLUG_MAX_LENGTH, normalizeSlugInput, validateSlug, containsEmoji } from "@/utils/slug";
+import SettingsSlugField from "@/components/ui/SettingsSlugField";
+import { containsEmoji } from "@/utils/slug";
+import useSlugAvailability from "@/utils/useSlugAvailability";
 
 const getEmptySocialLinks = () => ({
     youtube: "",
@@ -25,7 +27,7 @@ const getInitialFormData = (user) => ({
 
 const getSettingsSnapshot = (data) => ({
     username: (data?.username || "").trim(),
-    slug: (data?.slug || "").trim().toLowerCase(),
+    slug: data?.slug || "",
     description: data?.description || "",
     social_links: {
         youtube: (data?.social_links?.youtube || "").trim(),
@@ -46,6 +48,13 @@ export default function SettingsBlogPage({ initialUser = null }) {
     const [formData, setFormData] = useState(() => getInitialFormData(effectiveUser));
     const [savedSettings, setSavedSettings] = useState(() => getSettingsSnapshot(getInitialFormData(effectiveUser)));
     const [isSaving, setIsSaving] = useState(false);
+	const slugAvailability = useSlugAvailability({
+		value: formData.slug,
+		savedSlug: savedSettings.slug,
+		endpoint: "/users/slug-availability",
+		enabled: isLoggedIn,
+	});
+	const isDirty = !areSnapshotsEqual(getSettingsSnapshot(formData), savedSettings);
 
     useEffect(() => {
         if(!effectiveUser) {
@@ -64,8 +73,6 @@ export default function SettingsBlogPage({ initialUser = null }) {
                 ...prev,
                 social_links: { ...prev.social_links, [socialKey]: value },
             }));
-        } else if(name === "slug") {
-            setFormData((prev) => ({ ...prev, slug: normalizeSlugInput(value) }));
         } else {
             setFormData((prev) => ({ ...prev, [name]: value }));
         }
@@ -76,7 +83,7 @@ export default function SettingsBlogPage({ initialUser = null }) {
             e.preventDefault();
         }
 
-        if(isSaving) {
+        if(!isLoggedIn || !isDirty || isSaving || slugAvailability.blocksSave) {
             return;
         }
 		if(containsEmoji(formData.username)) {
@@ -84,15 +91,11 @@ export default function SettingsBlogPage({ initialUser = null }) {
 			return;
 		}
 
-        const validation = validateSlug(formData.slug, { currentSlug: savedSettings.slug || effectiveUser?.slug || "" });
-        if(!validation.valid) {
-            toast.error(t(`slug.errors.${validation.reason}`));
-            return;
-        }
-
         const data = new FormData();
         data.append("username", formData.username);
-        data.append("slug", validation.normalized);
+		if(slugAvailability.valueToSave !== undefined) {
+			data.append("slug", slugAvailability.valueToSave);
+		}
 
         data.append("description", formData.description);
         data.append("social_links", JSON.stringify(formData.social_links));
@@ -102,10 +105,15 @@ export default function SettingsBlogPage({ initialUser = null }) {
             const res = await apiClient.put(`/users/me`, data, {});
 
             setUser((prev) => ({ ...prev, ...res.data }));
-            setSavedSettings(getSettingsSnapshot(formData));
+            setSavedSettings(getSettingsSnapshot({ ...formData, ...res.data }));
             toast.success(t("success"));
         } catch (err) {
-			toast.error(err.response?.data?.code === "name_emoji" ? tCommon("nameEmoji") : err.response?.data?.code ? t(`slug.errors.${err.response.data.code}`) : t("errors.generic"));
+			const code = err.response?.data?.code;
+			if(code === "slug_taken") {
+				slugAvailability.markTaken();
+			} else {
+				toast.error(code === "name_emoji" ? tCommon("nameEmoji") : t("errors.generic"));
+			}
         } finally {
             setIsSaving(false);
         }
@@ -114,9 +122,6 @@ export default function SettingsBlogPage({ initialUser = null }) {
     if(!isLoggedIn && !effectiveUser) {
         return null;
     }
-
-    const isTextSettingsDirty = !areSnapshotsEqual(getSettingsSnapshot(formData), savedSettings);
-    const isDirty = isTextSettingsDirty;
 
     const handleReset = () => {
         setFormData((prev) => ({
@@ -139,13 +144,15 @@ export default function SettingsBlogPage({ initialUser = null }) {
 						{containsEmoji(formData.username) && <p id="profile-name-error" className="field-error" role="alert">{tCommon("nameEmoji")}</p>}
                     </div>
 
-                    <p className="blog-settings__field-title">{t("slug.label")}</p>
-                    <div className="field field--default blog-settings__input">
-                        <label style={{ marginBottom: "10px" }} className="field__wrapper">
-                            <input type="text" name="slug" value={formData.slug} onChange={handleInputChange} placeholder={t("slug.placeholder")} className="text-input" maxLength={SLUG_MAX_LENGTH} />
-                            <div className="counter">{formData.slug.length}/{SLUG_MAX_LENGTH}</div>
-                        </label>
-                    </div>
+					<SettingsSlugField
+						label={t("slug.label")}
+						placeholder={t("slug.placeholder")}
+						value={formData.slug}
+						onChange={(slug) => setFormData((prev) => ({ ...prev, slug }))}
+						disabled={isSaving}
+						status={slugAvailability.status}
+						reason={slugAvailability.reason}
+					/>
 
                     <p className="blog-settings__field-title">{t("description")}</p>
                     <div className="field field--default textarea blog-settings__input">
@@ -184,6 +191,7 @@ export default function SettingsBlogPage({ initialUser = null }) {
             <UnsavedChangesBar
                 isDirty={isDirty}
                 isSaving={isSaving}
+				saveDisabled={slugAvailability.blocksSave}
                 onSave={handleSubmit}
                 onReset={handleReset}
                 saveLabel={t("save")}

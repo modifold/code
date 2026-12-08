@@ -5,17 +5,18 @@ import { useState } from "react";
 import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
+import OneTimeCodeField from "@/components/auth/OneTimeCodeField";
+import { isValidOneTimeCode } from "@/utils/auth/oneTimeCode";
 
 export default function TwoFactorDisableModal({ isOpen, authToken, onRequestClose, onDisabled }) {
     const t = useTranslations("SettingsBlogPage");
     const [code, setCode] = useState("");
     const [isLoading, setIsLoading] = useState(false);
 
-    const handleDisable = async () => {
-        if(!code.trim()) {
-            toast.error(t("twoFactor.errors.missingCode"));
-            return;
-        }
+    const handleDisable = async (event) => {
+		event.preventDefault();
+		if(isLoading || !isValidOneTimeCode(code)) return;
 
         try {
             setIsLoading(true);
@@ -24,7 +25,7 @@ export default function TwoFactorDisableModal({ isOpen, authToken, onRequestClos
                 headers: {
                     "Content-Type": "application/json",
                 },
-                body: JSON.stringify({ code: code.trim() }),
+                body: JSON.stringify({ code }),
             });
 
             const data = await res.json().catch(() => ({}));
@@ -43,7 +44,7 @@ export default function TwoFactorDisableModal({ isOpen, authToken, onRequestClos
     };
 
     return (
-        <Modal closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onRequestClose} className="modal active" overlayClassName="modal-overlay">
+        <Modal closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onRequestClose} onAfterClose={() => setCode("")} className="modal active" overlayClassName="modal-overlay">
             <div className="modal-window">
                 <div className="modal-window__header">
                     <h2 className="modal-window__title">{t("twoFactor.disableTitle")}</h2>
@@ -55,25 +56,27 @@ export default function TwoFactorDisableModal({ isOpen, authToken, onRequestClos
                     </button>
                 </div>
 
-                <div className="modal-window__content">
+                <form className="modal-window__content" onSubmit={handleDisable}>
                     <p style={{ marginBottom: "12px" }}>{t("twoFactor.disableDescription")}</p>
 
-                    <div className="field field--default">
-                        <label style={{ marginBottom: "16px" }} className="field__wrapper">
-                            <input type="text" inputMode="numeric" value={code} onChange={(event) => setCode(event.target.value)} placeholder={t("twoFactor.codePlaceholder")} className="text-input" />
-                        </label>
-                    </div>
+					<OneTimeCodeField
+						label={t("twoFactor.step2Title")}
+						placeholder={t("twoFactor.codePlaceholder")}
+						value={code}
+						onChange={setCode}
+						disabled={isLoading}
+					/>
 
                     <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
                         <button type="button" className="button button--size-m button--type-minimal" onClick={onRequestClose} disabled={isLoading}>
                             {t("twoFactor.cancel")}
                         </button>
 
-                        <button type="button" className="button button--size-m button--type-primary" onClick={handleDisable} disabled={isLoading}>
-                            {isLoading ? t("twoFactor.submitting") : t("twoFactor.disable")}
+                        <button type="submit" className="button button--size-m button--type-primary" disabled={isLoading || !isValidOneTimeCode(code)}>
+                            <RollingButtonLabel showAlternate={isLoading} alternateLabel={t("twoFactor.submitting")}>{t("twoFactor.disable")}</RollingButtonLabel>
                         </button>
                     </div>
-                </div>
+                </form>
             </div>
         </Modal>
     );

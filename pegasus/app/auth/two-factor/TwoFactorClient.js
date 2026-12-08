@@ -2,10 +2,13 @@
 
 import { getSafeReturnPath } from "@/utils/auth/returnPath";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { commitPendingSignInProvider } from "@/utils/authSignInProvider";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
+import OneTimeCodeField from "@/components/auth/OneTimeCodeField";
+import { isValidOneTimeCode } from "@/utils/auth/oneTimeCode";
 
 function parseHashParams() {
     if(typeof window === "undefined") {
@@ -21,6 +24,7 @@ export default function TwoFactorClient() {
     const { completeLogin } = useAuth();
     const [token, setToken] = useState("");
     const [code, setCode] = useState("");
+	const codeId = useId();
     const [nextPath, setNextPath] = useState("/");
     const [errorMessage, setErrorMessage] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -41,19 +45,15 @@ export default function TwoFactorClient() {
 
     const handleSubmit = async (event) => {
         event.preventDefault();
+		if(isSubmitting || !token || !isValidOneTimeCode(code)) return;
+
         setErrorMessage("");
-
-        if(!code.trim()) {
-            setErrorMessage(t("errors.missingCode"));
-            return;
-        }
-
         setIsSubmitting(true);
         try {
             const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/auth/2fa/verify-login`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ token, code: code.trim() }),
+                body: JSON.stringify({ token, code }),
             });
 
             if(!response.ok) {
@@ -87,20 +87,26 @@ export default function TwoFactorClient() {
                 <p style={{ marginBottom: "16px", color: "var(--theme-color-text-secondary)", textAlign: "center" }}>{t("description")}</p>
 
                 <form onSubmit={handleSubmit} className="content content--padding" style={{ borderRadius: "16px", width: "100%" }}>
-                    <label style={{ display: "block", marginBottom: "12px" }}>{t("codeLabel")}</label>
+                    <label htmlFor={codeId} style={{ display: "block", marginBottom: "12px" }}>{t("codeLabel")}</label>
 
-                    <div className="field field--default">
-                        <label className="field__wrapper" style={{ marginBottom: "12px" }}>
-                            <input value={code} inputMode="numeric" placeholder={t("codePlaceholder")} onChange={(event) => setCode(event.target.value)} className="text-input" type="text" />
-                        </label>
-                    </div>
+					<OneTimeCodeField
+						id={codeId}
+						label={t("codeLabel")}
+						placeholder={t("codePlaceholder")}
+						value={code}
+						onChange={(value) => {
+							setCode(value);
+							if(token) setErrorMessage("");
+						}}
+						disabled={isSubmitting}
+					/>
 
                     {errorMessage && (
                         <div style={{ color: "#e11d48", marginBottom: "12px" }}>{errorMessage}</div>
                     )}
 
-                    <button type="submit" className="button button--size-m button--type-primary" disabled={isSubmitting || !token}>
-                        {isSubmitting ? t("submitting") : t("submit")}
+                    <button type="submit" className="button button--size-m button--type-primary" disabled={isSubmitting || !token || !isValidOneTimeCode(code)}>
+                        <RollingButtonLabel showAlternate={isSubmitting} alternateLabel={t("submitting")}>{t("submit")}</RollingButtonLabel>
                     </button>
                 </form>
             </div>

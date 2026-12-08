@@ -8,6 +8,7 @@ import { PasswordField } from "./EmailAuthFields";
 import { EmailLoginAuth } from "@/modal/LoginModal";
 import PasswordRecoveryModal from "@/modal/PasswordRecoveryModal";
 import { passwordRecoveryRequest } from "@/utils/auth/passwordRecovery";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function PasswordRecoveryPage() {
 	const t = useTranslations("PasswordRecovery");
@@ -91,7 +92,7 @@ export default function PasswordRecoveryPage() {
 						{error && <p className="email-auth__status" role="alert">{t(error)}</p>}
 						
 						<button className="button button--size-xl button--type-primary" type="submit" disabled={busy}>
-							{busy ? authT("submitting") : t("saveButton")}
+							<RollingButtonLabel showAlternate={busy} alternateLabel={authT("submitting")}>{t("saveButton")}</RollingButtonLabel>
 						</button>
 					</form>
 				</>}

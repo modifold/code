@@ -2,6 +2,7 @@
 
 import Modal from "@/components/ui/AppModal";
 import { getYouTubeEmbedUrl, getYouTubeVideoId } from "@/utils/gallery/media";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function GalleryVideoModal({ isOpen, onRequestClose, isLoading, videoForm, setVideoForm, onSubmit, t, tProject }) {
 	const previewVideoId = getYouTubeVideoId(videoForm.youtubeUrl);
@@ -58,7 +59,7 @@ export default function GalleryVideoModal({ isOpen, onRequestClose, isLoading, v
 
 						<div className="version-upload-actions">
 							<button type="submit" className="button button--size-m button--type-primary" disabled={isLoading || !previewVideoId}>
-								{isLoading ? tProject("updating") : isEditing ? t("gallerySettings.video.save") : t("gallerySettings.video.add")}
+								<RollingButtonLabel showAlternate={isLoading} alternateLabel={tProject("updating")}>{isEditing ? t("gallerySettings.video.save") : t("gallerySettings.video.add")}</RollingButtonLabel>
 							</button>
 						</div>
 					</form>

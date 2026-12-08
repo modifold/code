@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 import ModJamSubmitProjectModal from "@/modal/ModJamSubmitProjectModal";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 function formatDate(value, locale, hideCurrentYear = false) {
 	if(!value) {
@@ -131,7 +132,7 @@ export default function ModJamMasthead({ jam, permissions = {}, submissionsCount
 								<path d="M12 5v14"></path>
 							</svg>
 
-							{userJoined ? t("join.joined") : t("participate")}
+							<RollingButtonLabel showAlternate={userJoined} alternateLabel={t("join.joined")}>{t("participate")}</RollingButtonLabel>
 						</button>
 					)}
 

@@ -95,7 +95,14 @@ router.put("/me", auth, uploadProfileImages, async (req, res) => {
             return res.status(400).json({ message: "No data available for update" });
         }
 
-        await db.query("UPDATE users SET ? WHERE id = ?", [updates, req.user.id]);
+		try {
+			await db.query("UPDATE users SET ? WHERE id = ?", [updates, req.user.id]);
+		} catch(error) {
+			if(updates.slug && error.code === "ER_DUP_ENTRY") {
+				return res.status(400).json({ message: "This URL is already taken", code: "slug_taken" });
+			}
+			throw error;
+		}
 		commitRequestImages(req);
 
 		if(updates.avatar && currentUser.avatar !== updates.avatar) {
@@ -167,6 +174,7 @@ router.put("/me/profile-badge", auth, async (req, res) => {
 });
 
 router.get("/slug-availability/:slug", auth, async (req, res) => {
+	res.set("Cache-Control", "no-store");
     try {
         const candidateSlug = normalizeSlugInput(req.params.slug);
 

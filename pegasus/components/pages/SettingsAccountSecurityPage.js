@@ -11,6 +11,7 @@ import ChangePasswordModal from "@/modal/ChangePasswordModal";
 import ConfirmModal from "@/modal/ConfirmModal";
 import { authProviderQueryKeys } from "@/utils/authProviders/queryKeys";
 import { useAccountSecurityStatus, useAuthProviders, useDisconnectAuthProvider, useStartAuthProviderLink } from "@/utils/authProviders/hooks";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 const AUTH_PROVIDERS = [
 	{
@@ -257,11 +258,11 @@ export default function SettingsAccountSecurityPage({ initialUser = null, initia
 
 										{connected ? (
 											<button type="button" className="button button--size-m button--type-negative settings-auth-provider__action" onClick={() => setPendingDisconnectProvider(provider.id)} disabled={providersQuery.isLoading || isDisconnecting || status?.can_disconnect === false}>
-												{isDisconnecting ? t("authProviders.disconnecting") : t("authProviders.disconnect")}
+												<RollingButtonLabel showAlternate={isDisconnecting} alternateLabel={t("authProviders.disconnecting")}>{t("authProviders.disconnect")}</RollingButtonLabel>
 											</button>
 										) : (
 											<button type="button" className="button button--size-m button--type-positive settings-auth-provider__action" onClick={() => handleLinkProvider(provider.id)} disabled={providersQuery.isLoading || startProviderLink.isPending}>
-												{isLinking ? t("authProviders.connecting") : t("authProviders.connect")}
+												<RollingButtonLabel showAlternate={isLinking} alternateLabel={t("authProviders.connecting")}>{t("authProviders.connect")}</RollingButtonLabel>
 											</button>
 										)}
 									</div>

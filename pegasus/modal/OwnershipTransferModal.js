@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Modal from "@/components/ui/AppModal";
 import UserName from "@/components/ui/UserName";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
+import DraftPanelWindow from "./DraftPanelWindow";
 
 function UserSummary({ user, outcome }) {
 	return (
@@ -27,6 +29,8 @@ export default function OwnershipTransferModal({ isOpen, resourceTitle, translat
 	const [twoFactorCode, setTwoFactorCode] = useState("");
 	const contentRef = useRef(null);
 	const confirmationInputRef = useRef(null);
+	const continueRef = useRef(null);
+	const previousStep = useRef(step);
 	const confirmationHandle = String(newOwner?.slug || newOwner?.username || "");
 	const canSubmit = confirmation === confirmationHandle && (!twoFactorEnabled || /^\d{6}$/.test(twoFactorCode));
 
@@ -39,7 +43,11 @@ export default function OwnershipTransferModal({ isOpen, resourceTitle, translat
 	}, [newOwner?.user_id, isOpen]);
 
 	useEffect(() => {
-		if(isOpen && step === 2) confirmationInputRef.current?.focus({ preventScroll: true });
+		if(isOpen && step !== previousStep.current) {
+			const target = step === 1 ? continueRef.current : confirmationInputRef.current;
+			target?.focus({ preventScroll: true });
+		}
+		previousStep.current = step;
 	}, [isOpen, step]);
 
 	const close = () => {
@@ -72,7 +80,7 @@ export default function OwnershipTransferModal({ isOpen, resourceTitle, translat
 
 	return (
 		<Modal closeTimeoutMS={150} isOpen={isOpen} onRequestClose={close} shouldCloseOnOverlayClick={!isLoading} shouldCloseOnEsc={!isLoading} className="modal active ownership-transfer-modal" overlayClassName="modal-overlay modal-overlay--danger" contentLabel={t("title")}>
-			<div className="modal-window">
+			<DraftPanelWindow motionKey={step}>
 				<div className="modal-window__header ownership-transfer-modal__header">
 					<h2 className="modal-window__title">{t("title")}</h2>
 
@@ -85,8 +93,8 @@ export default function OwnershipTransferModal({ isOpen, resourceTitle, translat
 				</div>
 
 				<div ref={contentRef} className="modal-window__content ownership-transfer-modal__content">
-					<div className="ownership-transfer-modal__pages" data-page={step}>
-						<section className="ownership-transfer-modal__page" data-page-id="1" aria-hidden={step !== 1} inert={step !== 1}>
+					{step === 1 ? (
+						<section className="ownership-transfer-modal__page">
 							<p className="ownership-transfer-modal__intro">{t("reviewDescription", { project: resourceTitle, organization: resourceTitle })}</p>
 
 							<div className="ownership-transfer-modal__people">
@@ -114,7 +122,7 @@ export default function OwnershipTransferModal({ isOpen, resourceTitle, translat
 									{t("cancel")}
 								</button>
 
-								<button type="button" className="button button--size-m button--type-primary ownership-transfer-modal__continue" onClick={() => changeStep(2)}>
+								<button type="button" className="button button--size-m button--type-primary ownership-transfer-modal__continue" ref={continueRef} onClick={() => changeStep(2)}>
 									{t("continue")}
 
 									<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -124,8 +132,8 @@ export default function OwnershipTransferModal({ isOpen, resourceTitle, translat
 								</button>
 							</div>
 						</section>
-
-						<form className="ownership-transfer-modal__page" data-page-id="2" aria-hidden={step !== 2} inert={step !== 2} onSubmit={submit}>
+					) : (
+						<form className="ownership-transfer-modal__page" onSubmit={submit}>
 							<p className="confirm-modal__description">{t("verifyDescription")}</p>
 
 							<div className="ownership-transfer-modal__field">
@@ -160,13 +168,13 @@ export default function OwnershipTransferModal({ isOpen, resourceTitle, translat
 								</button>
 
 								<button type="submit" className="button button--size-m button--type-danger" disabled={!canSubmit || isLoading}>
-									{isLoading ? t("transferring") : t("confirm")}
+									<RollingButtonLabel showAlternate={isLoading} alternateLabel={t("transferring")}>{t("confirm")}</RollingButtonLabel>
 								</button>
 							</div>
 						</form>
-					</div>
+					)}
 				</div>
-			</div>
+			</DraftPanelWindow>
 		</Modal>
 	);
 }

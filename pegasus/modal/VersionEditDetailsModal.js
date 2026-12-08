@@ -9,6 +9,7 @@ import { getSafeMarkdownHref, getSafeMarkdownImageSrc } from "@/utils/projectDes
 import { insertMarkdownLink } from "@/utils/markdown/editor";
 import VersionDependenciesEditor from "./VersionDependenciesEditor";
 import { MarkdownEditorToolbar } from "@/components/project/settings/DescriptionSettings";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function VersionEditDetailsModal({ isOpen, onRequestClose, editLoading, onSubmit, t, tProject, editFormData, handleEditInputChange, handleSelectEditReleaseChannel, releaseChannels, dependencyTypes, editDependencyDraft, handleEditDependencyDraftChange, handleAddEditDependency, handleRemoveEditDependency }) {
     const [isPreviewVisible, setIsPreviewVisible] = useState(false);
@@ -264,7 +265,7 @@ export default function VersionEditDetailsModal({ isOpen, onRequestClose, editLo
 
                         <div className="version-upload-actions">
                             <button type="submit" className="button button--size-m button--type-primary" disabled={editLoading}>
-                                {editLoading ? tProject("updating") : tProject("update")}
+                                <RollingButtonLabel showAlternate={editLoading} alternateLabel={tProject("updating")}>{tProject("update")}</RollingButtonLabel>
                             </button>
                         </div>
                     </form>

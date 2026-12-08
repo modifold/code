@@ -2,6 +2,7 @@
 
 import UserName from "@/components/ui/UserName";
 import OrganizationMemberProjectAccess from "@/components/organizations/settings/OrganizationMemberProjectAccess";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 const getDefaultDraft = (member) => ({
     role: member?.role || "Member",
@@ -49,7 +50,7 @@ export default function OrganizationMemberCard({ member, draft, expanded, onTogg
 
 					{canCancelInvite ? (
 						<button type="button" className="button button--size-s button--type-minimal organization-member-card__cancel-invite" onClick={onCancelInvite} disabled={isCancellingInvite}>
-							{t(`settings.actions.${isCancellingInvite ? "cancellingInvite" : "cancelInvite"}`)}
+							<RollingButtonLabel showAlternate={isCancellingInvite} alternateLabel={t("settings.actions.cancellingInvite")}>{t("settings.actions.cancelInvite")}</RollingButtonLabel>
 						</button>
 					) : null}
                     
@@ -107,7 +108,7 @@ export default function OrganizationMemberCard({ member, draft, expanded, onTogg
                                 <div className="organization-member-card__remove-row">
                                     {canRemove ? (
                                         <button type="button" className="button button--size-m button--type-danger" onClick={onRemove} disabled={isRemoving}>
-                                            {isRemoving ? t("settings.actions.removingMember") : t("settings.actions.removeMember")}
+                                            <RollingButtonLabel showAlternate={isRemoving} alternateLabel={t("settings.actions.removingMember")}>{t("settings.actions.removeMember")}</RollingButtonLabel>
                                         </button>
                                     ) : null}
 

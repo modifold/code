@@ -706,6 +706,41 @@ body[data-feature-flag-frosted-menus="true"] .account-menu-root {
     padding: var(--button-padding);
     height: var(--button-height);
 }
+.rolling-button-label {
+	position: relative;
+	display: inline-grid;
+	min-width: 0;
+	overflow: hidden;
+	vertical-align: bottom;
+}
+.rolling-button-label__current,
+.rolling-button-label__alternate {
+	grid-area: 1 / 1;
+}
+.rolling-button-label__alternate {
+	visibility: hidden;
+}
+.rolling-button-label__current,
+.rolling-button-label__previous {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.rolling-button-label__previous {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	.rolling-button-label__previous {
+		display: none;
+	}
+	.rolling-button-label__current {
+		transform: none !important;
+		opacity: 1 !important;
+		filter: none !important;
+	}
+}
 .button--size-s {
     --button-icon-margin: 0 5px 0 8px;
     --button-padding: 0 12px;
@@ -1925,6 +1960,7 @@ body[data-feature-flag-frosted-menus="true"] .popover {
     position: relative;
 }
 .field__wrapper {
+    --field-focus-ring-color: var(--theme-color-signal-active-lightest);
     font-size: 17px;
     line-height: 24px;
     display: flex;
@@ -1950,19 +1986,21 @@ body[data-feature-flag-frosted-menus="true"] .popover {
     font-size: 15px;
     line-height: 22px;
 }
-.field--invalid > .field__wrapper {
-    background-color: var(--theme-color-field-background-hover);
-    border-color: var(--theme-color-signal-negative-default);
-}
 @media (hover: hover) {
     .field__wrapper:hover {
-        box-shadow: 0 0 0 3px var(--theme-color-signal-active-lightest);
+        box-shadow: 0 0 0 3px var(--field-focus-ring-color);
     }
 }
+.field__wrapper:focus-within,
 .field--focused > .field__wrapper {
     background-color: var(--theme-color-field-background-hover);
     border-color: var(--theme-color-signal-active-default);
-    box-shadow: 0 0 0 3px var(--theme-color-signal-active-lightest);
+    box-shadow: 0 0 0 3px var(--field-focus-ring-color);
+}
+.field--invalid > .field__wrapper {
+    --field-focus-ring-color: color-mix(in srgb, var(--theme-color-signal-negative-default) 22%, transparent);
+    background-color: #f0303d2e;
+    border-color: var(--theme-color-signal-negative-default);
 }
 .field--disabled > .field__wrapper {
     color: var(--theme-color-field-icon-disabled);
@@ -3029,7 +3067,8 @@ body:has(> .ReactModalPortal > *) {
     -webkit-overflow-scrolling: touch;
     padding: 0 var(--layout-content-offset-x) 20px;
 }
-.auth-flow-modal .modal-window[data-resizing] > .modal-window__content {
+.modal-window[data-resizing] > .modal-window__content,
+.modal-window[data-resizing] .modal-window__content[data-modal-panel-part] {
 	overflow-y: hidden;
 }
 .confirm-modal__content {
@@ -3153,16 +3192,9 @@ body:has(> .ReactModalPortal > *) {
 .version-upload-modal .version-upload-progress__bar.is-compatibility {
 	transform: scaleX(1);
 }
-@keyframes version-upload-step-in {
-	from { opacity: 0; transform: translateY(4px); }
-	to { opacity: 1; transform: translateY(0); }
-}
 @media (prefers-reduced-motion: no-preference) {
 	.version-upload-modal .version-upload-progress__bar {
 		transition: transform 220ms cubic-bezier(.23, 1, .32, 1);
-	}
-	.version-upload-step {
-		animation: version-upload-step-in 180ms cubic-bezier(.23, 1, .32, 1);
 	}
 }
 .version-upload-steps {

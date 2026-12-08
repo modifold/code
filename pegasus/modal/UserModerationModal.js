@@ -8,6 +8,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import UserModerationMenu from "@/components/moderation/UserModerationMenu";
 import { useModerationAchievements, useUserModerationActions } from "@/utils/moderation/hooks";
 import ConfirmModal from "./ConfirmModal";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 function UserProfileForm({ user, saveUser, onClose, t }) {
 	const { user: actor } = useAuth();
@@ -315,7 +316,7 @@ export default function UserModerationModal({ user, view, authToken, onClose }) 
 												</div>
 
 												<button type="button" className="button button--size-m button--type-minimal" disabled={busy} aria-label={t(item.earned ? "achievements.revokeNamed" : "achievements.grantNamed", { name: titleFor(item) })} onClick={() => item.earned ? setRevoke(item) : update(item, true)}>
-													{t(item.earned ? "achievements.revoke" : "achievements.grant")}
+													<RollingButtonLabel showAlternate={item.earned} alternateLabel={t("achievements.revoke")}>{t("achievements.grant")}</RollingButtonLabel>
 												</button>
 											</div>
 										))}
@@ -329,12 +330,12 @@ export default function UserModerationModal({ user, view, authToken, onClose }) 
 
 					<div className="user-moderation-modal__footer">
 						<button type="button" className="button button--size-m button--type-minimal" disabled={busy} onClick={onClose}>
-							{t(view === "edit" ? "actions.cancel" : "actions.close")}
+							<RollingButtonLabel showAlternate={view === "edit"} alternateLabel={t("actions.cancel")}>{t("actions.close")}</RollingButtonLabel>
 						</button>
 
 						{view === "edit" && (
 							<button type="submit" form="user-moderation-form" className="button button--size-m button--type-primary" disabled={busy}>
-								{t(saveUser.isPending ? "actions.saving" : "actions.save")}
+								<RollingButtonLabel showAlternate={saveUser.isPending} alternateLabel={t("actions.saving")}>{t("actions.save")}</RollingButtonLabel>
 							</button>
 						)}
 					</div>

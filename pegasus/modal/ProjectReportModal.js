@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
-
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 const COMMENT_MAX_LENGTH = 1000;
 
@@ -121,7 +121,7 @@ export default function ProjectReportModal({ isOpen, onRequestClose, projectSlug
 
                         <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "16px" }}>
                             <button type="submit" className="button button--size-m button--type-primary" disabled={isSubmitting}>
-                                {isSubmitting ? t("submitting") : t("submit")}
+                                <RollingButtonLabel showAlternate={isSubmitting} alternateLabel={t("submitting")}>{t("submit")}</RollingButtonLabel>
                             </button>
 
                             <button type="button" className="button button--size-m button--type-minimal" onClick={onRequestClose} disabled={isSubmitting}>

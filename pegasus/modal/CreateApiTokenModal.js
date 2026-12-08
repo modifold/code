@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Modal from "@/components/ui/AppModal";
 import { useTranslations } from "next-intl";
 import GameVersionPopover from "@/components/GameVersionPopover";
-
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function CreateApiTokenModal({ isOpen, onRequestClose, form, onInputChange, onSelectDuration, onSubmit, isCreatingToken }) {
     const t = useTranslations("SettingsAPIPage");
@@ -79,7 +79,7 @@ export default function CreateApiTokenModal({ isOpen, onRequestClose, form, onIn
                             <button ref={triggerRef} type="button" className="field__wrapper token-duration-trigger" aria-labelledby="token-duration-label token-duration-value" aria-expanded={isDurationPopoverOpen} aria-haspopup="true" disabled={isCreatingToken} onClick={() => setIsDurationPopoverOpen((open) => !open)}>
                                 <span className="field__wrapper-body">
                                     <span className="select">
-                                        <span className="select__selected" id="token-duration-value">{currentDurationLabel}</span>
+                                        <span className="select__selected" id="token-duration-value"><RollingButtonLabel>{currentDurationLabel}</RollingButtonLabel></span>
                                     </span>
                                 </span>
                             </button>
@@ -95,7 +95,7 @@ export default function CreateApiTokenModal({ isOpen, onRequestClose, form, onIn
                             </button>
 
                             <button type="submit" className="button button--size-m button--type-primary" disabled={isCreatingToken}>
-                                {isCreatingToken ? t("creating") : t("createToken")}
+                                <RollingButtonLabel showAlternate={isCreatingToken} alternateLabel={t("creating")}>{t("createToken")}</RollingButtonLabel>
                             </button>
                         </div>
                     </form>

@@ -11,8 +11,10 @@ import { toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useTranslations } from "next-intl";
 import UnsavedChangesBar from "@/components/ui/UnsavedChangesBar";
+import SettingsSlugField from "@/components/ui/SettingsSlugField";
 import ConfirmModal from "@/modal/ConfirmModal";
-import { validateSlug, containsEmoji } from "@/utils/slug";
+import { containsEmoji } from "@/utils/slug";
+import useSlugAvailability from "@/utils/useSlugAvailability";
 import { getProjectPathByType, isBuildContentProjectType } from "@/utils/projectRoutes";
 
 const ProjectIconEditorModal = dynamic(() => import("@/modal/ProjectIconEditorModal"), { ssr: false });
@@ -55,6 +57,12 @@ export default function ProjectSettings({ project, analyticsConnected = false })
     const [isPlayersCountMenuOpen, setIsPlayersCountMenuOpen] = useState(false);
 	const projectType = project?.project_type || project?.projectType || project?.type;
 	const canEditDetails = Boolean(project?.permissions?.can_edit_details);
+	const slugAvailability = useSlugAvailability({
+		value: formData.slug,
+		savedSlug: savedFormData.slug,
+		endpoint: `/projects/${project?.id}/slug-availability`,
+		enabled: isLoggedIn && canEditDetails,
+	});
 	const hasUploadedVersion = Number(project?.versions_count) > 0 || project?.versions?.length > 0;
 	const canDeleteProject = Boolean(project?.permissions?.can_delete_project);
 	const showPlayersCountSetting = !isBuildContentProjectType(projectType) && analyticsConnected;
@@ -189,7 +197,7 @@ export default function ProjectSettings({ project, analyticsConnected = false })
             e.preventDefault();
         }
 
-		if(!canEditDetails || isSaving || !isDirty) {
+		if(!canEditDetails || isSaving || !isDirty || slugAvailability.blocksSave) {
             return;
         }
 		setSaveError("");
@@ -206,7 +214,9 @@ export default function ProjectSettings({ project, analyticsConnected = false })
         if(showPlayersCountSetting) {
             data.append("show_players_last_14d", formData.show_players_last_14d ? "1" : "0");
         }
-        data.append("slug", formData.slug);
+		if(slugAvailability.valueToSave !== undefined) {
+			data.append("slug", slugAvailability.valueToSave);
+		}
         if(formData.icon) {
             data.append("icon", formData.icon);
         }
@@ -214,20 +224,13 @@ export default function ProjectSettings({ project, analyticsConnected = false })
         setIsSaving(true);
 
         try {
-            const slugValidation = validateSlug(formData.slug, { currentSlug: savedFormData.slug });
-            if(!slugValidation.valid) {
-                setSaveError(slugValidation.reason === "too_short" ? t("general.errors.shortUrl") : t("general.errors.save"));
-                setIsSaving(false);
-                return;
-            }
-
             const previousSlug = savedFormData.slug || project.slug;
             const response = await apiClient.put(`/projects/${project.id}`, data, {
                 headers: {
                     "Content-Type": "multipart/form-data",
                 },
             });
-            const nextSlug = response.data?.slug || slugValidation.normalized;
+            const nextSlug = response.data?.slug || slugAvailability.valueToSave || previousSlug;
 
             setSavedFormData({
                 ...formData,
@@ -242,7 +245,11 @@ export default function ProjectSettings({ project, analyticsConnected = false })
                 router.refresh();
             }
         } catch (err) {
-            setSaveError(err.response?.data?.message || t("general.errors.save"));
+			if(err.response?.data?.code === "slug_taken") {
+				slugAvailability.markTaken();
+			} else {
+				setSaveError(err.response?.data?.message || t("general.errors.save"));
+			}
         } finally {
             setIsSaving(false);
         }
@@ -360,16 +367,16 @@ export default function ProjectSettings({ project, analyticsConnected = false })
                                         <p id="project-settings-summary-hint">{t("general.hints.summary")}</p>
                                     </div>
 
-                                    <label htmlFor="project-settings-url" style={{ marginTop: "12px" }} className="blog-settings__field-title">{t("general.fields.url")}</label>
-                                    <div className="field field--default blog-settings__input">
-                                        <label style={{ marginBottom: "10px" }} className="field__wrapper">
-                                            <input id="project-settings-url" aria-describedby="project-settings-url-hint" type="text" name="slug" value={formData.slug} onChange={(e) => { const value = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30); setFormData((prev) => ({ ...prev, slug: value })); }} placeholder={t("general.placeholders.url")} className="text-input" maxLength="30" />
-
-                                            <div aria-hidden="true" className="counter">{formData.slug.length}/30</div>
-                                        </label>
-
-                                        <p id="project-settings-url-hint">{t("general.hints.url")}</p>
-                                    </div>
+									<SettingsSlugField
+										label={t("general.fields.url")}
+										placeholder={t("general.placeholders.url")}
+										hint={t("general.hints.url")}
+										value={formData.slug}
+										onChange={(slug) => setFormData((prev) => ({ ...prev, slug }))}
+										disabled={isSaving}
+										status={slugAvailability.status}
+										reason={slugAvailability.reason}
+									/>
 
                                     <p className="blog-settings__field-title">{t("general.fields.visibility")}</p>
                                     <div className="field field--default blog-settings__input" ref={visibilityMenuRef}>
@@ -494,6 +501,7 @@ export default function ProjectSettings({ project, analyticsConnected = false })
             <UnsavedChangesBar
 				isDirty={canEditDetails && isDirty}
                 isSaving={isSaving}
+				saveDisabled={slugAvailability.blocksSave}
 				error={saveError}
                 onSave={handleSubmit}
                 onReset={() => {

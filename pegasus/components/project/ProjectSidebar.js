@@ -14,6 +14,7 @@ import { formatDownloads } from "@/utils/formatDownloads";
 import { getProjectPath } from "@/utils/projectRoutes";
 import { LICENSES } from "../Licenses";
 import ProjectDisclosureDetails from "./ProjectDisclosureDetails";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 function getLicenseDisplayName(license, unknownLicense) {
 	const normalizedId = (license?.id || "").toString().toLowerCase();
@@ -214,7 +215,7 @@ function ProjectCreatorCard({ creator, authToken, t, locale, compact = false }) 
 						</svg>
 					)}
 
-					{isSubscribed ? t("unsubscribeCreator") : t("subscribeCreator")}
+					<RollingButtonLabel showAlternate={isSubscribed} alternateLabel={t("unsubscribeCreator")}>{t("subscribeCreator")}</RollingButtonLabel>
 				</button>
 			) : null}
 		</div>

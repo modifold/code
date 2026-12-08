@@ -3,7 +3,6 @@
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import Modal from "@/components/ui/AppModal";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -13,9 +12,11 @@ import Tooltip from "@/components/ui/Tooltip";
 import { getProjectPathByType } from "@/utils/projectRoutes";
 
 import { getCurseForgeImport, prepareCurseForgeProfile, prepareCurseForgeProjects, retryCurseForgeImportItem, startCurseForgeImport, verifyCurseForgeImport } from "@/utils/imports/curseForge";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 const TERMINAL_STATUSES = new Set(["completed", "partial", "failed"]);
 const MAX_PROJECTS_PER_IMPORT = 10;
+const IMPORT_PHASES = ["source", "verification", "selection", "progress"];
 
 const getErrorMessage = (error, fallback) => error?.response?.data?.message || fallback;
 
@@ -77,7 +78,7 @@ const getCurseForgeUrlStatus = (value, expectedType) => {
 	}
 };
 
-export default function CurseForgeImportModal({ isOpen, authToken, onBack, onRequestClose }) {
+export default function CurseForgeImportModal({ isOpen, authToken, onBack, onRequestClose, children }) {
 	const t = useTranslations("CurseForgeImportModal");
 	const router = useRouter();
 	const queryClient = useQueryClient();
@@ -96,6 +97,9 @@ export default function CurseForgeImportModal({ isOpen, authToken, onBack, onReq
 	const [retryingItemId, setRetryingItemId] = useState(null);
 	const [loading, setLoading] = useState(false);
 	const contentRef = useRef(null);
+	const backRef = useRef(null);
+	const phaseRef = useRef(null);
+	const previousPhase = useRef(phase);
 	const linkListRef = useRef(null);
 	const projectListRef = useRef(null);
 	const progressFlowRef = useRef(null);
@@ -109,6 +113,14 @@ export default function CurseForgeImportModal({ isOpen, authToken, onBack, onReq
 		refetchInterval: (query) => TERMINAL_STATUSES.has(query.state.data?.status) ? false : 5000,
 		refetchIntervalInBackground: false,
 	});
+	useLayoutEffect(() => {
+		if(isOpen) {
+			const target = previousPhase.current === phase ? backRef.current : phaseRef.current;
+			target?.focus({ preventScroll: true });
+		}
+		previousPhase.current = phase;
+	}, [isOpen, phase]);
+
 	const currentSession = progressQuery.data || session;
 	const sessionItems = Array.isArray(session?.items) ? session.items : [];
 	const selectableItems = sessionItems.filter((item) => !item.alreadyImported);
@@ -382,7 +394,7 @@ export default function CurseForgeImportModal({ isOpen, authToken, onBack, onReq
 
 					<div className="curseforge-import__actions">
 						<button className="button button--size-m button--type-primary" type="submit" disabled={loading || profileUrlStatus !== "valid"}>
-							{loading ? t("checking") : t("continue")}
+							<RollingButtonLabel showAlternate={loading} alternateLabel={t("checking")}>{t("continue")}</RollingButtonLabel>
 						</button>
 					</div>
 				</form>
@@ -440,7 +452,7 @@ export default function CurseForgeImportModal({ isOpen, authToken, onBack, onReq
 						</button>
 
 						<button className="button button--size-m button--type-primary" type="submit" disabled={loading || !areProjectUrlsValid}>
-							{loading ? t("checking") : t("continue")}
+							<RollingButtonLabel showAlternate={loading} alternateLabel={t("checking")}>{t("continue")}</RollingButtonLabel>
 						</button>
 					</div>
 				</form>
@@ -552,7 +564,7 @@ export default function CurseForgeImportModal({ isOpen, authToken, onBack, onReq
 				</button>
 
 				<button className="button button--size-m button--type-primary" type="button" onClick={handleVerify} disabled={loading || verificationRemainingMinutes === 0}>
-					{loading ? t("verification.checking") : t("verification.check")}
+					<RollingButtonLabel showAlternate={loading} alternateLabel={t("verification.checking")}>{t("verification.check")}</RollingButtonLabel>
 				</button>
 			</div>
 		</div>
@@ -567,7 +579,7 @@ export default function CurseForgeImportModal({ isOpen, authToken, onBack, onReq
 				</div>
 
 				<button className="button button--size-s button--type-minimal" type="button" onClick={() => isAllSelected ? setSelectedIds(new Set()) : selectAll(sessionItems)} disabled={selectableItems.length === 0}>
-					{isAllSelected ? t("selection.clear") : t(selectableItems.length > MAX_PROJECTS_PER_IMPORT ? "selection.firstTen" : "selection.all")}
+					<RollingButtonLabel showAlternate={isAllSelected} alternateLabel={t("selection.clear")}>{t(selectableItems.length > MAX_PROJECTS_PER_IMPORT ? "selection.firstTen" : "selection.all")}</RollingButtonLabel>
 				</button>
 			</div>
 
@@ -628,7 +640,7 @@ export default function CurseForgeImportModal({ isOpen, authToken, onBack, onReq
 				</button>
 
 				<button className="button button--size-m button--type-primary" type="button" onClick={handleStart} disabled={loading || selectedCount === 0}>
-					{loading ? t("starting") : t("selection.import", { count: selectedCount })}
+					<RollingButtonLabel showAlternate={loading} alternateLabel={t("starting")}>{t("selection.import", { count: selectedCount })}</RollingButtonLabel>
 				</button>
 			</div>
 		</div>
@@ -707,7 +719,7 @@ export default function CurseForgeImportModal({ isOpen, authToken, onBack, onReq
 
 							{status === "failed" ? (
 								<button className="button button--size-s button--type-minimal" type="button" onClick={() => handleRetryItem(item.id)} disabled={retryingItemId === item.id}>
-									{retryingItemId === item.id ? t("progress.retrying") : t("progress.retry")}
+									<RollingButtonLabel showAlternate={retryingItemId === item.id} alternateLabel={t("progress.retrying")}>{t("progress.retry")}</RollingButtonLabel>
 								</button>
 							) : (
 								<strong>
@@ -721,57 +733,48 @@ export default function CurseForgeImportModal({ isOpen, authToken, onBack, onReq
 
 			<div className="curseforge-import__actions" data-layout-key="actions">
 				<button className="button button--size-m button--type-primary" type="button" onClick={handleProgressClose}>
-					{showFinishedState ? t("done") : t("closeAndContinue")}
+					<RollingButtonLabel showAlternate={showFinishedState} alternateLabel={t("done")}>{t("closeAndContinue")}</RollingButtonLabel>
 				</button>
 			</div>
 		</div>
 	);
 
-	return (
-		<Modal closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onRequestClose} className="modal active curseforge-import-modal" overlayClassName="modal-overlay modal-overlay--version-details-wide">
-			<div className="modal-window">
-				<div className="curseforge-import-modal__media" aria-hidden="true">
-					<Image className="curseforge-import-modal__image" src="/images/5e7ba01a50cbcd001176c5f5_25___collection_time.webp" alt="" fill sizes="800px" />
+	const content = (
+		<>
+			<div className="curseforge-import-modal__media" aria-hidden="true">
+				<Image className="curseforge-import-modal__image" src="/images/5e7ba01a50cbcd001176c5f5_25___collection_time.webp" alt="" fill sizes="800px" />
+			</div>
+
+			<div className="curseforge-import-modal__main">
+				<div className="modal-window__header curseforge-import-modal__header curseforge-import-modal__header--back">
+					<button className="icon-button modal-window__back" type="button" ref={backRef} onClick={onBack} aria-label={t("back")} disabled={loading}>
+						<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+							<path d="m15 18-6-6 6-6" />
+						</svg>
+					</button>
+
+					<h2 className="modal-window__title" data-modal-panel-part>{t("title")}</h2>
+
+					<button className="icon-button modal-window__close" type="button" onClick={onRequestClose} aria-label={t("close")}>
+						<svg className="icon icon--cross" height="24" width="24" aria-hidden="true">
+							<path fillRule="evenodd" clipRule="evenodd" d="M5.293 5.293a1 1 0 0 1 1.414 0L12 10.586l5.293-5.293a1 1 0 0 1 1.414 1.414L13.414 12l5.293 5.293a1 1 0 0 1-1.414 1.414L12 13.414l-5.293 5.293a1 1 0 0 1-1.414-1.414L10.586 12 5.293 6.707a1 1 0 0 1 0-1.414Z" />
+						</svg>
+					</button>
 				</div>
 
-				<div className="curseforge-import-modal__main">
-					<div className="modal-window__header curseforge-import-modal__header curseforge-import-modal__header--back">
-						<button className="icon-button modal-window__back" type="button" onClick={onBack} aria-label={t("back")} disabled={loading}>
-							<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-								<path d="m15 18-6-6 6-6" />
-							</svg>
-						</button>
-
-						<h2 className="modal-window__title">{t("title")}</h2>
-
-						<button className="icon-button modal-window__close" type="button" onClick={onRequestClose} aria-label={t("close")}>
-							<svg className="icon icon--cross" height="24" width="24" aria-hidden="true">
-								<path fillRule="evenodd" clipRule="evenodd" d="M5.293 5.293a1 1 0 0 1 1.414 0L12 10.586l5.293-5.293a1 1 0 0 1 1.414 1.414L13.414 12l5.293 5.293a1 1 0 0 1-1.414 1.414L12 13.414l-5.293 5.293a1 1 0 0 1-1.414-1.414L10.586 12 5.293 6.707a1 1 0 0 1 0-1.414Z" />
-							</svg>
-						</button>
-					</div>
-
-					<div ref={contentRef} className="modal-window__content curseforge-import__content">
-						<div className="curseforge-import__pages" data-page={phase}>
-							<section className="curseforge-import__page" data-page-id="source" aria-hidden={phase !== "source"} inert={phase !== "source"}>
-								{renderSource()}
-							</section>
-
-							<section className="curseforge-import__page" data-page-id="verification" aria-hidden={phase !== "verification"} inert={phase !== "verification"}>
-								{session ? renderVerification() : null}
-							</section>
-
-							<section className="curseforge-import__page" data-page-id="selection" aria-hidden={phase !== "selection"} inert={phase !== "selection"}>
-								{Array.isArray(session?.items) ? renderSelection() : null}
-							</section>
-
-							<section className="curseforge-import__page" data-page-id="progress" aria-hidden={phase !== "progress"} inert={phase !== "progress"}>
-								{session ? renderProgress() : null}
-							</section>
-						</div>
+				<div ref={contentRef} className="modal-window__content curseforge-import__content" data-modal-panel-part>
+					<div className="curseforge-import__pages" data-page={phase}>
+						<section key={phase} ref={phaseRef} className="curseforge-import__page" data-page-id={phase} tabIndex={-1}>
+							{phase === "source" && renderSource()}
+							{phase === "verification" && session && renderVerification()}
+							{phase === "selection" && Array.isArray(session?.items) && renderSelection()}
+							{phase === "progress" && session && renderProgress()}
+						</section>
 					</div>
 				</div>
 			</div>
-		</Modal>
+		</>
 	);
+
+	return children({ content, title: t("title"), step: IMPORT_PHASES.indexOf(phase) });
 }

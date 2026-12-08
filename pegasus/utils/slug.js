@@ -24,11 +24,6 @@ export const validateSlug = (value, { currentSlug = "" } = {}) => {
         return { valid: false, normalized, reason: "too_short" };
     }
 
-    /* forbid using "modifold" in the link name */
-    if(normalized.includes("modifold")) {
-        return { valid: false, normalized, reason: "reserved_word" };
-    }
-
     if(normalized.startsWith("-")) {
         return { valid: false, normalized, reason: "leading_hyphen" };
     }

@@ -9,6 +9,7 @@ import { useAuth } from "../providers/AuthProvider";
 import ProjectSidebar from "@/components/project/ProjectSidebar";
 import { getProjectBasePath } from "@/utils/projectRoutes";
 import { DescriptionMarkdownEditor } from "@/components/project/settings/DescriptionSettings";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function IssueCreatePage({ project, authToken, template, labels = [] }) {
     const t = useTranslations("Issues");
@@ -142,7 +143,7 @@ export default function IssueCreatePage({ project, authToken, template, labels =
 
                         <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "16px" }}>
                             <button type="submit" className="button button--size-m button--type-primary" disabled={isSubmitDisabled}>
-                                {isSubmitting ? t("common.creating") : t("newIssue.createButton")}
+                                <RollingButtonLabel showAlternate={isSubmitting} alternateLabel={t("common.creating")}>{t("newIssue.createButton")}</RollingButtonLabel>
                             </button>
                         </div>
                     </form>

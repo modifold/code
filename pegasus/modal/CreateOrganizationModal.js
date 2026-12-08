@@ -6,7 +6,7 @@ import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
 import { containsEmoji } from "@/utils/slug";
-
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function CreateOrganizationModal({ isOpen, authToken, onRequestClose, onCreated }) {
     const t = useTranslations("Organizations");
@@ -86,7 +86,7 @@ export default function CreateOrganizationModal({ isOpen, authToken, onRequestCl
                             <button type="button" className="button button--size-m button--type-minimal" onClick={onRequestClose} disabled={loading}>{t("create.actions.cancel")}</button>
                             
                             <button type="submit" className="button button--size-m button--type-primary" disabled={loading || !isFormValid}>
-                                {loading ? t("create.actions.creating") : t("create.actions.create")}
+                                <RollingButtonLabel showAlternate={loading} alternateLabel={t("create.actions.creating")}>{t("create.actions.create")}</RollingButtonLabel>
                             </button>
                         </div>
                     </form>

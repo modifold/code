@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../providers/AuthProvider";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
+import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function SettingsVerificationPage({ initialViewerId, initialVerification = null }) {
 	const t = useTranslations("SettingsVerificationPage");
@@ -159,7 +160,7 @@ export default function SettingsVerificationPage({ initialViewerId, initialVerif
 
 						{!verificationStatus.isVerified && (
 							<button type="button" className="button button--size-m button--type-primary" onClick={handleClaimBadge} disabled={!isEligible || isSubmitting}>
-								{isSubmitting ? t("claiming") : t("claim")}
+								<RollingButtonLabel showAlternate={isSubmitting} alternateLabel={t("claiming")}>{t("claim")}</RollingButtonLabel>
 							</button>
 						)}
 					</div>
