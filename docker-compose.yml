@@ -10,7 +10,11 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-    command: --mysql-native-password=ON
+    command:
+      - --mysql-native-password=ON
+      - --innodb-log-buffer-size=16M
+      - --performance-schema-events-statements-history-long-size=0
+      - --performance-schema-digests-size=1000
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change-me-root-password}
       MYSQL_DATABASE: ${DB_NAME:-modifold}
