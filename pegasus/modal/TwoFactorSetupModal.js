@@ -1,11 +1,12 @@
 "use client";
 import { apiFetch } from "@/utils/api/client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
 import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
+import DraftPanelWindow from "./DraftPanelWindow";
 
 export default function TwoFactorSetupModal({ isOpen, authToken, onRequestClose, onEnabled }) {
     const t = useTranslations("SettingsBlogPage");
@@ -14,6 +15,21 @@ export default function TwoFactorSetupModal({ isOpen, authToken, onRequestClose,
     const [qrDataUrl, setQrDataUrl] = useState("");
     const [code, setCode] = useState("");
     const [isLoading, setIsLoading] = useState(false);
+	const continueRef = useRef(null);
+	const codeRef = useRef(null);
+	const previousStep = useRef(step);
+	const reportSetupError = useEffectEvent((error) => {
+		toast.error(error?.message || t("twoFactor.errors.setup"));
+		onRequestClose();
+	});
+
+	useLayoutEffect(() => {
+		if(isOpen && previousStep.current !== step) {
+			const target = step === 1 ? continueRef.current : codeRef.current;
+			target?.focus({ preventScroll: true });
+		}
+		previousStep.current = step;
+	}, [isOpen, step]);
 
     useEffect(() => {
         if(!isOpen) {
@@ -25,11 +41,14 @@ export default function TwoFactorSetupModal({ isOpen, authToken, onRequestClose,
         setQrDataUrl("");
         setCode("");
 
+		const controller = new AbortController();
+
         const fetchSetup = async () => {
             try {
                 setIsLoading(true);
                 const res = await apiFetch(`/auth/2fa/setup`, {
                     method: "POST",
+					signal: controller.signal,
                     headers: {
                         "Content-Type": "application/json",
                     },
@@ -37,25 +56,33 @@ export default function TwoFactorSetupModal({ isOpen, authToken, onRequestClose,
 
                 const data = await res.json().catch(() => ({}));
                 if(!res.ok) {
-                    throw new Error(data?.message || t("twoFactor.errors.setup"));
+                    throw new Error(data?.message);
                 }
 
+                if(controller.signal.aborted) return;
                 setSecret(data.secret || "");
                 if(data.otpauth) {
                     const { default: QRCode } = await import("qrcode");
                     const qr = await QRCode.toDataURL(data.otpauth, { width: 220, margin: 1 });
-                    setQrDataUrl(qr);
+                    if(!controller.signal.aborted) setQrDataUrl(qr);
                 }
             } catch (error) {
-                toast.error(error?.message || t("twoFactor.errors.setup"));
-                onRequestClose();
+                if(!controller.signal.aborted) reportSetupError(error);
             } finally {
-                setIsLoading(false);
+                if(!controller.signal.aborted) setIsLoading(false);
             }
         };
 
         fetchSetup();
-    }, [isOpen, authToken, onRequestClose, t]);
+		return () => controller.abort();
+    }, [isOpen, authToken]);
+
+	const resetSetup = () => {
+		setStep(1);
+		setSecret("");
+		setQrDataUrl("");
+		setCode("");
+	};
 
     const handleConfirm = async () => {
         if(!code.trim()) {
@@ -89,8 +116,8 @@ export default function TwoFactorSetupModal({ isOpen, authToken, onRequestClose,
     };
 
     return (
-        <Modal closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onRequestClose} className="modal active" overlayClassName="modal-overlay">
-            <div className="modal-window">
+        <Modal closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onRequestClose} onAfterClose={resetSetup} className="modal active" overlayClassName="modal-overlay">
+            <DraftPanelWindow motionKey={step}>
                 <div className="modal-window__header">
                     <h2 className="modal-window__title">{t("twoFactor.modalTitle")}</h2>
                     
@@ -121,7 +148,7 @@ export default function TwoFactorSetupModal({ isOpen, authToken, onRequestClose,
                                     {t("twoFactor.cancel")}
                                 </button>
 
-                                <button type="button" className="button button--size-m button--type-primary" onClick={() => setStep(2)} disabled={isLoading || !secret}>
+                                <button type="button" className="button button--size-m button--type-primary" ref={continueRef} onClick={() => setStep(2)} disabled={isLoading || !secret}>
                                     {t("twoFactor.continue")}
                                 </button>
                             </div>
@@ -133,7 +160,7 @@ export default function TwoFactorSetupModal({ isOpen, authToken, onRequestClose,
                            
                             <div className="field field--default">
                                 <label style={{ marginBottom: "16px" }} className="field__wrapper">
-                                    <input type="text" inputMode="numeric" value={code} onChange={(event) => setCode(event.target.value)} placeholder={t("twoFactor.codePlaceholder")} className="text-input" />
+                                    <input ref={codeRef} type="text" inputMode="numeric" autoComplete="one-time-code" aria-label={t("twoFactor.step2Title")} value={code} onChange={(event) => setCode(event.target.value)} placeholder={t("twoFactor.codePlaceholder")} className="text-input" />
                                 </label>
                             </div>
 
@@ -149,7 +176,7 @@ export default function TwoFactorSetupModal({ isOpen, authToken, onRequestClose,
                         </div>
                     )}
                 </div>
-            </div>
+            </DraftPanelWindow>
         </Modal>
     );
 }

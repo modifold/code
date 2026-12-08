@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import Modal from "@/components/ui/AppModal";
 import { getYouTubeEmbedUrl, getYouTubeVideoId } from "@/utils/gallery/media";
 import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
+import DraftPanelWindow from "./DraftPanelWindow";
 
 export default function GalleryMediaModal({ isOpen, onRequestClose, mediaType, onMediaTypeChange, uploadLoading, uploadProgress, uploadStep, uploadSteps, uploadItems, uploadIndex, isUploadDragActive, uploadFileRef, openUploadFilePicker, handleUploadDragOver, handleUploadDragLeave, handleUploadDrop, handleUploadFileChange, formatFileSize, removeUploadItem, goToUploadFilesStep, goToUploadMetadataStep, goToUploadItem, handleSubmit, handleUploadInputChange, toggleUploadFeatured, videoLoading, videoForm, setVideoForm, onVideoSubmit, t, tProject }) {
 	const isImageMode = mediaType === "image";
@@ -16,6 +17,9 @@ export default function GalleryMediaModal({ isOpen, onRequestClose, mediaType, o
 	const previewVideoId = getYouTubeVideoId(videoForm.youtubeUrl);
 	const contentRef = useRef(null);
 	const uploadBodyRef = useRef(null);
+	const stepsRef = useRef(null);
+	const previousStep = useRef(uploadStep);
+	const motionKey = isImageMode ? (isMetadataStep ? uploadIndex + 1 : 0) : uploadItems.length + 1;
 	const isLoading = uploadLoading || videoLoading;
 	const uploadProgressValue = uploadProgress.total > 0 ? uploadProgress.processed / uploadProgress.total : 0;
 	const uploadProgressLabel = t("gallerySettings.modal.uploadProgress.count", { uploaded: uploadProgress.uploaded, total: uploadProgress.total });
@@ -24,6 +28,13 @@ export default function GalleryMediaModal({ isOpen, onRequestClose, mediaType, o
 		contentRef.current?.scrollTo({ top: 0 });
 		uploadBodyRef.current?.scrollTo({ top: 0 });
 	}, [mediaType, isMetadataStep, uploadIndex]);
+
+	useEffect(() => {
+		if(isOpen && isImageMode && previousStep.current !== uploadStep) {
+			stepsRef.current?.querySelector('[aria-current="step"]')?.focus({ preventScroll: true });
+		}
+		previousStep.current = uploadStep;
+	}, [isOpen, isImageMode, uploadStep]);
 
 	const handlePickerKeyDown = (event) => {
 		if(event.key === "Enter" || event.key === " ") {
@@ -39,9 +50,9 @@ export default function GalleryMediaModal({ isOpen, onRequestClose, mediaType, o
 
 	return (
 		<Modal closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onRequestClose} className="modal active" overlayClassName="modal-overlay" contentLabel={t("gallerySettings.picker.title")}>
-			<div className={`modal-window version-upload-modal gallery-bulk-upload-modal ${isImageMode ? "gallery-bulk-upload-modal--image" : ""}`}>
+			<DraftPanelWindow className={`version-upload-modal gallery-bulk-upload-modal${isImageMode ? " gallery-bulk-upload-modal--image" : ""}`} motionKey={motionKey}>
 				<div className="modal-window__header">
-					<div className="version-upload-steps" aria-label={t("gallerySettings.modal.steps.label")}>
+					<div ref={stepsRef} className="version-upload-steps" aria-label={t("gallerySettings.modal.steps.label")}>
 						{isImageMode ? (
 							<>
 								<button type="button" className={`version-upload-steps__item version-upload-steps__item--button ${isFilesStep ? "is-active" : "is-complete"}`} onClick={goToUploadFilesStep} disabled={uploadLoading} aria-current={isFilesStep ? "step" : undefined}>
@@ -253,7 +264,7 @@ export default function GalleryMediaModal({ isOpen, onRequestClose, mediaType, o
 						</div>
 					)}
 				</div>
-			</div>
+			</DraftPanelWindow>
 		</Modal>
 	);
 }

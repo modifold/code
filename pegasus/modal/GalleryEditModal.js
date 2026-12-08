@@ -1,11 +1,22 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Modal from "@/components/ui/AppModal";
 import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
+import DraftPanelWindow from "./DraftPanelWindow";
 
 export default function GalleryEditModal({ isOpen, onRequestClose, editLoading, editStep, editSteps, editSelectedFile, isEditDragActive, editFileRef, openEditFilePicker, handleEditDragOver, handleEditDragLeave, handleEditDrop, handleEditFileChange, formatFileSize, goToEditFilesStep, goToEditMetadataStep, handleUpdate, handleDelete, editFormData, handleEditInputChange, toggleEditFeatured, t, tProject }) {
     const isFilesStep = editStep === editSteps.FILES;
     const isMetadataStep = editStep === editSteps.METADATA;
+	const stepsRef = useRef(null);
+	const previousStep = useRef(editStep);
+
+	useEffect(() => {
+		if(isOpen && previousStep.current !== editStep) {
+			stepsRef.current?.querySelector('[aria-current="step"]')?.focus({ preventScroll: true });
+		}
+		previousStep.current = editStep;
+	}, [isOpen, editStep]);
 
     const dropzoneClassName = `version-upload-dropzone ${isEditDragActive || editSelectedFile ? "version-upload-dropzone--active" : ""}`.trim();
 
@@ -17,10 +28,10 @@ export default function GalleryEditModal({ isOpen, onRequestClose, editLoading, 
     };
 
     return (
-        <Modal closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onRequestClose} className="modal active" overlayClassName="modal-overlay">
-            <div className="modal-window version-upload-modal">
+        <Modal closeTimeoutMS={150} isOpen={isOpen} onRequestClose={onRequestClose} className="modal active" overlayClassName="modal-overlay" contentLabel={tProject("gallery.editImage")}>
+            <DraftPanelWindow className="version-upload-modal" motionKey={isMetadataStep ? 1 : 0}>
                 <div className="modal-window__header">
-                    <div className="version-upload-steps" aria-label="Gallery edit steps">
+                    <div ref={stepsRef} className="version-upload-steps" aria-label="Gallery edit steps">
                         <button type="button" className={`version-upload-steps__item version-upload-steps__item--button ${isFilesStep ? "is-active" : "is-complete"}`} onClick={goToEditFilesStep} disabled={editLoading} aria-current={isFilesStep ? "step" : undefined}>
                             {t("gallerySettings.modal.steps.files")}
                         </button>
@@ -133,7 +144,7 @@ export default function GalleryEditModal({ isOpen, onRequestClose, editLoading, 
                         )}
                     </form>
                 </div>
-            </div>
+            </DraftPanelWindow>
         </Modal>
     );
 }

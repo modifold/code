@@ -3,7 +3,7 @@
 import { Component, createRef } from "react";
 
 const easing = "cubic-bezier(.23, 1, .32, 1)";
-const panelParts = ":scope > .modal-window__header > :first-child, :scope > .modal-window__content";
+const panelParts = ":scope > .modal-window__header > :first-child, :scope > .modal-window__content, [data-modal-panel-part]";
 
 export default class DraftPanelWindow extends Component {
 	windowRef = createRef();
@@ -23,7 +23,7 @@ export default class DraftPanelWindow extends Component {
 		return element.offsetHeight;
 	}
 
-	componentDidUpdate(_previousProps, _previousState, previousHeight) {
+	componentDidUpdate(previousProps, _previousState, previousHeight) {
 		if(previousHeight === null) {
 			return;
 		}
@@ -31,7 +31,15 @@ export default class DraftPanelWindow extends Component {
 		this.cancelAnimations();
 		const element = this.windowRef.current;
 		const nextHeight = element.offsetHeight;
-		const offset = this.props.motionKey !== undefined ? (this.props.direction || 1) * 14 : this.props.isConfirmingDiscard ? 14 : -14;
+		const { motionKey, direction, isConfirmingDiscard } = this.props;
+		const previousKey = previousProps.motionKey;
+		let stepDirection = direction || 1;
+		if(direction === undefined && typeof motionKey === "number" && typeof previousKey === "number") {
+			stepDirection = Math.sign(motionKey - previousKey);
+		} else if(motionKey === undefined) {
+			stepDirection = isConfirmingDiscard ? 1 : -1;
+		}
+		const offset = stepDirection * 14;
 
 		if(previousHeight !== nextHeight) {
 			element.setAttribute("data-resizing", "");

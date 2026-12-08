@@ -1,7 +1,7 @@
 "use client";
 import { apiClient } from "@/utils/api/client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useAuth } from "../components/providers/AuthProvider";
@@ -24,6 +24,8 @@ export default function ProjectCreationModal({ isOpen, authToken, onRequestClose
     const router = useRouter();
 	const id = useId();
 	const closeRef = useRef(null);
+	const importTriggerRef = useRef(null);
+	const previousImportOpen = useRef(false);
 	const [formData, setFormData] = useState(emptyDraft);
 	const [error, setError] = useState("");
 	const [isConfirmingDiscard, setConfirmingDiscard] = useState(false);
@@ -32,6 +34,14 @@ export default function ProjectCreationModal({ isOpen, authToken, onRequestClose
     const [loading, setLoading] = useState(false);
 	const [isImportOpen, setIsImportOpen] = useState(false);
     const isFormValid = formData.title.trim().length > 0 && formData.summary.trim().length >= 30;
+
+	useLayoutEffect(() => {
+		if(isOpen && previousImportOpen.current && !isImportOpen) {
+			const target = isConfirmingDiscard ? closeRef.current : importTriggerRef.current;
+			target?.focus({ preventScroll: true });
+		}
+		previousImportOpen.current = isImportOpen;
+	}, [isOpen, isImportOpen, isConfirmingDiscard]);
 
     if(!isLoggedIn && isOpen) {
         router.push("/");
@@ -45,6 +55,7 @@ export default function ProjectCreationModal({ isOpen, authToken, onRequestClose
 		setFormData(emptyDraft);
 		setError("");
 		setConfirmingDiscard(false);
+		setIsImportOpen(false);
 	};
 
 	const continueEditing = () => {
@@ -63,6 +74,11 @@ export default function ProjectCreationModal({ isOpen, authToken, onRequestClose
 		} else {
 			onRequestClose();
 		}
+	};
+
+	const closeImport = () => {
+		if(hasDraft) setIsImportOpen(false);
+		requestClose();
 	};
 
     const handleSubmit = async (e) => {
@@ -96,10 +112,19 @@ export default function ProjectCreationModal({ isOpen, authToken, onRequestClose
         }
     };
 
-    return (
-		<>
-            <Modal aria={{ modal: true }} contentLabel={title} closeTimeoutMS={150} isOpen={isOpen && !isImportOpen} onRequestClose={requestClose} onAfterClose={resetDraft} className="modal active" overlayClassName="modal-overlay">
-                <DraftPanelWindow isConfirmingDiscard={isConfirmingDiscard}>
+	const renderModal = ({ content: importContent, title: importTitle, step: importStep }) => (
+        <Modal
+            contentLabel={isImportOpen ? importTitle : title}
+            closeTimeoutMS={150}
+            isOpen={isOpen}
+            onRequestClose={isImportOpen ? closeImport : requestClose}
+            onAfterClose={resetDraft}
+            className={isImportOpen ? "modal active curseforge-import-modal" : "modal active"}
+            overlayClassName={isImportOpen ? "modal-overlay modal-overlay--version-details-wide" : "modal-overlay"}
+        >
+            <DraftPanelWindow motionKey={isImportOpen ? importStep + 2 : Number(isConfirmingDiscard)}>
+                {isImportOpen ? importContent : (
+                <>
                     <div className="modal-window__header">
                         <h2 className="modal-window__title">{title}</h2>
                         
@@ -184,7 +209,7 @@ export default function ProjectCreationModal({ isOpen, authToken, onRequestClose
                                 </button>
                             </div>
 
-                            <button className="project-creation__import" type="button" onClick={() => setIsImportOpen(true)} disabled={loading}>
+                            <button className="project-creation__import" ref={importTriggerRef} type="button" onClick={() => setIsImportOpen(true)} disabled={loading}>
 								<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
 									<path d="M12 3v12" />
 									<path d="m8 11 4 4 4-4" />
@@ -195,18 +220,20 @@ export default function ProjectCreationModal({ isOpen, authToken, onRequestClose
                         </form>
                     </div>
 					)}
-                </DraftPanelWindow>
-            </Modal>
-            
-            <CurseForgeImportModal
-                isOpen={isOpen && isImportOpen}
-                authToken={authToken}
-                onBack={() => setIsImportOpen(false)}
-                onRequestClose={() => {
-                    setIsImportOpen(false);
-                    requestClose();
-                }}
-            />
-		</>
+                </>
+                )}
+            </DraftPanelWindow>
+        </Modal>
+	);
+
+    return (
+		<CurseForgeImportModal
+			isOpen={isOpen && isImportOpen}
+			authToken={authToken}
+			onBack={() => setIsImportOpen(false)}
+			onRequestClose={closeImport}
+		>
+			{renderModal}
+		</CurseForgeImportModal>
     );
 }

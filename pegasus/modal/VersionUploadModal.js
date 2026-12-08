@@ -65,7 +65,7 @@ export default function VersionUploadModal({ isOpen, onRequestClose, isConfirmin
 
     return (
         <Modal aria={{ modal: true }} contentLabel={title} closeTimeoutMS={150} isOpen={isOpen} onRequestClose={requestClose} onAfterClose={() => { previousFocus.current = null; onAfterClose(); }} className="modal active version-game-versions-modal" overlayClassName="modal-overlay">
-            <DraftPanelWindow className="version-upload-modal" isConfirmingDiscard={isConfirmingDiscard} onKeyDownCapture={handleEscape}>
+            <DraftPanelWindow className="version-upload-modal" motionKey={isConfirmingDiscard ? 3 : isCompatibilityStep ? 2 : isMetadataStep ? 1 : 0} onKeyDownCapture={handleEscape}>
                 <div className="modal-window__header">
                     {isConfirmingDiscard ? <h2 className="modal-window__title">{title}</h2> : (
                         <div ref={stepsRef} className="version-upload-steps" role="group" aria-label={title}>
@@ -118,7 +118,7 @@ export default function VersionUploadModal({ isOpen, onRequestClose, isConfirmin
 
                                 {error && <p className="field-error" role="alert">{error}</p>}
 
-                                <div key={uploadStep} className="version-upload-step">
+                                <div key={uploadStep}>
                                     {isFilesStep ? (
                                         <>
                                             <button type="button" className={dropzoneClassName} disabled={uploadLoading} onClick={openUploadFilePicker} onDragOver={handleUploadDragOver} onDragLeave={handleUploadDragLeave} onDrop={handleUploadDrop} aria-label={tProject("file")}>

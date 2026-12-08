@@ -3067,7 +3067,8 @@ body:has(> .ReactModalPortal > *) {
     -webkit-overflow-scrolling: touch;
     padding: 0 var(--layout-content-offset-x) 20px;
 }
-.auth-flow-modal .modal-window[data-resizing] > .modal-window__content {
+.modal-window[data-resizing] > .modal-window__content,
+.modal-window[data-resizing] .modal-window__content[data-modal-panel-part] {
 	overflow-y: hidden;
 }
 .confirm-modal__content {
@@ -3191,16 +3192,9 @@ body:has(> .ReactModalPortal > *) {
 .version-upload-modal .version-upload-progress__bar.is-compatibility {
 	transform: scaleX(1);
 }
-@keyframes version-upload-step-in {
-	from { opacity: 0; transform: translateY(4px); }
-	to { opacity: 1; transform: translateY(0); }
-}
 @media (prefers-reduced-motion: no-preference) {
 	.version-upload-modal .version-upload-progress__bar {
 		transition: transform 220ms cubic-bezier(.23, 1, .32, 1);
-	}
-	.version-upload-step {
-		animation: version-upload-step-in 180ms cubic-bezier(.23, 1, .32, 1);
 	}
 }
 .version-upload-steps {
