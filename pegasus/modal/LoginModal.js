@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import Modal from "@/components/ui/AppModal";
 import { EmailAuthField, PasswordField } from "@/components/auth/EmailAuthFields";
 import { PasswordRecoveryContent } from "./PasswordRecoveryModal";
@@ -13,6 +13,7 @@ import { createSignInState } from "@/utils/auth/signInState";
 import { getSafeReturnPath } from "@/utils/auth/returnPath";
 import { containsEmoji } from "@/utils/slug";
 import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
+import { isValidOneTimeCode, normalizeOneTimeCode, ONE_TIME_CODE_LENGTH } from "@/utils/auth/oneTimeCode";
 
 function getReturnPath() {
     if(typeof window === "undefined") {
@@ -29,11 +30,7 @@ function redirectTo(url, onClose) {
 }
 
 function createEmptyCodeSlots() {
-    return Array.from({ length: 6 }, () => "");
-}
-
-function sanitizeVerificationCode(value) {
-    return String(value || "").replace(/\D/g, "").slice(0, 6);
+    return Array.from({ length: ONE_TIME_CODE_LENGTH }, () => "");
 }
 
 function maskEmail(email) {
@@ -47,9 +44,9 @@ function maskEmail(email) {
     return `${trimmedEmail.slice(0, 1)}****${trimmedEmail.slice(atIndex)}`;
 }
 
-function VerificationCodeInput({ codeSlots, inputRefs, onChange, onKeyDown, onPaste, t }) {
+function VerificationCodeInput({ codeSlots, inputRefs, onChange, onKeyDown, onPaste, errorId, t }) {
     return (
-        <div className="email-auth__code-fields" role="group" aria-label={t("codePlaceholder")}>
+        <div className="email-auth__code-fields" role="group" aria-label={t("codePlaceholder")} aria-describedby={errorId}>
             {codeSlots.slice(0, 3).map((digit, index) => (
                 <input
                     key={index}
@@ -60,7 +57,6 @@ function VerificationCodeInput({ codeSlots, inputRefs, onChange, onKeyDown, onPa
                     type="text"
                     inputMode="numeric"
                     autoComplete={index === 0 ? "one-time-code" : "off"}
-                    maxLength={6}
                     pattern="[0-9]*"
                     value={digit}
                     aria-label={`${t("codePlaceholder")} ${index + 1}`}
@@ -87,7 +83,6 @@ function VerificationCodeInput({ codeSlots, inputRefs, onChange, onKeyDown, onPa
                         type="text"
                         inputMode="numeric"
                         autoComplete="off"
-                        maxLength={6}
                         pattern="[0-9]*"
                         value={digit}
                         aria-label={`${t("codePlaceholder")} ${index + 1}`}
@@ -112,6 +107,8 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "", emb
     const [mode, setMode] = useState("login");
     const [form, setForm] = useState({ email: initialEmail, password: "", username: "" });
     const [codeSlots, setCodeSlots] = useState(createEmptyCodeSlots);
+	const [codeOverflow, setCodeOverflow] = useState(false);
+	const codeErrorId = useId();
     const [captchaToken, setCaptchaToken] = useState("");
     const [statusMessage, setStatusMessage] = useState("");
 	const [loginError, setLoginError] = useState("");
@@ -133,6 +130,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "", emb
     };
 
     const resetVerificationCode = () => {
+		setCodeOverflow(false);
         setCodeSlots(createEmptyCodeSlots());
     };
 
@@ -140,35 +138,34 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "", emb
         codeInputRefs.current[index]?.focus();
     };
 
-    const fillCodeSlots = (startIndex, value) => {
-        const digits = sanitizeVerificationCode(value);
+    const fillCodeSlots = (index, digits) => {
+		if(!digits) return;
 
-        if(!digits) {
-            return;
-        }
+		const startIndex = digits.length >= ONE_TIME_CODE_LENGTH ? 0 : index;
+		if(startIndex + digits.length > ONE_TIME_CODE_LENGTH) {
+			setCodeOverflow(true);
+			return;
+		}
 
-        setCodeSlots((currentSlots) => {
-            const nextSlots = [...currentSlots];
-            digits.split("").forEach((digit, offset) => {
-                const targetIndex = startIndex + offset;
+		setCodeOverflow(false);
+		setCodeSlots((currentSlots) => {
+			const nextSlots = [...currentSlots];
+			for(let offset = 0; offset < digits.length; offset++) {
+				nextSlots[startIndex + offset] = digits[offset];
+			}
+			return nextSlots;
+		});
 
-                if(targetIndex < 6) {
-                    nextSlots[targetIndex] = digit;
-                }
-            });
-
-            return nextSlots;
-        });
-
-        const nextFocusIndex = Math.min(startIndex + digits.length, 5);
-        requestAnimationFrame(() => focusCodeInput(nextFocusIndex));
+		const nextFocusIndex = Math.min(startIndex + digits.length, ONE_TIME_CODE_LENGTH - 1);
+		requestAnimationFrame(() => focusCodeInput(nextFocusIndex));
     };
 
     const updateCodeSlot = (index, event) => {
-        const digits = sanitizeVerificationCode(event.target.value);
+        const digits = normalizeOneTimeCode(event.target.value);
 
         if(digits.length > 1) {
-            if(event.nativeEvent?.inputType === "insertText") {
+            if(digits.length === 2 && event.nativeEvent?.inputType === "insertText") {
+				setCodeOverflow(false);
                 const digit = digits.slice(-1);
                 setCodeSlots((currentSlots) => {
                     const nextSlots = [...currentSlots];
@@ -176,7 +173,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "", emb
                     return nextSlots;
                 });
 
-                if(index < 5) {
+                if(index < ONE_TIME_CODE_LENGTH - 1) {
                     requestAnimationFrame(() => focusCodeInput(index + 1));
                 }
                 return;
@@ -186,13 +183,14 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "", emb
             return;
         }
 
+		setCodeOverflow(false);
         setCodeSlots((currentSlots) => {
             const nextSlots = [...currentSlots];
             nextSlots[index] = digits;
             return nextSlots;
         });
 
-        if(digits && index < 5) {
+        if(digits && index < ONE_TIME_CODE_LENGTH - 1) {
             requestAnimationFrame(() => focusCodeInput(index + 1));
         }
     };
@@ -200,6 +198,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "", emb
     const handleCodeKeyDown = (index, event) => {
         if(event.key === "Backspace" && !codeSlots[index] && index > 0) {
             event.preventDefault();
+			setCodeOverflow(false);
             setCodeSlots((currentSlots) => {
                 const nextSlots = [...currentSlots];
                 nextSlots[index - 1] = "";
@@ -215,7 +214,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "", emb
             return;
         }
 
-        if(event.key === "ArrowRight" && index < 5) {
+        if(event.key === "ArrowRight" && index < ONE_TIME_CODE_LENGTH - 1) {
             event.preventDefault();
             focusCodeInput(index + 1);
         }
@@ -223,7 +222,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "", emb
 
     const handleCodePaste = (index, event) => {
         event.preventDefault();
-        fillCodeSlots(index, event.clipboardData.getData("text"));
+        fillCodeSlots(index, normalizeOneTimeCode(event.clipboardData.getData("text")));
     };
 
     const resetCaptcha = () => {
@@ -356,11 +355,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "", emb
 
     const submitVerification = async (event) => {
         event.preventDefault();
-        const code = sanitizeVerificationCode(verificationCode);
-
-        if(code.length !== 6) {
-            return;
-        }
+        if(isSubmitting || codeOverflow || !isValidOneTimeCode(verificationCode)) return;
 
         setIsSubmitting(true);
         setStatusMessage("");
@@ -369,7 +364,7 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "", emb
             const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE}/auth/email-register/confirm`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email: form.email, code }),
+                body: JSON.stringify({ email: form.email, code: verificationCode }),
             });
             const data = await response.json();
 
@@ -504,11 +499,12 @@ export function EmailLoginAuth({ isOpen, onBack, onClose, initialEmail = "", emb
                             {mode === "verify" && (
                                 <form className="email-auth__form" onSubmit={submitVerification}>
                                     <p className="email-auth__description">{t("verifyDescription", { email: maskedEmail })}</p>
-                                    <VerificationCodeInput codeSlots={codeSlots} inputRefs={codeInputRefs} onChange={updateCodeSlot} onKeyDown={handleCodeKeyDown} onPaste={handleCodePaste} t={t} />
+                                    <VerificationCodeInput codeSlots={codeSlots} inputRefs={codeInputRefs} onChange={updateCodeSlot} onKeyDown={handleCodeKeyDown} onPaste={handleCodePaste} errorId={codeOverflow ? codeErrorId : undefined} t={t} />
+									{codeOverflow && <p id={codeErrorId} className="field-error" role="alert">{tCommon("oneTimeCodeFormat")}</p>}
                                     
                                     {statusMessage && <p className="email-auth__status">{statusMessage}</p>}
                                     
-                                    <button className="button button--size-xl button--type-primary button--active-transform" type="submit" disabled={isSubmitting || verificationCode.length !== 6}>
+                                    <button className="button button--size-xl button--type-primary button--active-transform" type="submit" disabled={isSubmitting || codeOverflow || !isValidOneTimeCode(verificationCode)}>
                                         <RollingButtonLabel showAlternate={isSubmitting} alternateLabel={t("submitting")}>{t("verifyButton")}</RollingButtonLabel>
                                     </button>
                                 </form>

@@ -8,6 +8,7 @@
     "prefabs": "Префабы — Modifold"
   },
   "Common": {
+    "oneTimeCodeFormat": "Введите шестизначный код.",
     "slugAvailability": {
       "checking": "Проверяем доступность URL…",
       "available": "Этот URL свободен.",
@@ -1143,7 +1144,6 @@
       "close": "Закрыть",
       "errors": {
         "setup": "Не удалось начать настройку 2ФА",
-        "missingCode": "Введите код",
         "invalidCode": "Неверный код"
       }
     }
@@ -3420,7 +3420,6 @@
     "submitting": "Проверка...",
     "errors": {
       "missingToken": "Отсутствует токен 2ФА.",
-      "missingCode": "Введите код.",
       "invalidCode": "Неверный код.",
       "invalidResponse": "Неверный ответ сервера.",
       "generic": "Не удалось проверить код."

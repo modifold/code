@@ -8,6 +8,7 @@
     "prefabs": "Prefabs — Modifold"
   },
   "Common": {
+    "oneTimeCodeFormat": "Insira um código de seis dígitos.",
     "slugAvailability": {
       "checking": "Verificando a disponibilidade do URL…",
       "available": "Este URL está disponível.",
@@ -1056,7 +1057,6 @@
       "close": "Fechar",
       "errors": {
         "setup": "Falha ao iniciar a configuração de 2FA",
-        "missingCode": "Digite o código",
         "invalidCode": "Código inválido"
       }
     }
@@ -3238,7 +3238,6 @@
     "submitting": "Verificando...",
     "errors": {
       "missingToken": "Token de 2FA ausente.",
-      "missingCode": "Digite o código.",
       "invalidCode": "Código inválido.",
       "invalidResponse": "Resposta inválida do servidor.",
       "generic": "Falha ao verificar o código."

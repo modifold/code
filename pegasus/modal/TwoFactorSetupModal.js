@@ -1,12 +1,14 @@
 "use client";
 import { apiFetch } from "@/utils/api/client";
 
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import Modal from "@/components/ui/AppModal";
 import { toast } from "react-toastify";
 import { useTranslations } from "next-intl";
 import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 import DraftPanelWindow from "./DraftPanelWindow";
+import OneTimeCodeField from "@/components/auth/OneTimeCodeField";
+import { isValidOneTimeCode } from "@/utils/auth/oneTimeCode";
 
 export default function TwoFactorSetupModal({ isOpen, authToken, onRequestClose, onEnabled }) {
     const t = useTranslations("SettingsBlogPage");
@@ -14,6 +16,7 @@ export default function TwoFactorSetupModal({ isOpen, authToken, onRequestClose,
     const [secret, setSecret] = useState("");
     const [qrDataUrl, setQrDataUrl] = useState("");
     const [code, setCode] = useState("");
+	const codeId = useId();
     const [isLoading, setIsLoading] = useState(false);
 	const continueRef = useRef(null);
 	const codeRef = useRef(null);
@@ -84,11 +87,9 @@ export default function TwoFactorSetupModal({ isOpen, authToken, onRequestClose,
 		setCode("");
 	};
 
-    const handleConfirm = async () => {
-        if(!code.trim()) {
-            toast.error(t("twoFactor.errors.missingCode"));
-            return;
-        }
+    const handleConfirm = async (event) => {
+		event.preventDefault();
+		if(isLoading || !isValidOneTimeCode(code)) return;
 
         try {
             setIsLoading(true);
@@ -97,7 +98,7 @@ export default function TwoFactorSetupModal({ isOpen, authToken, onRequestClose,
                 headers: {
                     "Content-Type": "application/json",
                 },
-                body: JSON.stringify({ code: code.trim() }),
+                body: JSON.stringify({ code }),
             });
 
             const data = await res.json().catch(() => ({}));
@@ -154,26 +155,30 @@ export default function TwoFactorSetupModal({ isOpen, authToken, onRequestClose,
                             </div>
                         </div>
                     ) : (
-                        <div>
-                            <p className="blog-settings__field-title">{t("twoFactor.step2Title")}</p>
+                        <form onSubmit={handleConfirm}>
+                            <label htmlFor={codeId} className="blog-settings__field-title">{t("twoFactor.step2Title")}</label>
                             <p style={{ marginBottom: "12px", color: "var(--theme-color-text-secondary)" }}>{t("twoFactor.step2Description")}</p>
-                           
-                            <div className="field field--default">
-                                <label style={{ marginBottom: "16px" }} className="field__wrapper">
-                                    <input ref={codeRef} type="text" inputMode="numeric" autoComplete="one-time-code" aria-label={t("twoFactor.step2Title")} value={code} onChange={(event) => setCode(event.target.value)} placeholder={t("twoFactor.codePlaceholder")} className="text-input" />
-                                </label>
-                            </div>
+
+							<OneTimeCodeField
+								id={codeId}
+								ref={codeRef}
+								label={t("twoFactor.step2Title")}
+								placeholder={t("twoFactor.codePlaceholder")}
+								value={code}
+								onChange={setCode}
+								disabled={isLoading}
+							/>
 
                             <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
                                 <button type="button" className="button button--size-m button--type-minimal" onClick={() => setStep(1)} disabled={isLoading}>
                                     {t("twoFactor.back")}
                                 </button>
 
-                                <button type="button" className="button button--size-m button--type-primary" onClick={handleConfirm} disabled={isLoading}>
+                                <button type="submit" className="button button--size-m button--type-primary" disabled={isLoading || !isValidOneTimeCode(code)}>
                                     <RollingButtonLabel showAlternate={isLoading} alternateLabel={t("twoFactor.submitting")}>{t("twoFactor.confirm")}</RollingButtonLabel>
                                 </button>
                             </div>
-                        </div>
+                        </form>
                     )}
                 </div>
             </DraftPanelWindow>

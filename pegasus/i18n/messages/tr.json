@@ -8,6 +8,7 @@
     "prefabs": "Prefablar - Modifold"
   },
   "Common": {
+    "oneTimeCodeFormat": "Altı haneli bir kod girin.",
     "slugAvailability": {
       "checking": "URL’nin kullanılabilirliği kontrol ediliyor…",
       "available": "Bu URL kullanılabilir.",
@@ -1056,7 +1057,6 @@
       "close": "Kapat",
       "errors": {
         "setup": "2FA kurulumu başlatılamadı",
-        "missingCode": "Kodu girin",
         "invalidCode": "Geçersiz kod"
       }
     }
@@ -3238,7 +3238,6 @@
     "submitting": "Doğrulanıyor...",
     "errors": {
       "missingToken": "2FA belirteci eksik.",
-      "missingCode": "Kodu girin.",
       "invalidCode": "Geçersiz kod.",
       "invalidResponse": "Sunucudan geçersiz yanıt.",
       "generic": "Kod doğrulanamadı."

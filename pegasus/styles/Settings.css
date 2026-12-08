@@ -1230,6 +1230,12 @@
 		transition: none;
 	}
 }
+.one-time-code-field {
+	margin-bottom: 16px;
+}
+.one-time-code-field .field-error {
+	margin-bottom: 0;
+}
 .field-error {
 	margin: 6px 0 12px;
 	font-size: 14px;

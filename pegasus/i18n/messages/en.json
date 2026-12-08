@@ -8,6 +8,7 @@
     "prefabs": "Prefabs — Modifold"
   },
   "Common": {
+    "oneTimeCodeFormat": "Enter a six-digit code.",
     "slugAvailability": {
       "checking": "Checking URL availability…",
       "available": "This URL is available.",
@@ -1143,7 +1144,6 @@
       "close": "Close",
       "errors": {
         "setup": "Failed to start 2FA setup",
-        "missingCode": "Enter the code",
         "invalidCode": "Invalid code"
       }
     }
@@ -3420,7 +3420,6 @@
     "submitting": "Verifying...",
     "errors": {
       "missingToken": "Two-factor token is missing.",
-      "missingCode": "Enter the code.",
       "invalidCode": "Invalid code.",
       "invalidResponse": "Invalid response from server.",
       "generic": "Failed to verify code."
