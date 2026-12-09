@@ -400,6 +400,12 @@
     "title": "Page not found",
     "message": "The link is missing, moved, or deleted."
   },
+  "ThankmasBanner": {
+    "description": "Join the Hytale community for a charity livestream supporting Make-A-Wish.",
+    "action": "Visit the event site",
+    "dismiss": "Hide banner",
+    "date": "13 December 2026"
+  },
   "HomePage": {
     "title": "Modifold — Hytale mods start here",
     "description": "Find mods, discover community projects, and share your own creations.",

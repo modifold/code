@@ -1,0 +1,169 @@
+.thankmas-banner {
+	position: relative;
+	isolation: isolate;
+	display: grid;
+	gap: 15px;
+	min-width: 0;
+	padding: clamp(16px, 3vw, 23px);
+	border-radius: var(--layout-island-border-radius);
+	background: radial-gradient(ellipse at 50% 12%, #403017, #21190f 67%);
+	box-sizing: border-box;
+	font-size: 16px;
+	font-family: Allo, sans-serif;
+	line-height: 1.45;
+	text-align: center;
+}
+.thankmas-banner::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border-radius: inherit;
+	background: url("/images/thankmas/kweebec.svg") center / cover no-repeat;
+	opacity: 0.07;
+	pointer-events: none;
+}
+.thankmas-banner--home {
+	border-radius: 30px;
+    max-width: 800px;
+    margin: 40px auto 0;
+    padding: clamp(16px, 3vw, 30px);
+}
+.thankmas-banner__wordmark {
+	display: block;
+	place-self: center;
+	max-width: 100%;
+	height: auto;
+}
+.thankmas-banner__illustration {
+	display: grid;
+	justify-items: center;
+	align-self: center;
+	gap: 2px;
+}
+.thankmas-banner--home .thankmas-banner__illustration {
+	gap: 20px;
+	text-align: center;
+}
+.thankmas-banner__coin {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: min(185px, 100%);
+	height: 148px;
+	touch-action: pan-y;
+}
+.thankmas-banner__coin[data-ready="true"] {
+	cursor: grab;
+}
+.thankmas-banner__coin[data-ready="true"]:active {
+	cursor: grabbing;
+}
+.thankmas-banner__coin[data-ready="true"] .thankmas-banner__coin-front {
+	visibility: hidden;
+}
+.thankmas-banner__coin-front {
+	object-fit: contain;
+	pointer-events: none;
+}
+.thankmas-banner__canvas,
+.thankmas-banner__canvas canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+.thankmas-banner__content {
+	display: grid;
+	gap: 12px;
+	min-width: 0;
+}
+.thankmas-banner__content h2,
+.thankmas-banner__content p {
+	margin: 0;
+}
+.thankmas-banner__content h2 {
+	color: #ffffff;
+	font-weight: 600;
+	font-size: 23px;
+	line-height: 1.15;
+	letter-spacing: -0.035em;
+}
+.thankmas-banner__content p {
+	color: #ffffff;
+}
+.thankmas-banner__date {
+	justify-self: center;
+}
+.thankmas-banner__date-trigger {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	color: #ffc864;
+	font-size: 14px;
+	font-weight: 600;
+}
+.thankmas-banner__countdown {
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+.thankmas-banner__link {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 10px 18px;
+	border-radius: 100px;
+	background: #ffc864;
+	color: #000000;
+	font-weight: 600;
+	text-align: center;
+	text-decoration: none;
+	transition: opacity 0.2s ease-in-out, transform 50ms ease-in-out;
+}
+.thankmas-banner__link:hover {
+	opacity: 0.85;
+}
+.thankmas-banner__link:active {
+	transform: scale(0.98);
+}
+.thankmas-banner__link svg,
+.thankmas-banner__date svg,
+.thankmas-banner__close svg {
+	flex-shrink: 0;
+	fill: none;
+	stroke: currentColor;
+}
+.thankmas-banner__dismiss {
+	position: absolute;
+	z-index: 1;
+	top: 9px;
+	right: 9px;
+	display: flex;
+}
+.thankmas-banner__close {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	border-radius: 100px;
+	background: transparent;
+	color: #ffffff;
+	cursor: pointer;
+	width: 36px;
+	height: 36px;
+}
+.thankmas-banner__close:hover {
+	background: #ffc86421;
+}
+@media (min-width: 700px) {
+	.thankmas-banner--home {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+		align-items: center;
+		gap: 26px;
+		text-align: start;
+	}
+	.thankmas-banner--home .thankmas-banner__link {
+		justify-self: start;
+	}
+}

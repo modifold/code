@@ -400,6 +400,12 @@
     "title": "Sayfa bulunamadı",
     "message": "Bağlantı yok, taşınmış ya da silinmiş."
   },
+  "ThankmasBanner": {
+    "description": "Make-A-Wish yararına Hytale topluluğunun yardım yayınına katılın.",
+    "action": "Etkinlik sitesine git",
+    "dismiss": "Bannerı gizle",
+    "date": "13 Aralık 2026"
+  },
   "HomePage": {
     "title": "Modifold — Hytale modları burada başlıyor",
     "description": "Modları bulun, topluluk projelerini keşfedin ve kendi eserlerinizi paylaşın.",

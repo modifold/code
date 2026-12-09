@@ -1,3 +1,4 @@
+import ThankmasBanner from "@/components/ui/ThankmasBanner";
 import Link from "@/components/ui/AppLink";
 import { useLocale, useTranslations } from "next-intl";
 import { HomeAuthActions, HomeAccountAction } from "./HomeAuthActions";
@@ -95,6 +96,8 @@ export default function HomePage({ news = [], locale, discoverData = null, authT
 						</div>
 					</div>
 				</section>
+
+				<ThankmasBanner placement="home" />
 
 				<section className="home-discovery-section">
 					<div className="home-section-intro">
