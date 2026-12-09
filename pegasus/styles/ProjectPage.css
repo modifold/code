@@ -2036,10 +2036,14 @@ body.prefab-preview-fullscreen-open .header-mobile {
 	text-align: end;
 }
 .project-details-list__license {
+	display: inline-block;
+	max-width: 100%;
+	overflow: hidden;
 	font: inherit;
 	color: var(--theme-color-link);
 	text-align: inherit;
-	overflow-wrap: inherit;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	cursor: pointer;
 }
 @media (prefers-reduced-motion: no-preference) {
