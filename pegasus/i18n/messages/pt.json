@@ -400,6 +400,12 @@
     "title": "Página não encontrada",
     "message": "O link não existe, foi movido ou removido."
   },
+  "ThankmasBanner": {
+    "description": "Junte-se à transmissão beneficente da comunidade Hytale em apoio à Make-A-Wish.",
+    "action": "Visitar o site do evento",
+    "dismiss": "Ocultar banner",
+    "date": "13 de dezembro de 2026"
+  },
   "HomePage": {
     "title": "Modifold — Os mods de Hytale começam aqui",
     "description": "Encontre mods, descubra projetos da comunidade e compartilhe suas próprias criações.",

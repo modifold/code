@@ -1,4 +1,5 @@
 "use client";
+import ThankmasBanner from "@/components/ui/ThankmasBanner";
 import { apiClient } from "@/utils/api/client";
 
 import { Fragment, useState } from "react";
@@ -295,6 +296,8 @@ export default function ProjectSidebar({ project, authToken, showLicense = true,
                     </div>
                 </div>
             )}
+
+            <ThankmasBanner placement="sidebar" />
 
             <div className="content content--padding">
                 <h2>{t("creators")}</h2>
