@@ -1319,7 +1319,7 @@ body.light .ripple-effect {
     height: fit-content;
     padding-bottom: 4px;
 }
-.content h2 {
+.content h2:not(:where(.modal-window__title)) {
     font-size: 20px;
     font-weight: 500;
     margin-bottom: 14px;
@@ -3044,6 +3044,7 @@ body:has(> .ReactModalPortal > *) {
     right: 16px;
 }
 .modal-window__header :is(.modal-window__close, .modal-window__icon-action) {
+    box-sizing: border-box;
     flex-shrink: 0;
     display: flex;
     align-items: center;

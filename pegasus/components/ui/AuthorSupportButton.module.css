@@ -88,6 +88,9 @@ html:has(.modal[open]) {
 .externalLink {
 	right: 56px;
 }
+.externalLink svg {
+	fill: none;
+}
 .frame {
 	display: block;
 	width: 100%;
