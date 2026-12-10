@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "react-toastify";
 import { apiFetch } from "@/utils/api/client";
+import { supportProviders } from "@/utils/authorSupport";
 import styles from "./AuthorSupportButton.module.css";
 
 export default function AuthorSupportButton({ endpoint, className = `button--size-l button--type-minimal ${styles.button}` }) {
@@ -45,6 +46,7 @@ export default function AuthorSupportButton({ endpoint, className = `button--siz
 	const loadedRecipient = widget?.recipient.widgetUrl === recipient?.widgetUrl ? widget?.recipient : null;
 	const isOpen = Boolean(loadedRecipient && widget.isOpen);
 	const title = loadedRecipient ? t("title", { name: loadedRecipient.name }) : "";
+	const provider = supportProviders.find(({ id }) => id === loadedRecipient?.provider) || supportProviders[0];
 
 	useEffect(() => {
 		const dialog = dialogRef.current;
@@ -74,7 +76,7 @@ export default function AuthorSupportButton({ endpoint, className = `button--siz
 	return (
 		<>
 			{recipient && (
-				<button className={`button button--with-icon button--active-transform ${className}`} type="button" aria-haspopup="dialog" aria-busy={isFetching} aria-disabled={isFetching} onClick={handleOpen}>
+				<button className={`button button--with-icon button--active-transform ${className} ${styles.sparkleButton}`} type="button" aria-haspopup="dialog" aria-busy={isFetching} aria-disabled={isFetching} onClick={handleOpen}>
 					<svg className="icon lucide lucide-coffee" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
 						<path d="M10 2v2" />
 						<path d="M14 2v2" />
@@ -90,6 +92,15 @@ export default function AuthorSupportButton({ endpoint, className = `button--siz
 				<header className="modal-window__header">
 					<h2 id={titleId} className={`modal-window__title ${styles.title}`}>{title}</h2>
 					
+					{loadedRecipient?.provider === "ko_fi" && (
+						<a className={`icon-button modal-window__icon-action ${styles.externalLink}`} href={loadedRecipient.profileUrl} target="_blank" rel="noopener noreferrer" aria-label={t("openKoFi")}>
+							<svg className="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+								<path d="M15 3h6v6m0-6-9 9" />
+								<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+							</svg>
+						</a>
+					)}
+					
 					<button className="icon-button modal-window__close" type="button" aria-label={tCommon("close")} onClick={() => dialogRef.current.close()}>
 						<svg className="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
 							<path d="m18 6-12 12M6 6l12 12" />
@@ -98,7 +109,7 @@ export default function AuthorSupportButton({ endpoint, className = `button--siz
 				</header>
 
 				{loadedRecipient && (
-					<iframe className={styles.frame} key={loadedRecipient.widgetUrl} title={t("frameTitle")} src={loadedRecipient.widgetUrl} allow="publickey-credentials-get *; payment *" />
+					<iframe className={styles.frame} key={loadedRecipient.widgetUrl} title={t("frameTitle", { provider: provider.name })} src={loadedRecipient.widgetUrl} allow="publickey-credentials-get *; payment *" />
 				)}
 			</dialog>
 		</>

@@ -1,6 +1,60 @@
 .button {
 	width: 100%;
 }
+@media (prefers-reduced-motion: no-preference) {
+	.sparkleButton {
+		position: relative;
+	}
+	.sparkleButton::before,
+	.sparkleButton::after {
+		content: "";
+		position: absolute;
+		top: 0;
+		width: 11px;
+		height: 11px;
+		pointer-events: none;
+		opacity: 0;
+		background: radial-gradient(circle, #fff5c8, #ffc864 58%, #e8a93c);
+		clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
+		animation: support-sparkle-rise 5s linear infinite, support-sparkle-twinkle 5s ease-in-out infinite;
+	}
+	.sparkleButton::before {
+		inset-inline-start: 9px;
+		animation-delay: .95s;
+	}
+	.sparkleButton::after {
+		inset-inline-end: 9px;
+		width: 9px;
+		height: 9px;
+		animation-delay: 1.17s;
+	}
+}
+@keyframes support-sparkle-rise {
+	from {
+		translate: 0 3px;
+	}
+	44%, 100% {
+		translate: 0 -13px;
+	}
+}
+@keyframes support-sparkle-twinkle {
+	0%, 44%, 100% {
+		opacity: 0;
+		transform: scale(.58);
+	}
+	13% {
+		opacity: .95;
+		transform: scale(1);
+	}
+	23% {
+		opacity: .68;
+		transform: scale(.85);
+	}
+	31% {
+		opacity: .83;
+		transform: scale(.95);
+	}
+}
 dialog.modal {
 	--window-radius: 20px;
 	position: fixed;
@@ -27,6 +81,12 @@ html:has(.modal[open]) {
 	padding-inline-end: 28px;
 	margin: 0;
 	font: inherit;
+}
+.title:has(+ .externalLink) {
+	padding-inline-end: 72px;
+}
+.externalLink {
+	right: 56px;
 }
 .frame {
 	display: block;

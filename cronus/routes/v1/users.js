@@ -1,4 +1,4 @@
-const { getBuyMeACoffeeRecipient, normalizeBuyMeACoffeeUsername } = require("../../utils/buyMeACoffee");
+const { getAuthorSupportRecipient, normalizeSupportUsername } = require("../../utils/authorSupport");
 const { imageUpload } = require("../../middleware/imageUpload");
 const { commitRequestImages, processImage, storeImageForRequest } = require("../../utils/images");
 const { logger } = require("../../packages/shared/logger");
@@ -27,11 +27,19 @@ const deleteUserMediaUrl = async (url, userId) => {
 const uploadProfileImages = imageUpload({ maxMiB: 10, fields: ["avatar", "cover"] });
 
 router.put("/me", auth, uploadProfileImages, async (req, res) => {
-    const { username, slug, description, social_links, buy_me_a_coffee } = req.body;
-	const updatesSupport = buy_me_a_coffee !== undefined;
-	const supportUsername = normalizeBuyMeACoffeeUsername(buy_me_a_coffee);
-	if(updatesSupport && supportUsername === undefined) {
+    const { username, slug, description, social_links, buy_me_a_coffee, ko_fi } = req.body;
+	const updatesBuyMeACoffee = buy_me_a_coffee !== undefined;
+	const updatesKoFi = ko_fi !== undefined;
+	const buyMeACoffeeUsername = normalizeSupportUsername("buy_me_a_coffee", buy_me_a_coffee);
+	const koFiUsername = normalizeSupportUsername("ko_fi", ko_fi);
+	if(updatesBuyMeACoffee && buyMeACoffeeUsername === undefined) {
 		return res.status(400).json({ code: "invalid_buy_me_a_coffee", message: "Invalid Buy Me a Coffee profile" });
+	}
+	if(updatesKoFi && koFiUsername === undefined) {
+		return res.status(400).json({ code: "invalid_ko_fi", message: "Invalid Ko-fi profile" });
+	}
+	if(buyMeACoffeeUsername && koFiUsername) {
+		return res.status(400).json({ code: "multiple_support_providers", message: "Choose one support provider" });
 	}
     let avatarFile = req.files?.avatar?.[0];
     let coverFile = req.files?.cover?.[0];
@@ -99,18 +107,26 @@ router.put("/me", auth, uploadProfileImages, async (req, res) => {
 			values.push(updates);
 		}
 
-		if(social_links || updatesSupport) {
+		if(social_links || updatesBuyMeACoffee || updatesKoFi) {
 			const parsedLinks = typeof social_links === "string" ? JSON.parse(social_links) : social_links;
 			const sanitizedLinks = sanitizeSocialLinks(parsedLinks);
 			delete sanitizedLinks.buy_me_a_coffee;
+			delete sanitizedLinks.ko_fi;
 
-			// update the support link atomically and preserve it when older clients replace their social links
+			// replace the previous provider atomically and preserve support when clients only update social links
 			const currentLinks = "IF(JSON_VALID(social_links), social_links, JSON_OBJECT())";
 			assignments.push(`social_links = JSON_MERGE_PATCH(
 				COALESCE(?, ${currentLinks}),
-				JSON_OBJECT('buy_me_a_coffee', IF(?, ?, JSON_UNQUOTE(JSON_EXTRACT(${currentLinks}, '$.buy_me_a_coffee'))))
+				JSON_OBJECT(
+					'buy_me_a_coffee', IF(?, ?, JSON_UNQUOTE(JSON_EXTRACT(${currentLinks}, '$.buy_me_a_coffee'))),
+					'ko_fi', IF(?, ?, JSON_UNQUOTE(JSON_EXTRACT(${currentLinks}, '$.ko_fi')))
+				)
 			)`);
-			values.push(social_links ? JSON.stringify(sanitizedLinks) : null, updatesSupport, supportUsername ?? null);
+			values.push(
+				social_links ? JSON.stringify(sanitizedLinks) : null,
+				updatesBuyMeACoffee || Boolean(koFiUsername), buyMeACoffeeUsername ?? null,
+				updatesKoFi || Boolean(buyMeACoffeeUsername), koFiUsername ?? null
+			);
 		}
 
 		if(!assignments.length) {
@@ -760,7 +776,7 @@ router.get("/:username/support", async (req, res) => {
 		return res.status(404).json({ message: "User not found" });
 	}
 
-	res.json({ recipient: getBuyMeACoffeeRecipient(user) });
+	res.json({ recipient: getAuthorSupportRecipient(user) });
 });
 
 router.get("/:username", async (req, res) => {

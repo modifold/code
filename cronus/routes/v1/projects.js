@@ -33,7 +33,7 @@ const {
 	getVersionFileFields, getVersionWithPrivateFileAccess, sanitizeVersionForPublicResponse,
 	normalizeBoolean, normalizeProjectOwnerRole, normalizeProjectType, parseVersionArray,
 } = require("../../utils/projectDetails");
-const { getBuyMeACoffeeRecipient } = require("../../utils/buyMeACoffee");
+const { getAuthorSupportRecipient } = require("../../utils/authorSupport");
 const { normalizeGameVersionBranches } = require("../../utils/gameVersionBranches");
 const { deletePublicUrlWithinPrefix } = require("../../utils/fileHosting");
 const router = express.Router();
@@ -841,7 +841,7 @@ router.get("/:projectId/support", optionalAuth, async (req, res) => {
 		return res.status(403).json({ message: "You do not have permission to view this project" });
 	}
 
-	res.json({ recipient: project.organization_id ? null : getBuyMeACoffeeRecipient(project) });
+	res.json({ recipient: project.organization_id ? null : getAuthorSupportRecipient(project) });
 });
 
 router.get('/:slug', optionalAuth, async (req, res) => {

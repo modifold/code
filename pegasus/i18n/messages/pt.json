@@ -906,11 +906,21 @@
   "AuthorSupport": {
     "button": "Apoiar o autor",
     "title": "Apoiar {name}",
-    "frameTitle": "Formulário de apoio do Buy Me a Coffee",
+    "frameTitle": "Formulário de apoio do {provider}",
     "profileTitle": "Receba gorjetas",
-    "profileHint": "Adicione o link do seu perfil no Buy Me a Coffee ou apenas o seu nome de utilizador. Depois de guardar, o botão «Apoiar o autor» aparece no seu perfil e nos seus projetos pessoais, onde os visitantes podem deixar uma gorjeta no Modifold.",
-    "invalidProfile": "Introduza um nome de utilizador ou um URL de perfil válido do Buy Me a Coffee.",
-    "unavailable": "Não foi possível carregar o formulário de apoio. Tente novamente."
+    "profileHint": "Escolha Buy Me a Coffee ou Ko-fi. Depois de ligar um serviço, os visitantes podem usar «Apoiar o autor» no seu perfil e nos seus projetos pessoais para deixar uma gorjeta no Modifold.",
+    "invalidProfile": "Introduza um link de perfil ou um nome de utilizador válido para este serviço.",
+    "unavailable": "Não foi possível carregar o formulário de apoio. Tente novamente.",
+    "openKoFi": "Abrir o Ko-fi num novo separador",
+    "activeProvider": "{provider}, ligado",
+    "profileLabel": "Link do perfil ou nome de utilizador",
+    "replaceProvider": "Ao guardar, o link do {provider} será substituído.",
+    "disconnect": "Desligar",
+    "save": "Guardar",
+    "saving": "A guardar…",
+    "saved": "Link de apoio guardado",
+    "removed": "Link de apoio removido",
+    "saveError": "Não foi possível guardar o link de apoio. Tente novamente."
   },
   "SettingsBlogPage": {
     "sidebar": {
