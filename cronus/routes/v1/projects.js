@@ -33,6 +33,7 @@ const {
 	getVersionFileFields, getVersionWithPrivateFileAccess, sanitizeVersionForPublicResponse,
 	normalizeBoolean, normalizeProjectOwnerRole, normalizeProjectType, parseVersionArray,
 } = require("../../utils/projectDetails");
+const { getBuyMeACoffeeRecipient } = require("../../utils/buyMeACoffee");
 const { normalizeGameVersionBranches } = require("../../utils/gameVersionBranches");
 const { deletePublicUrlWithinPrefix } = require("../../utils/fileHosting");
 const router = express.Router();
@@ -816,6 +817,31 @@ router.get("/moderation", auth, async (req, res) => {
         logger.error("Error fetching projects for moderation:", error);
         res.status(500).json({ message: "Error fetching projects", error: error.message });
     }
+});
+
+router.get("/:projectId/support", optionalAuth, async (req, res) => {
+	res.set("Cache-Control", "no-store");
+
+	const [[project]] = await db.query(
+		`SELECT p.id, p.user_id, p.status, p.visibility, u.username, u.social_links, o.id AS organization_id
+		FROM projects p
+		LEFT JOIN users u ON u.id = p.user_id
+		LEFT JOIN organization_projects op
+			ON op.project_id COLLATE utf8mb4_unicode_ci = p.id COLLATE utf8mb4_unicode_ci
+		LEFT JOIN organizations o
+			ON o.id COLLATE utf8mb4_unicode_ci = op.organization_id COLLATE utf8mb4_unicode_ci
+		WHERE p.id = ? AND BINARY p.id = BINARY ?
+		LIMIT 1`,
+		[req.params.projectId, req.params.projectId]
+	);
+	if(!project) {
+		return res.status(404).json({ message: "Project not found" });
+	}
+	if(!await canReadProject(db, project, req.user?.id)) {
+		return res.status(403).json({ message: "You do not have permission to view this project" });
+	}
+
+	res.json({ recipient: project.organization_id ? null : getBuyMeACoffeeRecipient(project) });
 });
 
 router.get('/:slug', optionalAuth, async (req, res) => {

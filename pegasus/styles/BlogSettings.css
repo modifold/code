@@ -54,6 +54,22 @@
 .blog-settings__input {
     max-width: var(--layout-settings-input-max-width);
 }
+.blog-settings__field-description {
+	margin: 0 0 12px;
+	color: var(--theme-color-text-secondary);
+	font-size: 14px;
+	line-height: 20px;
+}
+.blog-settings__support-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	max-width: 100%;
+	overflow-wrap: anywhere;
+}
+.blog-settings__support-link img {
+	flex-shrink: 0;
+}
 .settings-slug__input {
 	margin-bottom: 10px;
 }

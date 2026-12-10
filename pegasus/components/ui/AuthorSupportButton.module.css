@@ -1,0 +1,51 @@
+.button {
+	width: 100%;
+}
+dialog.modal {
+	--window-radius: 20px;
+	position: fixed;
+	grid-template-rows: var(--header-height) minmax(0, 1fr);
+	width: min(calc(100% - 32px), var(--layout-modal-view-width));
+	max-width: none;
+	height: min(810px, calc(100dvh - var(--layout-header-height)));
+	min-height: 0;
+	max-height: none;
+	padding: 0;
+	color: var(--theme-color-text-primary);
+	overflow: hidden;
+}
+.modal:not([open]) {
+	display: none;
+}
+.modal::backdrop {
+	background: var(--theme-modal-overlay-background);
+}
+html:has(.modal[open]) {
+	overflow: hidden;
+}
+.title {
+	padding-inline-end: 28px;
+	margin: 0;
+	font: inherit;
+}
+.frame {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: 0;
+	background: #fff;
+	--edge-mask: linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+	-webkit-mask-image: var(--edge-mask);
+	mask-image: var(--edge-mask);
+}
+@media (max-width: 639px) {
+	dialog.modal {
+		inset: auto 0 0;
+		width: 100%;
+		margin: 0;
+		padding-bottom: env(safe-area-inset-bottom);
+	}
+	.button {
+		min-height: 44px;
+	}
+}

@@ -1,5 +1,6 @@
 "use client";
 import ThankmasBanner from "@/components/ui/ThankmasBanner";
+import AuthorSupportButton from "@/components/ui/AuthorSupportButton";
 import { apiClient } from "@/utils/api/client";
 
 import { Fragment, useState } from "react";
@@ -242,6 +243,7 @@ function ProjectDetailDate({ timestamp, locale }) {
 export default function ProjectSidebar({ project, authToken, showLicense = true, showLinks = true }) {
     const t = useTranslations("ProjectPage");
     const tLicense = useTranslations("LicenseModal");
+	const { user: viewer } = useAuth();
     const locale = useLocale();
     const [showLicenseModal, setShowLicenseModal] = useState(false);
     const licenseName = getLicenseDisplayName(project?.license, tLicense("unknown"));
@@ -251,7 +253,9 @@ export default function ProjectSidebar({ project, authToken, showLicense = true,
     const hasValidDates = Number.isFinite(createdAtTime) && Number.isFinite(updatedAtTime);
     const isSameCreatedUpdated = hasValidDates ? createdAtTime === updatedAtTime : project?.created_at === project?.updated_at;
     const showUpdatedAt = Boolean(project?.updated_at) && !isSameCreatedUpdated;
+	const supportEndpoint = `/projects/${encodeURIComponent(project.id)}/support`;
 	const hasOrganizationOwner = project?.owner?.type === "organization";
+	const isOwnProject = Number(viewer?.id) === Number(project.user_id);
 	const showPrimaryCreator = hasOrganizationOwner || Boolean(project?.show_owner_as_author);
 	const showOriginalAuthor = hasOrganizationOwner && Boolean(project?.show_owner_as_author) && project?.original_author;
     
@@ -304,6 +308,8 @@ export default function ProjectSidebar({ project, authToken, showLicense = true,
 
                 <div className="project-creators-list">
 					{showPrimaryCreator ? <ProjectCreatorCard creator={project.owner} authToken={authToken} t={t} locale={locale} /> : null}
+					
+					{!hasOrganizationOwner && !isOwnProject && <AuthorSupportButton key={supportEndpoint} endpoint={supportEndpoint} />}
 					
 					{showOriginalAuthor ? <ProjectCreatorCard creator={project.original_author} authToken={authToken} t={t} locale={locale} compact /> : null}
 					

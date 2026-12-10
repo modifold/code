@@ -903,6 +903,15 @@
       "description": "Modifold'da beğendiğiniz projeler."
     }
   },
+  "AuthorSupport": {
+    "button": "Yapımcıyı destekle",
+    "title": "{name} adlı yapımcıyı destekle",
+    "frameTitle": "Buy Me a Coffee destek formu",
+    "profileTitle": "Bahşiş alın",
+    "profileHint": "Buy Me a Coffee profil bağlantınızı ya da sadece kullanıcı adınızı ekleyin. Kaydettikten sonra profilinizde ve kişisel projelerinizde “Yapımcıyı destekle” düğmesi görünür. Ziyaretçiler Modifold üzerinden size bahşiş bırakabilir.",
+    "invalidProfile": "Geçerli bir Buy Me a Coffee kullanıcı adı veya profil bağlantısı girin.",
+    "unavailable": "Destek formu yüklenemedi. Tekrar deneyin."
+  },
   "SettingsBlogPage": {
     "sidebar": {
       "profileIconAlt": "Profil simgesi",

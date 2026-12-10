@@ -990,6 +990,15 @@
       "description": "Projects you liked on Modifold."
     }
   },
+  "AuthorSupport": {
+    "button": "Support the creator",
+    "title": "Support {name}",
+    "frameTitle": "Buy Me a Coffee support form",
+    "profileTitle": "Accept tips",
+    "profileHint": "Add your Buy Me a Coffee profile link or just your username. Once you save, visitors can use the “Support the creator” button on your profile and personal projects to leave a tip right on Modifold.",
+    "invalidProfile": "Enter a valid Buy Me a Coffee username or profile URL.",
+    "unavailable": "Could not load creator support. Try again."
+  },
   "SettingsBlogPage": {
     "sidebar": {
       "profileIconAlt": "Profile icon",
