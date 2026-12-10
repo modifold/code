@@ -220,12 +220,20 @@
     height: 100%;
     object-fit: cover;
 }
+.profile-hero__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 10px;
+	min-width: 0;
+	margin-top: 16px;
+}
 .profile-page-actions {
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: 10px;
-    margin-top: 16px;
 }
 .profile-page-actions__more {
     position: relative;
@@ -742,7 +750,7 @@
         box-shadow: 0 0 0 8px var(--theme-color-background) !important;
         margin-top: -52px !important;
     }
-    .profile-page-actions {
+    .profile-hero__actions {
         margin-top: 12px;
     }
     .profile-stats {
@@ -753,6 +761,14 @@
     .profile-hero__topline {
         align-items: flex-start;
     }
+	.profile-hero__actions {
+		flex-flow: column nowrap;
+		align-items: flex-end;
+	}
+	.profile-hero__actions > .button {
+		max-width: 100%;
+		white-space: normal;
+	}
     .profile-page-actions {
         max-width: 170px;
     }

@@ -16,6 +16,7 @@ import RoleBadge from "../ui/RoleBadge";
 import ProfileSubscriptionsModal from "@/modal/ProfileSubscriptionsModal";
 import ProfileAchievements from "@/components/ui/ProfileAchievements";
 import ProfileLinks from "@/components/ui/ProfileLinks";
+import AuthorSupportButton from "@/components/ui/AuthorSupportButton";
 import ProfileProjectFeedToolbar from "@/components/ui/ProfileProjectFeedToolbar";
 import ProfileStats from "@/components/ui/ProfileStats";
 import ProfileBadgeIcon from "@/components/ui/ProfileBadgeIcon";
@@ -261,6 +262,7 @@ export default function ProfilePage({ user, isBanned, isSubscribed: initialSubsc
         getSafeExternalUrl(profileUser?.social_links?.telegram) ||
         getSafeExternalUrl(profileUser?.social_links?.youtube)
     );
+    const supportEndpoint = !isOwnProfile && !isBanned && user?.social_links?.buy_me_a_coffee ? `/users/${encodeURIComponent(user.slug)}/support` : null;
     const hasSidebar = (!isBanned && achievements.length > 0) || hasSocialLinks || organizations.length > 0;
     const achievementCodes = useMemo(() => new Set((Array.isArray(achievements) ? achievements : []).map((achievement) => achievement?.code).filter(Boolean)), [achievements]);
     const availableProfileBadges = useMemo(() => {
@@ -368,33 +370,41 @@ export default function ProfilePage({ user, isBanned, isSubscribed: initialSubsc
                                         )}
                                     </div>
 
-                                    {isLoggedIn && (
-                                        <div className="profile-page-actions">
-                                            {currentUser?.id === profileUser.id ? (
-                                                <Link prefetch={false} href="/settings" className="button button--size-l button--type-secondary button--active-transform">{t("edit")}</Link>
-                                            ) : (
-                                                <button className={`button button--size-l ${isSubscribed ? "button--type-secondary" : "button--type-primary"}`} type="button" onClick={handleSubscribe}>
-                                                    <RollingButtonLabel showAlternate={isSubscribed} alternateLabel={t("subscribed")}>{t("subscribe")}</RollingButtonLabel>
-                                                </button>
+                                    {(supportEndpoint || isLoggedIn) && (
+                                        <div className="profile-hero__actions">
+                                            {supportEndpoint && (
+                                                <AuthorSupportButton key={supportEndpoint} endpoint={supportEndpoint} className="button--size-l button--type-secondary" />
                                             )}
+                                            
+                                            {isLoggedIn && (
+                                                <div className="profile-page-actions">
+                                                    {currentUser?.id === profileUser.id ? (
+                                                        <Link prefetch={false} href="/settings" className="button button--size-l button--type-secondary button--active-transform">{t("edit")}</Link>
+                                                    ) : (
+                                                        <button className={`button button--size-l ${isSubscribed ? "button--type-secondary" : "button--type-primary"}`} type="button" onClick={handleSubscribe}>
+                                                            <RollingButtonLabel showAlternate={isSubscribed} alternateLabel={t("subscribed")}>{t("subscribe")}</RollingButtonLabel>
+                                                        </button>
+                                                    )}
 
-                                            {!isOwnProfile && (
-                                                <div className="profile-page-actions__more">
-                                                    <button ref={buttonRef} className="icon-button content__etc" type="button" onClick={togglePopover} aria-label={t("moreActionsAria")}>
-                                                        <svg viewBox="0 0 24 24" className="icon icon--dots" height="24" width="24">
-                                                            <path fillRule="evenodd" clipRule="evenodd" d="M5 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM19 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" fill="currentColor" />
-                                                        </svg>
-                                                    </button>
+                                                    {!isOwnProfile && (
+                                                        <div className="profile-page-actions__more">
+                                                            <button ref={buttonRef} className="icon-button content__etc" type="button" onClick={togglePopover} aria-label={t("moreActionsAria")}>
+                                                                <svg viewBox="0 0 24 24" className="icon icon--dots" height="24" width="24">
+                                                                    <path fillRule="evenodd" clipRule="evenodd" d="M5 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM19 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" fill="currentColor" />
+                                                                </svg>
+                                                            </button>
 
-                                                    {isPopoverOpen && (
-                                                        <div id="popover-overlay" className="popover-overlay">
-                                                            <div ref={popoverRef} className="popover profile-page-actions__popover" tabIndex={0}>
-                                                                <div className="popover__scrollable">
-                                                                    <div className="context-list-option">
-                                                                        <div className="context-list-option__label">{t("moreActionsPlaceholder")}</div>
+                                                            {isPopoverOpen && (
+                                                                <div id="popover-overlay" className="popover-overlay">
+                                                                    <div ref={popoverRef} className="popover profile-page-actions__popover" tabIndex={0}>
+                                                                        <div className="popover__scrollable">
+                                                                            <div className="context-list-option">
+                                                                                <div className="context-list-option__label">{t("moreActionsPlaceholder")}</div>
+                                                                            </div>
+                                                                        </div>
                                                                     </div>
                                                                 </div>
-                                                            </div>
+                                                            )}
                                                         </div>
                                                     )}
                                                 </div>

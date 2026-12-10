@@ -903,6 +903,15 @@
       "description": "Proyectos a los que diste me gusta en Modifold."
     }
   },
+  "AuthorSupport": {
+    "button": "Apoyar al autor",
+    "title": "Apoyar a {name}",
+    "frameTitle": "Formulario de apoyo de Buy Me a Coffee",
+    "profileTitle": "Recibe propinas",
+    "profileHint": "Añade el enlace a tu perfil de Buy Me a Coffee o simplemente tu nombre de usuario. Al guardar, aparecerá el botón «Apoyar al autor» en tu perfil y tus proyectos personales para que puedan dejarte una propina en Modifold.",
+    "invalidProfile": "Introduce un nombre de usuario o una URL de perfil válidos de Buy Me a Coffee.",
+    "unavailable": "No se pudo cargar el formulario de apoyo. Inténtalo de nuevo."
+  },
   "SettingsBlogPage": {
     "sidebar": {
       "profileIconAlt": "Icono del perfil",

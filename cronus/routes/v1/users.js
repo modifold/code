@@ -1,3 +1,4 @@
+const { getBuyMeACoffeeRecipient, normalizeBuyMeACoffeeUsername } = require("../../utils/buyMeACoffee");
 const { imageUpload } = require("../../middleware/imageUpload");
 const { commitRequestImages, processImage, storeImageForRequest } = require("../../utils/images");
 const { logger } = require("../../packages/shared/logger");
@@ -26,7 +27,12 @@ const deleteUserMediaUrl = async (url, userId) => {
 const uploadProfileImages = imageUpload({ maxMiB: 10, fields: ["avatar", "cover"] });
 
 router.put("/me", auth, uploadProfileImages, async (req, res) => {
-    const { username, slug, description, social_links } = req.body;
+    const { username, slug, description, social_links, buy_me_a_coffee } = req.body;
+	const updatesSupport = buy_me_a_coffee !== undefined;
+	const supportUsername = normalizeBuyMeACoffeeUsername(buy_me_a_coffee);
+	if(updatesSupport && supportUsername === undefined) {
+		return res.status(400).json({ code: "invalid_buy_me_a_coffee", message: "Invalid Buy Me a Coffee profile" });
+	}
     let avatarFile = req.files?.avatar?.[0];
     let coverFile = req.files?.cover?.[0];
 
@@ -86,17 +92,33 @@ router.put("/me", auth, uploadProfileImages, async (req, res) => {
             }
         }
 
-        if(social_links) {
-            const parsedSocialLinks = typeof social_links === "string" ? JSON.parse(social_links) : social_links;
-            updates.social_links = JSON.stringify(sanitizeSocialLinks(parsedSocialLinks));
-        }
+		const assignments = [];
+		const values = [];
+		if(Object.keys(updates).length) {
+			assignments.push("?");
+			values.push(updates);
+		}
 
-        if(!Object.keys(updates).length) {
-            return res.status(400).json({ message: "No data available for update" });
-        }
+		if(social_links || updatesSupport) {
+			const parsedLinks = typeof social_links === "string" ? JSON.parse(social_links) : social_links;
+			const sanitizedLinks = sanitizeSocialLinks(parsedLinks);
+			delete sanitizedLinks.buy_me_a_coffee;
+
+			// update the support link atomically and preserve it when older clients replace their social links
+			const currentLinks = "IF(JSON_VALID(social_links), social_links, JSON_OBJECT())";
+			assignments.push(`social_links = JSON_MERGE_PATCH(
+				COALESCE(?, ${currentLinks}),
+				JSON_OBJECT('buy_me_a_coffee', IF(?, ?, JSON_UNQUOTE(JSON_EXTRACT(${currentLinks}, '$.buy_me_a_coffee'))))
+			)`);
+			values.push(social_links ? JSON.stringify(sanitizedLinks) : null, updatesSupport, supportUsername ?? null);
+		}
+
+		if(!assignments.length) {
+			return res.status(400).json({ message: "No data available for update" });
+		}
 
 		try {
-			await db.query("UPDATE users SET ? WHERE id = ?", [updates, req.user.id]);
+			await db.query(`UPDATE users SET ${assignments.join(", ")} WHERE id = ?`, [...values, req.user.id]);
 		} catch(error) {
 			if(updates.slug && error.code === "ER_DUP_ENTRY") {
 				return res.status(400).json({ message: "This URL is already taken", code: "slug_taken" });
@@ -728,6 +750,17 @@ router.get("/:username/achievements", async (req, res) => {
 		logger.error("Error fetching user achievements:", error);
 		return res.status(500).json({ message: "Error fetching user achievements", error: error.message });
 	}
+});
+
+router.get("/:username/support", async (req, res) => {
+	res.set("Cache-Control", "no-store");
+
+	const [[user]] = await db.query("SELECT username, social_links FROM users WHERE slug = ? LIMIT 1", [req.params.username]);
+	if(!user) {
+		return res.status(404).json({ message: "User not found" });
+	}
+
+	res.json({ recipient: getBuyMeACoffeeRecipient(user) });
 });
 
 router.get("/:username", async (req, res) => {
