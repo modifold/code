@@ -906,11 +906,21 @@
   "AuthorSupport": {
     "button": "Yapımcıyı destekle",
     "title": "{name} adlı yapımcıyı destekle",
-    "frameTitle": "Buy Me a Coffee destek formu",
+    "frameTitle": "{provider} destek formu",
     "profileTitle": "Bahşiş alın",
-    "profileHint": "Buy Me a Coffee profil bağlantınızı ya da sadece kullanıcı adınızı ekleyin. Kaydettikten sonra profilinizde ve kişisel projelerinizde “Yapımcıyı destekle” düğmesi görünür. Ziyaretçiler Modifold üzerinden size bahşiş bırakabilir.",
-    "invalidProfile": "Geçerli bir Buy Me a Coffee kullanıcı adı veya profil bağlantısı girin.",
-    "unavailable": "Destek formu yüklenemedi. Tekrar deneyin."
+    "profileHint": "Buy Me a Coffee ya da Ko-fi’yi seçin. Bir hizmeti bağladıktan sonra ziyaretçiler profilinizdeki ve kişisel projelerinizdeki “Yapımcıyı destekle” düğmesiyle Modifold üzerinden bahşiş bırakabilir.",
+    "invalidProfile": "Bu hizmet için geçerli bir kullanıcı adı veya profil bağlantısı girin.",
+    "unavailable": "Destek formu yüklenemedi. Tekrar deneyin.",
+    "openKoFi": "Ko-fi’yi yeni sekmede aç",
+    "activeProvider": "{provider}, bağlı",
+    "profileLabel": "Profil bağlantısı veya kullanıcı adı",
+    "replaceProvider": "Kaydettiğinizde {provider} bağlantınız değiştirilecek.",
+    "disconnect": "Bağlantıyı kaldır",
+    "save": "Kaydet",
+    "saving": "Kaydediliyor…",
+    "saved": "Destek bağlantısı kaydedildi",
+    "removed": "Destek bağlantısı kaldırıldı",
+    "saveError": "Destek bağlantısı kaydedilemedi. Tekrar deneyin."
   },
   "SettingsBlogPage": {
     "sidebar": {

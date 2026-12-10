@@ -1319,7 +1319,7 @@ body.light .ripple-effect {
     height: fit-content;
     padding-bottom: 4px;
 }
-.content h2 {
+.content h2:not(:where(.modal-window__title)) {
     font-size: 20px;
     font-weight: 500;
     margin-bottom: 14px;
@@ -3035,14 +3035,16 @@ body:has(> .ReactModalPortal > *) {
     text-overflow: ellipsis;
 }
 .modal-window__back,
-.modal-window__close {
+.modal-window__close,
+.modal-window__icon-action {
     position: absolute;
     z-index: 1;
 }
 .modal-window__close {
     right: 16px;
 }
-.modal-window__header .modal-window__close {
+.modal-window__header :is(.modal-window__close, .modal-window__icon-action) {
+    box-sizing: border-box;
     flex-shrink: 0;
     display: flex;
     align-items: center;
@@ -3055,10 +3057,10 @@ body:has(> .ReactModalPortal > *) {
     cursor: pointer;
     transition: transform .05s ease-in-out;
 }
-.modal-window__header .modal-window__close:hover {
+.modal-window__header :is(.modal-window__close, .modal-window__icon-action):hover {
     opacity: 0.85;
 }
-.modal-window__header .modal-window__close:active {
+.modal-window__header :is(.modal-window__close, .modal-window__icon-action):active {
     transform: scale(.95);
 }
 .modal-window__content {

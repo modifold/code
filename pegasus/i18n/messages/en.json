@@ -993,11 +993,21 @@
   "AuthorSupport": {
     "button": "Support the creator",
     "title": "Support {name}",
-    "frameTitle": "Buy Me a Coffee support form",
+    "frameTitle": "Support form from {provider}",
     "profileTitle": "Accept tips",
-    "profileHint": "Add your Buy Me a Coffee profile link or just your username. Once you save, visitors can use the “Support the creator” button on your profile and personal projects to leave a tip right on Modifold.",
-    "invalidProfile": "Enter a valid Buy Me a Coffee username or profile URL.",
-    "unavailable": "Could not load creator support. Try again."
+    "profileHint": "Pick Buy Me a Coffee or Ko-fi. Once you connect a service, visitors can use “Support the creator” on your profile and personal projects to leave a tip right on Modifold.",
+    "invalidProfile": "Enter a valid profile link or username for this service.",
+    "unavailable": "Could not load creator support. Try again.",
+    "openKoFi": "Open Ko-fi in a new tab",
+    "activeProvider": "{provider}, connected",
+    "profileLabel": "Profile link or username",
+    "replaceProvider": "Saving will replace your {provider} link.",
+    "disconnect": "Disconnect",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Support link saved",
+    "removed": "Support link removed",
+    "saveError": "Could not save your support link. Try again."
   },
   "SettingsBlogPage": {
     "sidebar": {

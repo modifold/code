@@ -17,6 +17,7 @@ import ProfileSubscriptionsModal from "@/modal/ProfileSubscriptionsModal";
 import ProfileAchievements from "@/components/ui/ProfileAchievements";
 import ProfileLinks from "@/components/ui/ProfileLinks";
 import AuthorSupportButton from "@/components/ui/AuthorSupportButton";
+import { getActiveSupportProvider } from "@/utils/authorSupport";
 import ProfileProjectFeedToolbar from "@/components/ui/ProfileProjectFeedToolbar";
 import ProfileStats from "@/components/ui/ProfileStats";
 import ProfileBadgeIcon from "@/components/ui/ProfileBadgeIcon";
@@ -262,7 +263,7 @@ export default function ProfilePage({ user, isBanned, isSubscribed: initialSubsc
         getSafeExternalUrl(profileUser?.social_links?.telegram) ||
         getSafeExternalUrl(profileUser?.social_links?.youtube)
     );
-    const supportEndpoint = !isOwnProfile && !isBanned && user?.social_links?.buy_me_a_coffee ? `/users/${encodeURIComponent(user.slug)}/support` : null;
+    const supportEndpoint = !isOwnProfile && !isBanned && getActiveSupportProvider(user?.social_links) ? `/users/${encodeURIComponent(user.slug)}/support` : null;
     const hasSidebar = (!isBanned && achievements.length > 0) || hasSocialLinks || organizations.length > 0;
     const achievementCodes = useMemo(() => new Set((Array.isArray(achievements) ? achievements : []).map((achievement) => achievement?.code).filter(Boolean)), [achievements]);
     const availableProfileBadges = useMemo(() => {
