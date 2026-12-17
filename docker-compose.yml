@@ -294,6 +294,37 @@ services:
       timeout: 5s
       retries: 12
 
+  proteus:
+    profiles:
+      - proteus
+    build:
+      context: ./proteus
+      dockerfile: Dockerfile
+    container_name: modifold-proteus
+    restart: unless-stopped
+    logging: *default-logging
+    env_file:
+      - path: ./.env.docker
+        required: false
+    environment:
+      PROTEUS_HOST: 0.0.0.0
+      PROTEUS_PORT: 4020
+      PROTEUS_ASSETS_DIR: /app/assets/HytaleAssets
+      PROTEUS_SESSION_PATH: /app/session/session.json
+      PROTEUS_CACHE_TTL_SECS: ${PROTEUS_CACHE_TTL_SECS:-300}
+      PROTEUS_CACHE_MAX_ITEMS: ${PROTEUS_CACHE_MAX_ITEMS:-512}
+      PROTEUS_CORS_ORIGIN: ${PROTEUS_CORS_ORIGIN:-*}
+    ports:
+      - "127.0.0.1:${PROTEUS_PORT:-4020}:4020"
+    volumes:
+      - ./data/proteus-assets:/app/assets:ro
+      - ./data/proteus:/app/session
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:4020/health > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
 volumes:
   typesense-data:
 
