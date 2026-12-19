@@ -42,7 +42,9 @@ const getVersionDependencyRows = async (connection, versionIds) => {
 				pv.version_number,
 				CASE WHEN p.status = 'approved' AND p.visibility IN ('public', 'unlisted')
 					AND pv.moderation_status = 'approved' THEN pv.file_url ELSE NULL END AS file_url,
-				pv.file_size
+				pv.file_size,
+				CASE WHEN p.status = 'approved' AND p.visibility IN ('public', 'unlisted')
+					AND pv.moderation_status = 'approved' THEN pv.file_sha256 ELSE NULL END AS file_sha256
 			FROM dependencies d
 			LEFT JOIN projects p ON p.id = d.project_id
 			LEFT JOIN project_versions pv ON pv.id = d.dependency_version_id
@@ -201,9 +203,11 @@ const formatVersionDependency = (dependency) => ({
 	version_number: dependency.version_number,
 	file_url: dependency.file_url,
 	file_size: dependency.file_size,
+	file_sha256: dependency.file_url ? dependency.file_sha256 || null : null,
+	hashes: dependency.file_url && dependency.file_sha256 ? { sha256: dependency.file_sha256 } : {},
 	download_url: dependency.file_url || null,
-	primary_file: dependency.file_url ? { url: dependency.file_url, size: dependency.file_size, primary: true } : null,
-	files: dependency.file_url ? [{ url: dependency.file_url, size: dependency.file_size, primary: true }] : [],
+	primary_file: dependency.file_url ? { url: dependency.file_url, size: dependency.file_size, primary: true, hashes: dependency.file_sha256 ? { sha256: dependency.file_sha256 } : {} } : null,
+	files: dependency.file_url ? [{ url: dependency.file_url, size: dependency.file_size, primary: true, hashes: dependency.file_sha256 ? { sha256: dependency.file_sha256 } : {} }] : [],
 });
 
 const getVersionDependenciesByVersionIds = async (connection, versionIds) => {

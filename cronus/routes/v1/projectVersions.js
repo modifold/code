@@ -330,7 +330,7 @@ const registerProjectVersionRoutes = (router) => {
 			}
 
 			const [version] = await db.query(
-				'SELECT id, project_id, version_number, downloads, changelog, release_channel, game_versions, file_url, file_size, created_at, moderation_status, moderation_reason FROM project_versions WHERE project_id = ? AND id = ?',
+				'SELECT id, project_id, version_number, downloads, changelog, release_channel, game_versions, file_url, file_size, file_sha256, created_at, moderation_status, moderation_reason FROM project_versions WHERE project_id = ? AND id = ?',
 				[project[0].id, version_number]
 			);
 

@@ -4,7 +4,7 @@ const { logger } = require("../../packages/shared/logger");
 const express = require("express");
 
 const { db } = require("../../config/db");
-const { parseVersionArray } = require("../../utils/projectDetails");
+const { parseVersionArray, getVersionFileFields } = require("../../utils/projectDetails");
 const { normalizeGameVersionBranches } = require("../../utils/gameVersionBranches");
 const { getUserRole } = require("../../middleware/projectAccess");
 const optionalAuth = require("../../middleware/optionalAuth");
@@ -28,6 +28,7 @@ router.get("/:versionId", optionalAuth, async (req, res) => {
 			v.game_versions,
 			v.file_url,
 			v.file_size,
+			v.file_sha256,
 			v.created_at,
 			v.moderation_status,
 			v.moderation_reason,
@@ -83,16 +84,12 @@ router.get("/:versionId", optionalAuth, async (req, res) => {
 			release_channel: version.release_channel,
 			game_versions: normalizeGameVersionBranches(parseVersionArray(version.game_versions)),
 			file_url: version.file_url,
-			download_url: version.file_url || null,
 			file_size: version.file_size,
 			created_at: version.created_at,
-			primary_file: version.file_url ? { url: version.file_url, size: version.file_size, primary: true } : null,
-			files: version.file_url ? [{ url: version.file_url, size: version.file_size, primary: true }] : [],
+			...getVersionFileFields(version),
 			dependencies: dependencies.map((dependency) => ({
 				...dependency,
-				download_url: dependency.file_url || null,
-				primary_file: dependency.file_url ? { url: dependency.file_url, size: dependency.file_size, primary: true } : null,
-				files: dependency.file_url ? [{ url: dependency.file_url, size: dependency.file_size, primary: true }] : [],
+				...getVersionFileFields(dependency),
 			})),
 		};
 
