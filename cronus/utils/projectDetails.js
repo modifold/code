@@ -123,11 +123,18 @@ const sanitizeVersionForPublicResponse = (version, { includeModeration = false }
 	return safeVersion;
 };
 
-const getVersionFileFields = (version) => ({
-	download_url: version?.file_url || null,
-	primary_file: version?.file_url ? { url: version.file_url, size: version.file_size, primary: true } : null,
-	files: version?.file_url ? [{ url: version.file_url, size: version.file_size, primary: true }] : [],
-});
+const getVersionFileFields = (version) => {
+	const sha256 = version?.file_url && /^[a-f0-9]{64}$/i.test(version?.file_sha256 || "") ? version.file_sha256.toLowerCase() : null;
+	const hashes = sha256 ? { sha256 } : {};
+	const file = version?.file_url ? { url: version.file_url, size: version.file_size, primary: true, hashes } : null;
+	return {
+		download_url: version?.file_url || null,
+		file_sha256: sha256,
+		hashes,
+		primary_file: file,
+		files: file ? [file] : [],
+	};
+};
 
 const getVersionWithPrivateFileAccess = async (version, canViewPrivateFile) => {
 	if(!canViewPrivateFile || version?.file_url || !version?.quarantine_key) {

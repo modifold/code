@@ -890,6 +890,7 @@ router.get('/:slug', optionalAuth, async (req, res) => {
 			v.release_channel,
 			v.file_url,
 			v.file_size,
+			v.file_sha256,
 			v.created_at,
 			v.game_versions,
 			v.moderation_status,

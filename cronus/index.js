@@ -40,6 +40,7 @@ const SERVER_PORT = Number(process.env.SERVER_PORT) || 4000;
 const recommendedRoutes = require("./routes/v1/recommended");
 const modJamsRoutes = require("./routes/v1/mod-jams");
 const importsRoutesV2 = require("./routes/v2/imports");
+const launcherRoutesV2 = require("./routes/v2/launcher");
 
 const isIconEditorFileRequest = (req) => (
 	req.method === "GET" &&
@@ -103,6 +104,13 @@ const startServer = async () => {
 		requestsPerMinute: Number(process.env.RATE_LIMIT_IMPORTS_REQUESTS_PER_MINUTE) || 12,
 		burstSize: Number(process.env.RATE_LIMIT_IMPORTS_BURST_SIZE) || 6,
 		expirySeconds: 300,
+	});
+	const launcherRateLimiter = createRateLimiter({
+		namespace: "launcher",
+		requestsPerMinute: Number(process.env.RATE_LIMIT_LAUNCHER_REQUESTS_PER_MINUTE) || 60,
+		burstSize: Number(process.env.RATE_LIMIT_LAUNCHER_BURST_SIZE) || 20,
+		expirySeconds: 300,
+		byIp: true,
 	});
 	if(rateLimitEnabled) {
 		app.use((req, res, next) => {
@@ -178,6 +186,7 @@ const startServer = async () => {
 
 		return projectsLimiterMiddleware(req, res, next);
 	}, iconEditorRoutesV2);
+	app.use("/v2/launcher", rateLimitEnabled ? launcherRateLimiter : (req, res, next) => next(), launcherRoutesV2);
 	mountV1Route("/auth", authRoutes);
 	mountV1Route("/users", usersRoutes);
 	mountV1Route("/subscriptions", subscriptionRoutes);
