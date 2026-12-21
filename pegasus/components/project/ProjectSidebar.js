@@ -1,5 +1,4 @@
 "use client";
-import ThankmasBanner from "@/components/ui/ThankmasBanner";
 import AuthorSupportButton from "@/components/ui/AuthorSupportButton";
 import { apiClient } from "@/utils/api/client";
 
@@ -300,8 +299,6 @@ export default function ProjectSidebar({ project, authToken, showLicense = true,
                     </div>
                 </div>
             )}
-
-            <ThankmasBanner placement="sidebar" />
 
             <div className="content content--padding">
                 <h2>{t("creators")}</h2>
