@@ -34,21 +34,43 @@ function toSlug(filePath) {
     return noExt.split(path.sep);
 }
 
+function extractEndpointMeta(content) {
+    const match = /^##\s+(GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD)\s+`?([^\s`]+)`?/im.exec(content);
+    if(!match) {
+        return {
+            method: null,
+            endpointPath: null,
+        };
+    }
+
+    return {
+        method: match[1].toUpperCase(),
+        endpointPath: match[2],
+    };
+}
+
 export function getAllDocs() {
     return walk(DOCS_ROOT).map((filePath) => {
         const raw = fs.readFileSync(filePath, 'utf8');
         const parsed = matter(raw);
-        const title = typeof parsed.data.title === 'string' ? parsed.data.title : toSlug(filePath).join(' / ') || 'Docs';
+        const slug = toSlug(filePath);
+        const title = typeof parsed.data.title === 'string' ? parsed.data.title : slug.join(' / ') || 'Docs';
         const description = typeof parsed.data.description === 'string' ? parsed.data.description : undefined;
         const order = typeof parsed.data.order === 'number' ? parsed.data.order : Number.POSITIVE_INFINITY;
         const hideHeader = parsed.data.hideHeader === true;
+        const { method, endpointPath } = extractEndpointMeta(parsed.content);
+        const relativePath = path.relative(process.cwd(), filePath).split(path.sep).join('/');
 
         return {
-            slug: toSlug(filePath),
+            slug,
+            href: slug.length ? `/${slug.join('/')}` : '/',
             title,
             description,
             order,
             hideHeader,
+            method,
+            endpointPath,
+            filePath: relativePath,
             content: parsed.content,
         };
     });

@@ -6,7 +6,6 @@ order: 4
 
 ## DELETE /users/me
 
-**Summary:** Delete current user account
 
 Permanently deletes the user account and all related data:
 - All owned projects
@@ -15,9 +14,7 @@ Permanently deletes the user account and all related data:
 
 Requires authentication. This action is irreversible.
 
-### Authentication
-
-Requires authentication.
+> **Authentication:** Requires a Bearer token (`Authorization: Bearer YOUR_TOKEN`).
 
 ### Example Request
 
@@ -33,7 +30,7 @@ Status: `200`
 ```json
 {
   "success": true,
-  "message": "Account and all related data successfully deleted"
+  "message": "Account deleted and related data cleanup queued"
 }
 ```
 

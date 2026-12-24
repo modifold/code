@@ -6,7 +6,6 @@ order: 1
 
 ## PUT /users/me
 
-**Summary:** Update current user's profile
 
 Updates username, description, social links, avatar photo.
 Requires authentication (JWT or API token).
@@ -17,9 +16,7 @@ Requires authentication (JWT or API token).
 - Only one creator support provider can be active at a time (sending both non-empty returns `400` with code `multiple_support_providers`; setting one clears the other)
 - Keys `buy_me_a_coffee` and `ko_fi` inside `social_links` JSON are ignored and must be updated via the dedicated fields
 
-### Authentication
-
-Requires authentication.
+> **Authentication:** Requires a Bearer token (`Authorization: Bearer YOUR_TOKEN`).
 
 ### Example Request
 
@@ -51,11 +48,18 @@ Status: `200`
 ```json
 {
   "id": "123",
-  "username": "string",
-  "slug": "example-project",
-  "avatar": "string",
-  "description": "A detailed project description.",
-  "created_at": "string",
+  "username": "alex",
+  "slug": "alex",
+  "avatar": "https://cdn.modifold.com/users/123/avatar.webp",
+  "cover": null,
+  "description": "A detailed user bio.",
+  "created_at": "2026-06-15T12:00:00.000Z",
+  "isVerified": 1,
+  "isRole": "user",
+  "activeProfileBadge": null,
+  "hytale_profile_uuid": null,
+  "hytale_profile_username": null,
+  "hytale_linked_at": null,
   "social_links": {
     "buy_me_a_coffee": "username"
   }
@@ -69,5 +73,5 @@ Status: `200`
 | `200` | Profile updated successfully |
 | `400` | No data provided for update or invalid input |
 | `401` | Unauthorized (no valid token) |
-| `429` | #/components/responses/RateLimitExceeded |
+| `429` | Too many requests (rate limit exceeded) |
 | `500` | Server error |

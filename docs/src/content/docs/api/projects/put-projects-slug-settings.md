@@ -6,13 +6,10 @@ order: 3
 
 ## PUT /projects/{slug}/settings
 
-**Summary:** Update basic project settings
 
 Updates title, summary and/or visibility of the project. Only the project owner can do this.
 
-### Authentication
-
-Requires authentication.
+> **Authentication:** Requires a Bearer token (`Authorization: Bearer YOUR_TOKEN`).
 
 ### Example Request
 

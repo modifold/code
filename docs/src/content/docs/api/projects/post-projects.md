@@ -6,15 +6,12 @@ order: 2
 
 ## POST /projects
 
-**Summary:** Create a new project (mod/modpack)
 
 Creates a new project (mods or modpacks).
 Requires authentication (JWT or API token starting with mf_).
 Uploads an icon file and creates project directory structure.
 
-### Authentication
-
-Requires authentication.
+> **Authentication:** Requires a Bearer token (`Authorization: Bearer YOUR_TOKEN`).
 
 ### Example Request
 
@@ -50,7 +47,7 @@ Status: `200`
   "summary": "Improves lighting and adds realistic shadows",
   "visibility": "public",
   "project_type": "mod",
-  "icon_url": "https://example.com",
+  "icon_url": "https://cdn.modifold.com/projects/FlmWzw/icon.webp",
   "color": "#067aff",
   "success": true
 }

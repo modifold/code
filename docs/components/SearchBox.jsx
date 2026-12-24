@@ -62,6 +62,7 @@ export default function SearchBox({ items }) {
     const [query, setQuery] = useState('');
     const [isOpen, setIsOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(0);
+    const [shortcutLabel, setShortcutLabel] = useState('⌘K');
     const rootRef = useRef(null);
     const inputRef = useRef(null);
 
@@ -103,6 +104,12 @@ export default function SearchBox({ items }) {
         window.addEventListener('keydown', onKeyDown);
 
         return () => window.removeEventListener('keydown', onKeyDown);
+    }, []);
+
+    useEffect(() => {
+        if(typeof navigator !== 'undefined' && !/mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent)) {
+            setShortcutLabel('Ctrl K');
+        }
     }, []);
 
     useEffect(() => {
@@ -167,7 +174,7 @@ export default function SearchBox({ items }) {
                     <X size={16} />
                 </button>
             ) : (
-                <kbd className="search-shortcut">⌘K</kbd>
+                <kbd className="search-shortcut">{shortcutLabel}</kbd>
             )}
 
             {isOpen && query.length >= 2 ? (
@@ -175,7 +182,13 @@ export default function SearchBox({ items }) {
                     {results.length ? (
                         results.map((item, index) => (
                             <Link key={item.href} href={item.href} className={`search-result ${index === activeIndex ? 'is-active' : ''}`} role="option" aria-selected={index === activeIndex} onMouseEnter={() => setActiveIndex(index)} onClick={() => setIsOpen(false)}>
-                                <span className="search-result-title">{item.title}</span>
+                                <span className="search-result-head">
+                                    <span className="search-result-title">{item.title}</span>
+
+                                    {item.method ? (
+                                        <span className={`sidebar-method method-${item.method.toLowerCase()}`}>{item.method}</span>
+                                    ) : null}
+                                </span>
 
                                 <span className="search-result-path">{item.href}</span>
 

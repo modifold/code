@@ -6,13 +6,10 @@ order: 4
 
 ## PUT /projects/{slug}/description
 
-**Summary:** Update project full description
 
 Updates the detailed description of the project. Only owner.
 
-### Authentication
-
-Requires authentication.
+> **Authentication:** Requires a Bearer token (`Authorization: Bearer YOUR_TOKEN`).
 
 ### Example Request
 

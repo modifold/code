@@ -6,7 +6,6 @@ order: 17
 
 ## PUT /projects/{id}
 
-**Summary:** Update project by ID
 
 Updates project title, summary, visibility, slug and/or icon.
 Only the project owner can perform this action.
@@ -14,9 +13,7 @@ Only the project owner can perform this action.
 - Slug must be unique, lowercase, 1-30 characters, alphanumeric + hyphens
 - Icon upload replaces the existing one (multipart/form-data)
 
-### Authentication
-
-Requires authentication.
+> **Authentication:** Requires a Bearer token (`Authorization: Bearer YOUR_TOKEN`).
 
 ### Example Request
 

@@ -70,15 +70,22 @@ function getStatusClass(status) {
 function renderApiTableValue(children) {
     const text = flattenText({ props: { children } }).trim();
     const statusClass = getStatusClass(text);
+    const httpMethods = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD']);
     const typeValues = new Set(['string', 'number', 'integer', 'boolean', 'array', 'object', 'file', '$ref', '`$ref`']);
     const isSchemaType = typeValues.has(text.toLowerCase()) || /^array<.+>$/i.test(text) || /^[a-z]+ \([^)]+\)$/i.test(text);
+
+    if(httpMethods.has(text.toUpperCase())) {
+        const upper = text.toUpperCase();
+        return <span className={`api-badge table-method method-${upper.toLowerCase()}`}>{upper}</span>;
+    }
 
     if(statusClass) {
         return <span className={`api-badge status-badge ${statusClass}`}>{text}</span>;
     }
 
-    if(text === 'yes' || text === 'no') {
-        return <span className={`api-badge required-badge required-${text}`}>{text}</span>;
+    if(text === 'yes' || text === 'no' || text === 'required' || text === 'optional') {
+        const norm = text === 'required' ? 'yes' : text === 'optional' ? 'no' : text;
+        return <span className={`api-badge required-badge required-${norm}`}>{text}</span>;
     }
 
     if(isSchemaType) {

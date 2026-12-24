@@ -6,7 +6,6 @@ order: 1
 
 ## GET /tags/game-versions
 
-**Summary:** Get active game versions
 
 Returns the list of active game versions from the database.
 Public URL example: https://api.modifold.com/tags/game-versions

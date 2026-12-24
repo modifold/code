@@ -8,7 +8,7 @@ export default function EndpointHeading({ id, method, path }) {
 
     async function onCopy() {
         try {
-            await navigator.clipboard.writeText(path);
+            await navigator.clipboard.writeText(`https://api.modifold.com${path}`);
             setCopied(true);
             setTimeout(() => setCopied(false), 1200);
         } catch {
@@ -19,10 +19,10 @@ export default function EndpointHeading({ id, method, path }) {
     return (
         <h2 id={id} className="endpoint-heading">
             <span className={`http-method method-${method.toLowerCase()}`}>{method}</span>
-            
+
             <span className="endpoint-path">{path}</span>
-            
-            <button className="endpoint-copy" type="button" onClick={onCopy} aria-label={`Copy ${method} ${path}`}>
+
+            <button className="endpoint-copy" type="button" onClick={onCopy} aria-label={`Copy ${method} ${path}`} title="Copy endpoint URL">
                 {copied ? <Check className="endpoint-copy-check" size={16} /> : <Copy size={16} />}
             </button>
         </h2>

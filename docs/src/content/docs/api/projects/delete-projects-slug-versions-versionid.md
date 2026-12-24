@@ -6,16 +6,13 @@ order: 11
 
 ## DELETE /projects/{slug}/versions/{versionId}
 
-**Summary:** Delete a specific project version
 
 Permanently deletes a version record from database and removes 
 its associated file from storage (if exists).
 
 Only the project owner can delete versions.
 
-### Authentication
-
-Requires authentication.
+> **Authentication:** Requires a Bearer token (`Authorization: Bearer YOUR_TOKEN`).
 
 ### Example Request
 

@@ -6,7 +6,6 @@ order: 3
 
 ## GET /users/{username}
 
-**Summary:** Get public user profile by username/slug
 
 Returns public information about a user (profile, stats, social links).
 Sensitive data (email, etc.) is excluded.
@@ -31,13 +30,18 @@ Status: `200`
 ```json
 {
   "id": "123",
-  "username": "string",
-  "slug": "example-project",
-  "description": "A detailed project description.",
-  "avatar": "string",
-  "created_at": "string",
-  "isVerified": true,
-  "isRole": "string",
+  "username": "alex",
+  "slug": "alex",
+  "description": "A detailed user bio.",
+  "avatar": "https://cdn.modifold.com/users/123/avatar.webp",
+  "cover": null,
+  "created_at": "2026-06-15T12:00:00.000Z",
+  "isVerified": 1,
+  "isRole": "user",
+  "activeProfileBadge": null,
+  "hytale_profile_uuid": null,
+  "hytale_profile_username": null,
+  "hytale_linked_at": null,
   "subscribers": 20,
   "subscriptions": 20,
   "social_links": {
@@ -47,6 +51,27 @@ Status: `200`
 ```
 
 When configured by the user, `social_links` may include `buy_me_a_coffee` or `ko_fi`.
+
+### Response Fields
+
+| Field | Type | Description |
+| --- | --- | --- |
+| id | string | Permanent user ID |
+| username | string | Display username |
+| slug | string | Profile URL slug |
+| description | string | User bio (Nullable) |
+| avatar | string | Avatar image URL (Nullable) |
+| cover | string | Profile cover image URL (Nullable) |
+| isVerified | integer | Verification status (`0` or `1`) |
+| isRole | string | Account role |
+| activeProfileBadge | object | Visible profile badge metadata (Nullable) |
+| hytale_profile_uuid | string | Linked Hytale profile UUID (Nullable) |
+| hytale_profile_username | string | Linked Hytale username (Nullable) |
+| hytale_linked_at | string | Hytale link timestamp (Nullable) |
+| subscribers | integer | Follower count |
+| subscriptions | integer | Following count |
+| social_links | object | Social links and optional creator support handle (`buy_me_a_coffee` or `ko_fi`) |
+| created_at | string | ISO-8601 registration timestamp |
 
 ### Responses
 

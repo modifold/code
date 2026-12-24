@@ -6,13 +6,10 @@ order: 7
 
 ## PUT /projects/{slug}/icon
 
-**Summary:** Upload or update project icon
 
 Replaces the project icon with a new image file.
 
-### Authentication
-
-Requires authentication.
+> **Authentication:** Requires a Bearer token (`Authorization: Bearer YOUR_TOKEN`).
 
 ### Example Request
 
@@ -41,7 +38,7 @@ Status: `200`
 ```json
 {
   "success": true,
-  "icon_url": "https://example.com",
+  "icon_url": "https://cdn.modifold.com/projects/FlmWzw/icon.webp",
   "color": "#067aff"
 }
 ```

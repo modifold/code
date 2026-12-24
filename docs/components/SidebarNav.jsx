@@ -5,41 +5,9 @@ import { BookOpen, ChevronDown, Box, Package, Star, Tags, Users } from 'lucide-r
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 
-function prettyLabel(segment) {
-    if(segment === 'api') {
-        return 'Modifold API';
-    }
+import { buildDocsTree } from '@/lib/navigation';
 
-	if(segment === 'api-v2') {
-		return 'API v2';
-	}
-
-    if(segment === 'projects') {
-        return 'projects';
-    }
-
-    if(segment === 'users') {
-        return 'users';
-    }
-
-    if(segment === 'tags') {
-        return 'tags';
-    }
-
-    if(segment === 'contributing') {
-        return 'Contributing';
-    }
-
-    if(segment === 'guide') {
-        return 'Guides';
-    }
-
-    if(segment === 'launcher') {
-        return 'Modifold Launcher';
-    }
-
-    return segment.split('-').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
-}
+const STORAGE_KEY = 'modifold-docs-open-groups';
 
 const segmentIcons = {
     launcher: Package,
@@ -52,61 +20,16 @@ function getNodeIcon(node) {
     return segmentIcons[node.segment] || BookOpen;
 }
 
-function buildTree(docs) {
-    const root = [];
-
-    for(const doc of docs) {
-        if(doc.slug.length === 0) {
-            continue;
-        }
-
-        let level = root;
-        let pathParts = [];
-
-        for(let i = 0; i < doc.slug.length; i++) {
-            const segment = doc.slug[i];
-            pathParts = [...pathParts, segment];
-            const key = pathParts.join('/');
-            const href = `/${key}`;
-            const isLeaf = i === doc.slug.length - 1;
-
-            let node = level.find((item) => item.key === key);
-            if(!node) {
-                node = {
-                    key,
-                    segment,
-                    label: isLeaf ? doc.title : prettyLabel(segment),
-                    href,
-                    children: [],
-                    isLeaf,
-                    order: doc.order,
-                };
-                level.push(node);
-            }
-
-            if(isLeaf) {
-                node.label = doc.title;
-                node.isLeaf = true;
-                node.order = doc.order;
-            }
-
-            node.order = Math.min(node.order, doc.order);
-            level = node.children;
-        }
+function getShortMethod(method) {
+    if(!method) {
+        return null;
     }
 
-    sortTree(root);
-    return root;
-}
+    if(method === 'DELETE') {
+        return 'DEL';
+    }
 
-function sortTree(nodes) {
-    nodes.sort((a, b) => {
-        const orderA = Number.isFinite(a.order) ? a.order : Number.POSITIVE_INFINITY;
-        const orderB = Number.isFinite(b.order) ? b.order : Number.POSITIVE_INFINITY;
-
-        return orderA - orderB || a.label.localeCompare(b.label);
-    });
-    nodes.forEach((node) => sortTree(node.children));
+    return method;
 }
 
 function collectAncestors(pathname) {
@@ -124,19 +47,24 @@ function collectAncestors(pathname) {
     return keys;
 }
 
-function TreeNode({ node, pathname, openKeys, onToggle, depth, siblingKeys, parentKey }) {
-    const isActive = pathname === node.href;
+function TreeNode({ node, activeHref, onNavigate, openKeys, onToggle, depth, siblingKeys, parentKey }) {
+    const isActive = activeHref === node.href;
     const hasChildren = node.children.length > 0;
     const isOpen = openKeys.has(node.key);
     const Icon = getNodeIcon(node);
+    const shortMethod = getShortMethod(node.method);
 
     if(!hasChildren) {
         return (
             <li>
-                <Link href={node.href} className={isActive ? 'is-active' : ''} title={node.label}>
+                <Link href={node.href} className={isActive ? 'is-active' : ''} title={node.label} onClick={(event) => onNavigate(event, node.href)}>
                     <Icon className="sidebar-link-icon" size={20} />
-                    
+
                     <span className="sidebar-label">{node.label}</span>
+
+                    {shortMethod ? (
+                        <span className={`sidebar-method method-${node.method.toLowerCase()}`}>{shortMethod}</span>
+                    ) : null}
                 </Link>
             </li>
         );
@@ -144,45 +72,113 @@ function TreeNode({ node, pathname, openKeys, onToggle, depth, siblingKeys, pare
 
     return (
         <li>
-            <button className={`sidebar-toggle ${isOpen ? 'is-open' : ''}`} onClick={() => onToggle(node.key, parentKey, siblingKeys)} type="button" title={node.label}>
+            <button className={`sidebar-toggle ${isOpen ? 'is-open' : ''}`} onClick={() => onToggle(node.key, parentKey, siblingKeys)} type="button" title={node.label} aria-expanded={isOpen}>
                 <span className="sidebar-toggle-main">
                     <Icon className="sidebar-link-icon" size={20} />
-                    
+
                     <span className="sidebar-label">{node.label}</span>
                 </span>
 
                 <ChevronDown className="sidebar-chevron" size={18} />
             </button>
 
-            {isOpen ? (
-                <ul className={`sidebar-tree depth-${depth + 1}`}>
-                    {node.children.map((child) => (
-                        <TreeNode
-                            key={child.key}
-                            node={child}
-                            pathname={pathname}
-                            openKeys={openKeys}
-                            onToggle={onToggle}
-                            depth={depth + 1}
-                            siblingKeys={node.children.map((item) => item.key)}
-                            parentKey={node.key}
-                        />
-                    ))}
-                </ul>
-            ) : null}
+            <div className={`sidebar-collapse ${isOpen ? 'is-open' : ''}`} aria-hidden={!isOpen} inert={!isOpen}>
+                <div className="sidebar-collapse__inner">
+                    <ul className={`sidebar-tree depth-${depth + 1}`}>
+                        {node.children.map((child) => (
+                            <TreeNode
+                                key={child.key}
+                                node={child}
+                                activeHref={activeHref}
+                                onNavigate={onNavigate}
+                                openKeys={openKeys}
+                                onToggle={onToggle}
+                                depth={depth + 1}
+                                siblingKeys={node.children.map((item) => item.key)}
+                                parentKey={node.key}
+                            />
+                        ))}
+                    </ul>
+                </div>
+            </div>
         </li>
     );
 }
 
 export default function SidebarNav({ docs, defaultOpenKeys = [] }) {
     const pathname = usePathname();
-    const tree = useMemo(() => buildTree(docs), [docs]);
-    const [openKeys, setOpenKeys] = useState(() => new Set([...defaultOpenKeys, ...collectAncestors(pathname)]));
+    const tree = useMemo(() => buildDocsTree(docs), [docs]);
+    const [pendingHref, setPendingHref] = useState(null);
+    const [hasHydrated, setHasHydrated] = useState(false);
+    const activeHref = pendingHref ?? pathname;
+    const [openKeys, setOpenKeys] = useState(() => {
+        const ancestors = collectAncestors(pathname);
+        return new Set(ancestors.length > 0 ? ancestors : defaultOpenKeys);
+    });
+
+    useEffect(() => {
+        setPendingHref(null);
+    }, [pathname]);
 
     useEffect(() => {
         const auto = collectAncestors(pathname);
-        setOpenKeys((prev) => new Set([...defaultOpenKeys, ...prev, ...auto]));
-    }, [pathname, defaultOpenKeys]);
+        let stored = null;
+
+        try {
+            const raw = window.localStorage.getItem(STORAGE_KEY);
+            if(raw) {
+                const parsed = JSON.parse(raw);
+                if(Array.isArray(parsed)) {
+                    stored = parsed;
+                }
+            }
+        } catch {
+            stored = null;
+        }
+
+        setOpenKeys((prev) => {
+            const base = stored ?? [...prev];
+            return new Set([...base, ...auto]);
+        });
+        setHasHydrated(true);
+    }, []);
+
+    useEffect(() => {
+        if(!hasHydrated) {
+            return;
+        }
+
+        try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...openKeys]));
+        } catch {
+            // ignore storage errors
+        }
+    }, [openKeys, hasHydrated]);
+
+    useEffect(() => {
+        const auto = collectAncestors(pathname);
+        if(auto.length === 0) {
+            return;
+        }
+
+        setOpenKeys((prev) => {
+            if(auto.every((key) => prev.has(key))) {
+                return prev;
+            }
+
+            return new Set([...prev, ...auto]);
+        });
+    }, [pathname]);
+
+    function handleLinkClick(event, href) {
+        if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+            return;
+        }
+
+        if(href !== pathname) {
+            setPendingHref(href);
+        }
+    }
 
     function toggle(key, _parentKey, siblingKeys) {
         setOpenKeys((prev) => {
@@ -216,16 +212,16 @@ export default function SidebarNav({ docs, defaultOpenKeys = [] }) {
         });
     }
 
-    const homeActive = pathname === '/';
+    const homeActive = activeHref === '/';
 
     return (
-        <nav>
+        <nav aria-label="Documentation navigation">
             <p className="section-title">Navigation</p>
             <ul className="sidebar-tree depth-0">
                 <li>
-                    <Link href="/" className={homeActive ? 'is-active' : ''}>
+                    <Link href="/" className={homeActive ? 'is-active' : ''} onClick={(event) => handleLinkClick(event, '/')}>
                         <Star className={homeActive ? 'sidebar-link-icon is-active-icon' : 'sidebar-link-icon'} size={20} />
-                        
+
                         <span className="sidebar-label">Home</span>
                     </Link>
                 </li>
@@ -234,7 +230,8 @@ export default function SidebarNav({ docs, defaultOpenKeys = [] }) {
                     <TreeNode
                         key={node.key}
                         node={node}
-                        pathname={pathname}
+                        activeHref={activeHref}
+                        onNavigate={handleLinkClick}
                         openKeys={openKeys}
                         onToggle={toggle}
                         depth={0}
@@ -245,8 +242,10 @@ export default function SidebarNav({ docs, defaultOpenKeys = [] }) {
             </ul>
 
             <p className="sidebar-footer">
-                <span style={{ fontWeight: 400 }}>Powered by <a style={{ marginTop: 0, color: '#067aff', fontWeight: 500 }} href="https://modifold.com" target="_blank" rel="noreferrer">Modifold</a></span>
-                
+                <span>
+                    Powered by <a href="https://modifold.com" target="_blank" rel="noreferrer">Modifold</a>
+                </span>
+
                 <a href="https://github.com/modifold/code/tree/main/docs" target="_blank" rel="noreferrer">
                     Open-source on GitHub
                 </a>

@@ -6,7 +6,6 @@ order: 101
 
 ## GET /v2/version/{versionId}
 
-**Summary:** Get a version by ID
 
 Returns a project version without requiring the parent project slug or ID. Public requests can access approved versions. Project owners, team members with version permissions, moderators, and administrators can also access non-public version states when authenticated.
 
@@ -104,6 +103,27 @@ Status: `200`
 ```
 
 > Note: `file_sha256` is `null` and `hashes` is `{}` when no SHA-256 hash is stored for a file, or when a dependency file is not publicly available.
+
+### Response Fields
+
+| Field | Type | Description |
+| --- | --- | --- |
+| id | string | Unique version ID |
+| project_id | string | Parent project ID |
+| version_number | string | Version number string |
+| downloads | integer | Total downloads for this version |
+| changelog | string | Version changelog (Nullable) |
+| release_channel | string | `release`, `beta`, or `alpha` |
+| game_versions | Array<string> | Supported Hytale game versions |
+| file_url | string | Primary file URL (Nullable) |
+| download_url | string | Alias for `file_url` (Nullable) |
+| file_size | integer | Primary file size in bytes (Nullable) |
+| file_sha256 | string | 64-character lowercase SHA-256 hex digest (Nullable) |
+| hashes | object | Map of available file hashes (`{ sha256 }`) |
+| primary_file | object | Primary file metadata (`url`, `size`, `primary`, `hashes`) (Nullable) |
+| files | Array<object> | List of version files with `url`, `size`, `primary`, and `hashes` |
+| dependencies | Array<object> | Resolved dependencies with project, version, and file metadata |
+| created_at | string | ISO-8601 creation timestamp |
 
 ### Responses
 

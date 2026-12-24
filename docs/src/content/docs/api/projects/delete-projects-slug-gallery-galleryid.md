@@ -6,13 +6,10 @@ order: 14
 
 ## DELETE /projects/{slug}/gallery/{galleryId}
 
-**Summary:** Delete gallery image
 
 Removes image from gallery and deletes files from storage.
 
-### Authentication
-
-Requires authentication.
+> **Authentication:** Requires a Bearer token (`Authorization: Bearer YOUR_TOKEN`).
 
 ### Example Request
 
@@ -35,7 +32,7 @@ Status: `200`
 ```json
 {
   "success": true,
-  "message": "Request completed successfully"
+  "message": "Gallery item deleted successfully"
 }
 ```
 
