@@ -1,7 +1,7 @@
 "use client";
 
 import Link from 'next/link';
-import { BookOpen, ChevronDown, Box, Star, Tags, Users } from 'lucide-react';
+import { BookOpen, ChevronDown, Box, Package, Star, Tags, Users } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -34,10 +34,15 @@ function prettyLabel(segment) {
         return 'Guides';
     }
 
+    if(segment === 'launcher') {
+        return 'Modifold Launcher';
+    }
+
     return segment.split('-').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
 }
 
 const segmentIcons = {
+    launcher: Package,
     projects: Box,
     tags: Tags,
     users: Users,
