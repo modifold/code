@@ -40,9 +40,13 @@ Status: `200`
   "isRole": "string",
   "subscribers": 20,
   "subscriptions": 20,
-  "social_links": {}
+  "social_links": {
+    "buy_me_a_coffee": "username"
+  }
 }
 ```
+
+When configured by the user, `social_links` may include `buy_me_a_coffee` or `ko_fi`.
 
 ### Responses
 

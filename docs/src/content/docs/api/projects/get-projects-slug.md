@@ -105,7 +105,30 @@ Status: `200`
       "file_size": 20,
       "game_versions": "0.5.0-pre.9.1",
       "downloads": 20,
-      "created_at": "string"
+      "created_at": "string",
+      "download_url": "https://example.com",
+      "file_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "hashes": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "primary_file": {
+        "url": "https://example.com",
+        "size": 20,
+        "primary": true,
+        "hashes": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "files": [
+        {
+          "url": "https://example.com",
+          "size": 20,
+          "primary": true,
+          "hashes": {
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
     }
   ],
   "gallery": [

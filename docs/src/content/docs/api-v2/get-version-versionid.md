@@ -40,16 +40,70 @@ Status: `200`
   "file_url": "https://cdn.modifold.com/projects/FlmWzw/example.jar",
   "file_size": 1870358,
   "created_at": "2026-06-15T00:00:00.000Z",
+  "download_url": "https://cdn.modifold.com/projects/FlmWzw/example.jar",
+  "file_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "hashes": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "primary_file": {
+    "url": "https://cdn.modifold.com/projects/FlmWzw/example.jar",
+    "size": 1870358,
+    "primary": true,
+    "hashes": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
   "files": [
     {
       "url": "https://cdn.modifold.com/projects/FlmWzw/example.jar",
       "size": 1870358,
-      "primary": true
+      "primary": true,
+      "hashes": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
     }
   ],
-  "dependencies": []
+  "dependencies": [
+    {
+      "project_id": "abc123",
+      "project_slug": "mermaids",
+      "project_title": "Mermaids",
+      "project_icon_url": "https://cdn.modifold.com/projects/abc123/icon.webp",
+      "project_type": "mod",
+      "version_id": "oCK3bg",
+      "version_number": "1.0.0",
+      "dependency_type": "required",
+      "file_url": "https://cdn.modifold.com/projects/abc123/mermaids-1.0.0.jar",
+      "file_size": 524288,
+      "file_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "hashes": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "download_url": "https://cdn.modifold.com/projects/abc123/mermaids-1.0.0.jar",
+      "primary_file": {
+        "url": "https://cdn.modifold.com/projects/abc123/mermaids-1.0.0.jar",
+        "size": 524288,
+        "primary": true,
+        "hashes": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "files": [
+        {
+          "url": "https://cdn.modifold.com/projects/abc123/mermaids-1.0.0.jar",
+          "size": 524288,
+          "primary": true,
+          "hashes": {
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    }
+  ]
 }
 ```
+
+> Note: `file_sha256` is `null` and `hashes` is `{}` when no SHA-256 hash is stored for a file, or when a dependency file is not publicly available.
 
 ### Responses
 
