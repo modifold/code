@@ -4,7 +4,7 @@ import { DEFAULT_LOCALE } from "@/i18n/locale";
 import { getNewsIndex } from "@/utils/news/server";
 import { getProjectPath } from "@/utils/projectRoutes";
 
-const indexPaths = ["/", "/discover", "/mods", "/modpacks", "/prefabs", "/worlds", "/blog", "/jams"];
+const indexPaths = ["/", "/launcher", "/discover", "/mods", "/modpacks", "/prefabs", "/worlds", "/blog", "/jams"];
 
 async function getProjectEntries() {
 	const entries = new Map();
