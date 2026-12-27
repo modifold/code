@@ -135,6 +135,8 @@ services:
         required: false
     environment:
       API_BASE: ${PUBLIC_API_BASE:-https://api.modifold.com}
+      RUST_LOG: ${RUST_LOG:-info}
+      SQLX_QUERY_WARN_MS: ${SQLX_QUERY_WARN_MS:-500}
       DB_HOST: mysql
       DB_USER: ${DB_USER:-modifold}
       DB_PASSWORD: ${DB_PASSWORD:-change-me-db-password}
@@ -182,7 +184,7 @@ services:
       typesense:
         condition: service_started
     healthcheck:
-      test: ["CMD-SHELL", "bun -e \"fetch('http://127.0.0.1:4000/ready').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:4000/ready > /dev/null"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -193,11 +195,13 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     logging: *default-logging
-    command: ["bun", "workers/asyncWorker.js"]
+    command: ["async-worker"]
     env_file:
       - path: ./.env.docker
         required: false
     environment:
+      RUST_LOG: ${RUST_LOG:-info}
+      SQLX_QUERY_WARN_MS: ${SQLX_QUERY_WARN_MS:-500}
       DB_HOST: mysql
       DB_USER: ${DB_USER:-modifold}
       DB_PASSWORD: ${DB_PASSWORD:-change-me-db-password}
@@ -239,7 +243,7 @@ services:
       typesense:
         condition: service_started
     healthcheck:
-      test: ["CMD-SHELL", "bun -e \"fetch('http://127.0.0.1:4100/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:4100/ready > /dev/null"]
       interval: 10s
       timeout: 5s
       retries: 12
