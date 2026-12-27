@@ -1,14 +1,13 @@
 use crate::{
-	clients::db::{row_i64, row_opt_str},
+	clients::db::{row_i64, row_opt_dt_utc},
 	error::AppError,
 	state::AppState,
 };
 use actix_web::{dev::Payload, web, FromRequest, HttpMessage, HttpRequest};
-use chrono::{DateTime, Duration, Utc};
+use chrono::{Duration, Utc};
 use jsonwebtoken::{decode, encode, Algorithm, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sqlx::Row;
 use std::future::Future;
 use std::pin::Pin;
 use uuid::Uuid;
@@ -226,28 +225,19 @@ async fn authenticate_api_token(
 	let token_id = row_i64(&row, "id");
 	let user_id = row_i64(&row, "user_id");
 
-	if let Ok(Some(expires_at)) = row.try_get::<Option<DateTime<Utc>>, _>("expires_at") {
+	if let Some(expires_at) = row_opt_dt_utc(&row, "expires_at") {
 		if expires_at < Utc::now() {
 			return Ok(Err((
 				actix_web::http::StatusCode::FORBIDDEN,
 				"API token has expired",
 			)));
 		}
-	} else if let Some(exp_str) = row_opt_str(&row, "expires_at") {
-		if let Ok(dt) = DateTime::parse_from_rfc3339(&exp_str) {
-			if dt.with_timezone(&Utc) < Utc::now() {
-				return Ok(Err((
-					actix_web::http::StatusCode::FORBIDDEN,
-					"API token has expired",
-				)));
-			}
-		}
 	}
 
 	let cutoff = Utc::now() - Duration::minutes(5);
-	let needs_update = match row.try_get::<Option<DateTime<Utc>>, _>("last_used_at") {
-		Ok(Some(last)) => last < cutoff,
-		_ => true,
+	let needs_update = match row_opt_dt_utc(&row, "last_used_at") {
+		Some(last) => last < cutoff,
+		None => true,
 	};
 
 	if needs_update {

@@ -364,7 +364,7 @@ pub async fn get_user_analytics(
 			id: row_str(r, "id"),
 			slug: row_str(r, "slug"),
 			title: row_str(r, "title"),
-			color: sqlx::Row::try_get::<Option<i64>, _>(r, "color").ok().flatten(),
+			color: crate::clients::db::row_opt_i64(r, "color"),
 			icon_url: row_opt_str(r, "icon_url"),
 			project_type: row_opt_str(r, "project_type"),
 		})

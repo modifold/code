@@ -164,6 +164,21 @@ pub fn row_json(row: &MySqlRow, col: &str) -> Option<Value> {
 	None
 }
 
+pub fn row_opt_dt_utc(row: &MySqlRow, col: &str) -> Option<DateTime<Utc>> {
+	if let Ok(Some(dt)) = row.try_get::<Option<DateTime<Utc>>, _>(col) {
+		return Some(dt);
+	}
+	if let Ok(Some(ndt)) = row.try_get::<Option<NaiveDateTime>, _>(col) {
+		return Some(DateTime::<Utc>::from_naive_utc_and_offset(ndt, Utc));
+	}
+	if let Some(s) = row_opt_str(row, col) {
+		if let Ok(dt) = DateTime::parse_from_rfc3339(&s) {
+			return Some(dt.with_timezone(&Utc));
+		}
+	}
+	None
+}
+
 pub fn row_dt_iso(row: &MySqlRow, col: &str) -> Option<String> {
 	if let Ok(Some(dt)) = row.try_get::<Option<DateTime<Utc>>, _>(col) {
 		return Some(dt.to_rfc3339_opts(chrono::SecondsFormat::Millis, true));

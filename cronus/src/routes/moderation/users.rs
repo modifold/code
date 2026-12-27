@@ -175,9 +175,7 @@ pub async fn get_user_achievements(
 		.iter()
 		.map(|r| {
 			let code = row_str(r, "code");
-			let award_id = sqlx::Row::try_get::<Option<i64>, _>(r, "award_id")
-				.ok()
-				.flatten();
+			let award_id = crate::clients::db::row_opt_i64(r, "award_id");
 			let earned = award_id.is_some() || (code == codes::CREATOR && is_verified);
 			json!({
 				"code": code,

@@ -10,7 +10,7 @@ use crate::{
 use actix_web::web;
 use chrono::{NaiveDateTime, Utc};
 use serde_json::{json, Value};
-use sqlx::{MySqlPool, Row};
+use sqlx::MySqlPool;
 use std::collections::HashMap;
 
 pub const DEFAULT_JAM_AVATAR: &str = "https://modifold.com/images/no-project-icon.svg";
@@ -119,7 +119,7 @@ pub struct JamRow {
 
 impl JamRow {
 	pub fn from_row(r: &sqlx::mysql::MySqlRow) -> Self {
-		let color = r.try_get::<Option<i64>, _>("color").ok().flatten();
+		let color = crate::clients::db::row_opt_i64(r, "color");
 		Self {
 			id: row_str(r, "id"),
 			slug: row_str(r, "slug"),
@@ -423,10 +423,7 @@ pub async fn get_submissions(
 			let sid = row_i64(r, "id");
 			let votes_count = row_i64(r, "votes_count");
 			let followers_raw = row_i64(r, "project_followers");
-			let user_voted_sid = r
-				.try_get::<Option<i64>, _>("user_voted_submission_id")
-				.ok()
-				.flatten();
+			let user_voted_sid = crate::clients::db::row_opt_i64(r, "user_voted_submission_id");
 			let user_voted_this =
 				user_votes_map.contains_key(&sid) || user_voted_sid == Some(sid);
 			let tags: Vec<String> = row_opt_str(r, "project_tags")
@@ -436,7 +433,7 @@ pub async fn get_submissions(
 				.filter(|s| !s.is_empty())
 				.map(str::to_string)
 				.collect();
-			let proj_color = r.try_get::<Option<i64>, _>("project_color").ok().flatten();
+			let proj_color = crate::clients::db::row_opt_i64(r, "project_color");
 			json!({
 				"id": sid,
 				"project_id": row_str(r, "project_id"),

@@ -360,7 +360,7 @@ pub async fn list_reports(
 				"reporter_username": row_opt_str(r, "reporter_username"),
 				"reporter_slug": row_opt_str(r, "reporter_slug"),
 				"reporter_avatar": row_opt_str(r, "reporter_avatar"),
-				"resolved_by_user_id": sqlx::Row::try_get::<Option<i64>, _>(r, "resolved_by_user_id").ok().flatten(),
+				"resolved_by_user_id": crate::clients::db::row_opt_i64(r, "resolved_by_user_id"),
 				"resolver_username": row_opt_str(r, "resolver_username"),
 			})
 		})
