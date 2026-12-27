@@ -77,17 +77,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          node-version: 24.22.3
+          toolchain: 1.90.0
 
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.5
-
-      - run: bun install --frozen-lockfile
-      - run: git ls-files -z -- '*.js' | xargs -0 -n1 node --check
-      - run: bun audit
+      - run: cargo test --locked --ignore-rust-version
       - run: docker build -t cronus-ci .
 
   docker-config:
