@@ -4,15 +4,17 @@ description: Get a project version directly by its version ID.
 order: 101
 ---
 
-## GET /v2/version/{versionId}
+## GET /version/{versionId}
 
 
 Returns a project version without requiring the parent project slug or ID. Public requests can access approved versions. Project owners, team members with version permissions, moderators, and administrators can also access non-public version states when authenticated.
 
+> Legacy `/v2/version/{versionId}` remains temporarily available as a deprecated compatibility alias. New integrations should use `/version/{versionId}`.
+
 ### Example Request
 
 ```bash
-curl -X GET "https://api.modifold.com/v2/version/UddlN6L4"
+curl -X GET "https://api.modifold.com/version/UddlN6L4"
 ```
 
 ### Parameters

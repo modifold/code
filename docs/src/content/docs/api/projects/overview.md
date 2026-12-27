@@ -6,12 +6,12 @@ order: 0
 
 ## Endpoints
 
-These version 1 endpoints are available through both `/projects` and `/v1/projects`. In the paths below, `{slug}` accepts either the human-readable project slug or the project ID.
+All project endpoints are served directly under `/projects`. In the paths below, `{slug}` accepts either the human-readable project slug or the project ID. Legacy `/v1/*` and `/v2/*` prefixes remain temporarily active as deprecated compatibility aliases.
 
 | Method | Path | Summary |
 | --- | --- | --- |
-| `GET` | [`/projects`](/api/projects/get-projects) | Get list of approved projects (mods/modpacks) |
-| `POST` | [`/projects`](/api/projects/post-projects) | Create a new project (mod/modpack) |
+| `GET` | [`/projects`](/api/projects/get-projects) | Get list of approved projects (mods, worlds, prefabs) |
+| `POST` | [`/projects`](/api/projects/post-projects) | Create a new project (mod, world, or prefab) |
 | `PUT` | [`/projects/{slug}/settings`](/api/projects/put-projects-slug-settings) | Update basic project settings |
 | `PUT` | [`/projects/{slug}/description`](/api/projects/put-projects-slug-description) | Update project full description |
 | `PUT` | [`/projects/{slug}/license`](/api/projects/put-projects-slug-license) | Update project license |

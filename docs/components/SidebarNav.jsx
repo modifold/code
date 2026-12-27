@@ -1,7 +1,7 @@
 "use client";
 
 import Link from 'next/link';
-import { BookOpen, ChevronDown, Box, Star, Tags, Users } from 'lucide-react';
+import { BookOpen, ChevronDown, Box, Layers, Star, Tags, Users } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -11,6 +11,7 @@ const STORAGE_KEY = 'modifold-docs-open-groups';
 
 const segmentIcons = {
     projects: Box,
+    version: Layers,
     tags: Tags,
     users: Users,
 };

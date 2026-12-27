@@ -3,8 +3,8 @@ export function prettyLabel(segment) {
         return 'Modifold API';
     }
 
-    if(segment === 'api-v2') {
-        return 'API v2';
+    if(segment === 'version') {
+        return 'version';
     }
 
     if(segment === 'projects') {

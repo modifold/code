@@ -11,11 +11,11 @@ hideHeader: true
 
 <div class="home-cards">
     <a class="home-card" href="/api/projects/overview">
-        <strong>Projects API (v1)</strong>
+        <strong>Projects API</strong>
         <span>Search projects, manage metadata, upload versions, and handle gallery assets.</span>
     </a>
-    <a class="home-card" href="/api-v2/overview">
-        <strong>API v2</strong>
+    <a class="home-card" href="/api/version/overview">
+        <strong>Versions API</strong>
         <span>Direct version lookup by ID with SHA-256 hashes and resolved dependency files.</span>
     </a>
     <a class="home-card" href="/api/users/overview">
@@ -30,8 +30,9 @@ hideHeader: true
 https://api.modifold.com
 ```
 
-- **v1 routes:** available at both `/projects` and `/v1/projects` (same for `/users` and `/tags`).
-- **v2 routes:** use the `/v2` prefix, e.g. [`GET /v2/version/{versionId}`](/api-v2/get-version-versionid).
+All endpoints are served directly without a version prefix (for example `/projects`, [`/version/{versionId}`](/api/version/get-version-versionid), `/users/{username}`, and `/tags/game-versions`).
+
+> Legacy `/v1/*` and `/v2/*` prefixes remain temporarily active as deprecated compatibility aliases and are not maintained for new features. Do not use versioned prefixes in new integrations.
 
 ## Identifiers
 
