@@ -7,7 +7,6 @@ pub mod icon_editor;
 pub mod images;
 pub mod imports;
 pub mod internal;
-pub mod launcher;
 pub mod media;
 pub mod mod_jams;
 pub mod moderation;
@@ -39,10 +38,6 @@ fn configure_api_routes(cfg: &mut web::ServiceConfig, config: &Config) {
 		config.rate_limit_imports_rpm,
 		config.rate_limit_imports_burst,
 	);
-	let launcher_rl = RateLimitConfig::launcher(
-		config.rate_limit_launcher_rpm,
-		config.rate_limit_launcher_burst,
-	);
 
 	cfg.service(
 		web::scope("/discover")
@@ -73,11 +68,6 @@ fn configure_api_routes(cfg: &mut web::ServiceConfig, config: &Config) {
 		web::scope("/projects")
 			.wrap(RateLimiter::new(projects_rl))
 			.configure(projects::configure),
-	)
-	.service(
-		web::scope("/launcher")
-			.wrap(RateLimiter::new(launcher_rl))
-			.configure(launcher::configure),
 	)
 	.service(
 		web::scope("/imports")

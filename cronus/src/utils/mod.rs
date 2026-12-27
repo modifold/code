@@ -28,6 +28,7 @@ pub mod sanitize;
 pub mod security;
 pub mod slug;
 pub mod storage_cleanup;
+pub mod telemetry;
 pub mod two_factor;
 pub mod validation;
 pub mod version_deps;

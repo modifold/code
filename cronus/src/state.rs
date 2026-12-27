@@ -4,8 +4,10 @@ use crate::{
 		typesense::TypesenseClient,
 	},
 	config::Config,
+	utils::telemetry::TelemetrySink,
 };
 use dashmap::DashMap;
+use prometheus::Registry;
 use serde_json::Value;
 use sqlx::MySqlPool;
 use std::sync::Arc;
@@ -77,10 +79,13 @@ pub struct AppState {
 	pub mailer: Option<Mailer>,
 	pub http: reqwest::Client,
 	pub single_flight: SingleFlightCache,
+	pub telemetry: TelemetrySink,
+	pub metrics_registry: Registry,
 	pub started_at: Instant,
 }
 
 impl AppState {
+	#[allow(clippy::too_many_arguments)]
 	pub fn new(
 		config: Arc<Config>,
 		db: MySqlPool,
@@ -90,6 +95,8 @@ impl AppState {
 		storage: StorageClients,
 		mailer: Option<Mailer>,
 		http: reqwest::Client,
+		telemetry: TelemetrySink,
+		metrics_registry: Registry,
 	) -> Self {
 		Self {
 			config,
@@ -101,6 +108,8 @@ impl AppState {
 			mailer,
 			http,
 			single_flight: SingleFlightCache::new(),
+			telemetry,
+			metrics_registry,
 			started_at: Instant::now(),
 		}
 	}

@@ -1,8 +1,14 @@
+use crate::{
+	middleware::client_ip::{get_request_country_code, get_request_ip},
+	state::AppState,
+	utils::telemetry::HttpRequestLogRow,
+};
 use actix_web::{
 	dev::{forward_ready, Service, ServiceRequest, ServiceResponse, Transform},
 	http::header::{HeaderName, HeaderValue},
-	Error, HttpMessage,
+	web, Error, HttpMessage,
 };
+use chrono::Utc;
 use futures_util::future::LocalBoxFuture;
 use once_cell::sync::Lazy;
 use regex::Regex;
@@ -66,6 +72,32 @@ where
 		req.extensions_mut().insert(RequestId(request_id.clone()));
 		let method = req.method().to_string();
 		let path = req.path().to_string();
+		let route = req.match_pattern().unwrap_or_else(|| path.clone());
+		let user_agent = req
+			.headers()
+			.get("user-agent")
+			.and_then(|v| v.to_str().ok())
+			.unwrap_or("")
+			.chars()
+			.take(256)
+			.collect::<String>();
+		let referer = req
+			.headers()
+			.get("referer")
+			.and_then(|v| v.to_str().ok())
+			.unwrap_or("")
+			.chars()
+			.take(256)
+			.collect::<String>();
+		let state = req.app_data::<web::Data<AppState>>().cloned();
+		let (client_ip, country) = if let Some(ref st) = state {
+			(
+				get_request_ip(req.request(), &st.config).unwrap_or_default(),
+				get_request_country_code(req.request(), &st.config).unwrap_or_default(),
+			)
+		} else {
+			(String::new(), String::new())
+		};
 		let started = Instant::now();
 
 		Box::pin(async move {
@@ -77,14 +109,50 @@ where
 				res.headers_mut().insert(HeaderName::from_static("x-request-id"), val);
 			}
 
+			if let Some(ref st) = state {
+				if !matches!(path.as_str(), "/metrics" | "/health" | "/ready") {
+					st.telemetry.record_http_request(HttpRequestLogRow {
+						ts: Utc::now().format("%Y-%m-%d %H:%M:%S%.3f").to_string(),
+						request_id: request_id.clone(),
+						method: method.clone(),
+						route: route.clone(),
+						path: path.clone(),
+						status,
+						duration_ms,
+						country: country.clone(),
+						client_ip: client_ip.clone(),
+						user_agent,
+						referer,
+					});
+				}
+			}
+
 			if status >= 500 {
 				tracing::error!(
 					request_id = %request_id,
 					method = %method,
 					path = %path,
 					status,
+					country = %country,
 					duration_ms = format_args!("{duration_ms:.2}"),
 					"HTTP request completed"
+				);
+				sentry::with_scope(
+					|scope| {
+						scope.set_tag("request_id", &request_id);
+						scope.set_tag("method", &method);
+						scope.set_tag("route", &route);
+						scope.set_tag("status", status.to_string());
+						if !country.is_empty() {
+							scope.set_tag("country", &country);
+						}
+					},
+					|| {
+						sentry::capture_message(
+							&format!("HTTP {status} on {method} {route}"),
+							sentry::Level::Error,
+						);
+					},
 				);
 			} else if status >= 400 {
 				tracing::debug!(

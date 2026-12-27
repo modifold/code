@@ -255,14 +255,40 @@ async fn count_approved_version_download(
 	req: &HttpRequest,
 	state: &AppState,
 	version: &DownloadVersionRow,
+	source: &str,
 ) -> Result<(u16, Value), AppError> {
 	let Some(ip) = get_request_ip(req, &state.config) else {
 		return Ok((200, json!({ "success": true, "counted": false, "reason": "no_ip" })));
 	};
 
 	let country = get_request_country_code(req, &state.config);
+	let country_str = country.clone().unwrap_or_default();
 	let accepted = enqueue_download(state, version, &ip, country).await?;
 	let limit = state.config.download_dedupe_limit.max(1);
+	let user_agent = header_str(req, "user-agent")
+		.unwrap_or("")
+		.chars()
+		.take(256)
+		.collect::<String>();
+	let referer = header_str(req, "referer")
+		.unwrap_or("")
+		.chars()
+		.take(256)
+		.collect::<String>();
+
+	state.telemetry.record_download_audit(crate::utils::telemetry::DownloadAuditRow {
+		ts: Utc::now().format("%Y-%m-%d %H:%M:%S%.3f").to_string(),
+		project_id: version.project_id.clone(),
+		project_slug: version.project_slug.clone(),
+		version_id: version.id.clone(),
+		country: country_str,
+		client_ip: ip,
+		user_agent,
+		referer,
+		counted: if accepted { 1 } else { 0 },
+		reason: if accepted { "counted" } else { "deduped" }.to_string(),
+		source: source.to_string(),
+	});
 
 	if !accepted {
 		return Ok((
@@ -336,7 +362,7 @@ pub async fn count_cdn_download(req: &HttpRequest, state: &AppState) -> Result<(
 		return Ok((404, json!({ "success": false, "counted": false, "reason": "version_not_found" })));
 	}
 
-	count_approved_version_download(req, state, &version).await
+	count_approved_version_download(req, state, &version, "cdn").await
 }
 
 pub async fn count_project_version_download(
@@ -367,7 +393,7 @@ pub async fn count_project_version_download(
 	{
 		return Ok((404, json!({ "success": false, "counted": false, "reason": "version_not_found" })));
 	}
-	count_approved_version_download(req, state, &version).await
+	count_approved_version_download(req, state, &version, "api").await
 }
 
 pub async fn prepare_project_version_download_redirect(
@@ -404,6 +430,6 @@ pub async fn prepare_project_version_download_redirect(
 	if is_bot_ua(req) {
 		return Ok((200, Some(download_url), json!({ "success": true, "counted": false, "reason": "bot" })));
 	}
-	let (status, body) = count_approved_version_download(req, state, &version).await?;
+	let (status, body) = count_approved_version_download(req, state, &version, "redirect").await?;
 	Ok((status, Some(download_url), body))
 }

@@ -136,7 +136,11 @@ services:
     environment:
       API_BASE: ${PUBLIC_API_BASE:-https://api.modifold.com}
       RUST_LOG: ${RUST_LOG:-info}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
       SQLX_QUERY_WARN_MS: ${SQLX_QUERY_WARN_MS:-500}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+      SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0.05}
       DB_HOST: mysql
       DB_USER: ${DB_USER:-modifold}
       DB_PASSWORD: ${DB_PASSWORD:-change-me-db-password}
@@ -201,7 +205,11 @@ services:
         required: false
     environment:
       RUST_LOG: ${RUST_LOG:-info}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
       SQLX_QUERY_WARN_MS: ${SQLX_QUERY_WARN_MS:-500}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+      SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0.05}
       DB_HOST: mysql
       DB_USER: ${DB_USER:-modifold}
       DB_PASSWORD: ${DB_PASSWORD:-change-me-db-password}

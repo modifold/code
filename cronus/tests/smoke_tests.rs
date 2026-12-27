@@ -17,6 +17,7 @@ use cronus_rust::{
 		license::{get_local_spdx_license, validate_and_normalize_license},
 		security::constant_time_eq,
 		slug::{normalize_slug_input, validate_slug},
+		telemetry::{init_sentry, TelemetrySink},
 		validation::validate_dto,
 	},
 };
@@ -211,4 +212,36 @@ fn spdx_validates_and_resolves_local_licenses() {
 	assert_eq!(id, "MIT");
 	assert_eq!(name, "MIT License");
 	assert!(text.contains("Permission is hereby granted"));
+}
+
+#[actix_web::test]
+async fn sentry_noop_without_dsn_and_prometheus_registers() {
+	let mut config = Config::from_env();
+	config.sentry_dsn = None;
+	assert!(init_sentry(&config).is_none());
+
+	let registry = prometheus::Registry::new();
+	let pool = sqlx::mysql::MySqlPoolOptions::new()
+		.connect_lazy("mysql://user:pass@127.0.0.1:3306/modifold")
+		.expect("lazy pool");
+	let sink = TelemetrySink::start(None, pool, &registry);
+	sink.record_download_audit(cronus_rust::utils::telemetry::DownloadAuditRow {
+		ts: "2026-12-27 00:00:00.000".to_string(),
+		project_id: "p1".to_string(),
+		project_slug: "demo".to_string(),
+		version_id: "v1".to_string(),
+		country: "BR".to_string(),
+		client_ip: "203.0.113.10".to_string(),
+		user_agent: "curl/8.0".to_string(),
+		referer: String::new(),
+		counted: 1,
+		reason: "counted".to_string(),
+		source: "api".to_string(),
+	});
+	let metric_names: Vec<String> = registry
+		.gather()
+		.into_iter()
+		.map(|mf| mf.get_name().to_string())
+		.collect();
+	assert!(metric_names.contains(&"cronus_downloads_total".to_string()));
 }

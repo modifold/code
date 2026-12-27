@@ -16,7 +16,11 @@ pub struct Config {
 	pub worker_health_port: u16,
 	pub actix_workers: Option<usize>,
 	pub rust_log: String,
+	pub log_format: String,
 	pub sqlx_query_warn_ms: u64,
+	pub sentry_dsn: Option<SecretString>,
+	pub sentry_environment: String,
+	pub sentry_traces_sample_rate: f32,
 	pub db_host: String,
 	pub db_port: u16,
 	pub db_user: String,
@@ -50,8 +54,6 @@ pub struct Config {
 	pub rate_limit_projects_burst: u64,
 	pub rate_limit_imports_rpm: u64,
 	pub rate_limit_imports_burst: u64,
-	pub rate_limit_launcher_rpm: u64,
-	pub rate_limit_launcher_burst: u64,
 	pub github_client_id: String,
 	pub github_client_secret: SecretString,
 	pub discord_client_id: String,
@@ -212,12 +214,37 @@ impl Config {
 			}
 		};
 
+		let staging = env_bool("STAGING", false);
+		let log_format = {
+			let f = env_str("LOG_FORMAT").to_lowercase();
+			if f == "json" {
+				"json".to_string()
+			} else {
+				"pretty".to_string()
+			}
+		};
+		let sentry_environment = env_opt("SENTRY_ENVIRONMENT").unwrap_or_else(|| {
+			if staging {
+				"staging".to_string()
+			} else {
+				"production".to_string()
+			}
+		});
+		let sentry_traces_sample_rate = env_opt("SENTRY_TRACES_SAMPLE_RATE")
+			.and_then(|v| v.parse::<f32>().ok())
+			.unwrap_or(0.05)
+			.clamp(0.0, 1.0);
+
 		Self {
 			server_port: env_u64("SERVER_PORT", 4000) as u16,
 			worker_health_port: env_u64("WORKER_HEALTH_PORT", 0) as u16,
 			actix_workers: env_opt("ACTIX_WORKERS").and_then(|v| v.parse::<usize>().ok()).filter(|&n| n > 0),
 			rust_log,
+			log_format,
 			sqlx_query_warn_ms: env_u64("SQLX_QUERY_WARN_MS", 500),
+			sentry_dsn: env_opt_secret("SENTRY_DSN"),
+			sentry_environment,
+			sentry_traces_sample_rate,
 			db_host: env_opt("DB_HOST").unwrap_or_else(|| "127.0.0.1".to_string()),
 			db_port: env_u64("DB_PORT", 3306) as u16,
 			db_user: env_str("DB_USER"),
@@ -242,7 +269,7 @@ impl Config {
 			api_base: env_str("API_BASE"),
 			frontend_base_raw: env_str("FRONTEND_BASE"),
 			cloudflare_integration: env_bool("CLOUDFLARE_INTEGRATION", false),
-			staging: env_bool("STAGING", false),
+			staging,
 			rate_limit_enabled: env_bool("RATE_LIMIT_ENABLED", true),
 			rate_limit_ignore_key: env_opt_secret("RATE_LIMIT_IGNORE_KEY"),
 			rate_limit_rpm: env_u64("RATE_LIMIT_REQUESTS_PER_MINUTE", 300),
@@ -251,8 +278,6 @@ impl Config {
 			rate_limit_projects_burst: env_u64("RATE_LIMIT_PROJECTS_BURST_SIZE", 40),
 			rate_limit_imports_rpm: env_u64("RATE_LIMIT_IMPORTS_REQUESTS_PER_MINUTE", 12),
 			rate_limit_imports_burst: env_u64("RATE_LIMIT_IMPORTS_BURST_SIZE", 6),
-			rate_limit_launcher_rpm: env_u64("RATE_LIMIT_LAUNCHER_REQUESTS_PER_MINUTE", 60),
-			rate_limit_launcher_burst: env_u64("RATE_LIMIT_LAUNCHER_BURST_SIZE", 20),
 			github_client_id: env_str("GITHUB_CLIENT_ID"),
 			github_client_secret: env_secret("GITHUB_CLIENT_SECRET"),
 			discord_client_id: env_str("DISCORD_CLIENT_ID"),

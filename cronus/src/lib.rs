@@ -20,6 +20,7 @@ use crate::{
 		rate_limit::{RateLimitConfig, RateLimiter},
 	},
 	state::AppState,
+	utils::telemetry::TelemetrySink,
 };
 use actix_cors::Cors;
 use actix_web::{
@@ -28,21 +29,35 @@ use actix_web::{
 	middleware::NormalizePath,
 	web, App, HttpResponse, HttpServer,
 };
+use actix_web_prom::PrometheusMetricsBuilder;
+use prometheus::Registry;
 use secrecy::ExposeSecret;
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::Duration;
 use tracing_subscriber::{fmt, EnvFilter};
 
-pub fn init_tracing(default_filter: &str) {
+pub fn init_tracing(default_filter: &str, log_format: &str) {
 	let filter = EnvFilter::try_from_default_env()
 		.or_else(|_| EnvFilter::try_new(default_filter))
 		.unwrap_or_else(|_| EnvFilter::new("info"));
 
-	let _ = fmt()
-		.with_env_filter(filter)
-		.with_target(true)
-		.try_init();
+	if log_format.eq_ignore_ascii_case("json") {
+		let _ = fmt()
+			.with_env_filter(filter)
+			.with_target(true)
+			.with_file(true)
+			.with_line_number(true)
+			.json()
+			.try_init();
+	} else {
+		let _ = fmt()
+			.with_env_filter(filter)
+			.with_target(true)
+			.with_file(true)
+			.with_line_number(true)
+			.try_init();
+	}
 }
 
 pub async fn build_app_state(config: Arc<Config>) -> anyhow::Result<AppState> {
@@ -74,6 +89,8 @@ pub async fn build_app_state(config: Arc<Config>) -> anyhow::Result<AppState> {
 
 	let storage = StorageClients::from_config(&config);
 	let mailer = Mailer::from_config(&config);
+	let metrics_registry = Registry::new();
+	let telemetry = TelemetrySink::start(clickhouse.clone(), db.clone(), &metrics_registry);
 
 	Ok(AppState::new(
 		config,
@@ -84,6 +101,8 @@ pub async fn build_app_state(config: Arc<Config>) -> anyhow::Result<AppState> {
 		storage,
 		mailer,
 		http,
+		telemetry,
+		metrics_registry,
 	))
 }
 
@@ -146,6 +165,14 @@ pub async fn run_server(state: AppState) -> std::io::Result<()> {
 	let workers = state.config.actix_workers;
 	let body_limit = state.config.max_body_bytes;
 	let global_rl = RateLimitConfig::global(state.config.rate_limit_rpm, state.config.rate_limit_burst);
+	let prometheus = PrometheusMetricsBuilder::new("cronus")
+		.registry(state.metrics_registry.clone())
+		.endpoint("/metrics")
+		.exclude("/metrics")
+		.exclude("/health")
+		.exclude("/ready")
+		.build()
+		.map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e.to_string()))?;
 	let server_cfg = Arc::clone(&state.config);
 	let shared_state = web::Data::new(state);
 
@@ -199,6 +226,8 @@ pub async fn run_server(state: AppState) -> std::io::Result<()> {
 			.wrap(RateLimiter::new(global_rl.clone()))
 			.wrap(cors)
 			.wrap(RequestObservability)
+			.wrap(prometheus.clone())
+			.wrap(sentry_actix::Sentry::new())
 			.service(routes::system::health)
 			.service(routes::system::ready)
 			.configure(routes::internal::configure)

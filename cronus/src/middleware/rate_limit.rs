@@ -97,17 +97,6 @@ impl RateLimitConfig {
 		}
 	}
 
-	pub fn launcher(rpm: u64, burst: u64) -> Self {
-		Self {
-			namespace: "launcher",
-			requests_per_minute: rpm,
-			burst_size: burst,
-			expiry_seconds: 300,
-			by_ip: true,
-			fail_closed: false,
-		}
-	}
-
 	pub fn auth_sensitive() -> Self {
 		Self {
 			namespace: "auth-sensitive",
