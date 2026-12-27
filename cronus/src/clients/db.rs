@@ -53,6 +53,12 @@ pub fn row_i64(row: &MySqlRow, col: &str) -> i64 {
 	if let Ok(v) = row.try_get::<f64, _>(col) {
 		return v as i64;
 	}
+	if let Ok(v) = row.try_get::<sqlx::types::BigDecimal, _>(col) {
+		let s = v.to_string();
+		if let Ok(parsed) = s.split('.').next().unwrap_or("0").trim().parse::<i64>() {
+			return parsed;
+		}
+	}
 	if let Ok(v) = row.try_get::<String, _>(col) {
 		if let Ok(parsed) = v.trim().parse::<i64>() {
 			return parsed;
@@ -87,6 +93,12 @@ pub fn row_opt_i64(row: &MySqlRow, col: &str) -> Option<i64> {
 	if let Ok(v) = row.try_get::<Option<u32>, _>(col) {
 		return v.map(i64::from);
 	}
+	if let Ok(Some(v)) = row.try_get::<Option<sqlx::types::BigDecimal>, _>(col) {
+		let s = v.to_string();
+		if let Ok(parsed) = s.split('.').next().unwrap_or("0").trim().parse::<i64>() {
+			return Some(parsed);
+		}
+	}
 	if let Ok(Some(v)) = row.try_get::<Option<String>, _>(col) {
 		if let Ok(parsed) = v.trim().parse::<i64>() {
 			return Some(parsed);
@@ -108,6 +120,11 @@ pub fn row_f64(row: &MySqlRow, col: &str) -> f64 {
 	}
 	if let Ok(v) = row.try_get::<f32, _>(col) {
 		return f64::from(v);
+	}
+	if let Ok(v) = row.try_get::<sqlx::types::BigDecimal, _>(col) {
+		if let Ok(parsed) = v.to_string().trim().parse::<f64>() {
+			return parsed;
+		}
 	}
 	row_i64(row, col) as f64
 }
