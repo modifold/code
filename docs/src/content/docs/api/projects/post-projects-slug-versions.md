@@ -6,13 +6,10 @@ order: 8
 
 ## POST /projects/{slug}/versions
 
-**Summary:** Upload new project version (file)
 
 Creates a new version of the mod/project with uploaded JAR/file.
 
-### Authentication
-
-Requires authentication.
+> **Authentication:** Requires a Bearer token (`Authorization: Bearer YOUR_TOKEN`).
 
 ### Example Request
 
@@ -20,11 +17,11 @@ Requires authentication.
 curl -X POST "https://api.modifold.com/projects/example-project/versions" \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -F "version_number=1.0.0" \
-  -F "changelog=string" \
+  -F "changelog=Initial release" \
   -F "release_channel=release" \
   -F "game_versions=[\"0.5.0-pre.9.1\",\"0.5.0-pre.9\"]" \
   -F "dependencies=[{\"slug\":\"mermaids\",\"version_id\":\"oCK3bg\",\"type\":\"required\"}]" \
-  -F "file=@file.png"
+  -F "file=@mod.jar"
 ```
 
 ### Parameters
@@ -53,8 +50,9 @@ Status: `200`
 ```json
 {
   "success": true,
-  "versionId": "1.0.0",
-  "fileUrl": "https://example.com"
+  "versionId": "UddlN6L4",
+  "fileUrl": null,
+  "moderation_status": "pending"
 }
 ```
 

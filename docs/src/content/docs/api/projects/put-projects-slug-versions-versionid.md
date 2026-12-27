@@ -6,16 +6,13 @@ order: 10
 
 ## PUT /projects/{slug}/versions/{versionId}
 
-**Summary:** Update an existing project version
 
 Updates version metadata (version number, changelog, release channel, 
 supported game versions) and optionally replaces the version file.
 
 Only the project owner can perform this action.
 
-### Authentication
-
-Requires authentication.
+> **Authentication:** Requires a Bearer token (`Authorization: Bearer YOUR_TOKEN`).
 
 ### Example Request
 
@@ -23,11 +20,11 @@ Requires authentication.
 curl -X PUT "https://api.modifold.com/projects/example-project/versions/UddlN6L4" \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -F "version_number=1.0.0" \
-  -F "changelog=string" \
+  -F "changelog=Initial release" \
   -F "release_channel=release" \
   -F "game_versions=[\"0.5.0-pre.9.1\",\"0.5.0-pre.9\"]" \
   -F "dependencies=[{\"slug\":\"mermaids\",\"version_id\":\"oCK3bg\",\"type\":\"required\"}]" \
-  -F "file=@file.png"
+  -F "file=@mod.jar"
 ```
 
 ### Parameters

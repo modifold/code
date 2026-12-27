@@ -6,7 +6,6 @@ order: 16
 
 ## DELETE /projects/{slug}
 
-**Summary:** Delete a project
 
 Permanently deletes the project, all its versions, categories, gallery images, 
 and associated files from Cloudflare R2 (projects/{projectId}).
@@ -15,9 +14,7 @@ Only the project owner can perform this action.
 Files are deleted recursively; if deletion fails (e.g. permissions), 
 a warning is logged, but the database records are still removed.
 
-### Authentication
-
-Requires authentication.
+> **Authentication:** Requires a Bearer token (`Authorization: Bearer YOUR_TOKEN`).
 
 ### Example Request
 
@@ -39,7 +36,7 @@ Status: `200`
 ```json
 {
   "success": true,
-  "message": "Project and associated files deleted"
+  "message": "Project deleted and file cleanup queued"
 }
 ```
 

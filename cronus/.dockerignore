@@ -1,10 +1,6 @@
-node_modules
-npm-debug.log*
-bun-debug.log*
+target/
+.git/
 .env
-.env.local
-tmp
-migrations/
-Dockerfile
-.dockerignore
-
+.env.*
+!.env.example
+*.log

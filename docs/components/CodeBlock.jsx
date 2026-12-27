@@ -63,19 +63,26 @@ export default function CodeBlock({ code, language }) {
     return (
         <div className="code-frame">
             <div className="code-frame-top">
-                <div className="code-frame-dots" aria-hidden="true">
-                    <span />
-                    <span />
-                    <span />
-                </div>
                 <span className="code-language">{safeLanguage}</span>
+
+                <button className="copy-code" onClick={onCopy} type="button" aria-label="Copy code">
+                    {copied ? (
+                        <>
+                            <Check className="endpoint-copy-check" size={14} />
+
+                            <span>Copied</span>
+                        </>
+                    ) : (
+                        <>
+                            <Copy size={14} />
+
+                            <span>Copy</span>
+                        </>
+                    )}
+                </button>
             </div>
 
             <div className="code-frame-body">
-                <button className="copy-code" onClick={onCopy} type="button" aria-label="Copy code">
-                    {copied ? <Check className="endpoint-copy-check" size={16} /> : <Copy size={16} />}
-                </button>
-
                 <Highlight theme={themes.vsDark} code={formattedCode} language={safeLanguage}>
                     {({ className, style, tokens, getLineProps, getTokenProps }) => (
                         <pre className={`${className} code-pre`} style={style}>

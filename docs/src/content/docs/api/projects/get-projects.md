@@ -6,7 +6,6 @@ order: 1
 
 ## GET /projects
 
-**Summary:** Get list of approved projects (mods/modpacks)
 
 Retrieves a paginated list of approved projects with filtering, sorting and search capabilities.
 Supports filtering by project type, tags, game versions and search by title.
@@ -43,46 +42,62 @@ Status: `200`
       "slug": "example-project",
       "title": "Better Lighting Mod",
       "summary": "Improves lighting and adds realistic shadows",
-      "icon_url": "https://example.com",
+      "icon_url": "https://cdn.modifold.com/projects/FlmWzw/icon.webp",
       "downloads": 20,
+      "show_players_last_14d": false,
+      "players_last_14d": 0,
       "followers": 20,
       "color": "#067aff",
       "user_id": "string",
-      "created_at": "string",
-      "updated_at": "string",
+      "created_at": "2026-06-15T12:00:00.000Z",
+      "updated_at": "2026-06-16T09:30:00.000Z",
       "project_type": "mod",
       "license": {
         "id": "123",
-        "name": "string"
+        "name": "MIT"
       },
       "tags": [
         "Adventure"
       ],
       "game_versions": [
-        "0.5.0-pre.9.1"
+        "0.8.3"
       ],
       "gallery": [
         {
-          "url": "https://example.com",
-          "featured": 20
+          "url": "https://cdn.modifold.com/projects/FlmWzw/gallery-1.webp",
+          "featured": 1
         }
       ],
       "owner": {
-        "id": "123",
-        "username": "string",
-        "slug": "example-project",
-        "avatar": "string",
-        "summary": "Improves lighting and adds realistic shadows",
-        "isVerified": 20,
+        "username": "alex",
+        "slug": "alex",
+        "avatar": "https://cdn.modifold.com/users/123/avatar.webp",
+        "isVerified": 1,
+        "activeProfileBadge": null,
         "type": "user",
-        "profile_url": "https://example.com"
+        "profile_url": "/user/alex"
       }
     }
   ],
   "totalPages": 1,
-  "currentPage": 1
+  "currentPage": 1,
+  "pagination": {
+    "mode": "offset",
+    "limit": 20,
+    "hasMore": false,
+    "nextCursor": null
+  }
 }
 ```
+
+### Response Fields
+
+| Field | Type | Description |
+| --- | --- | --- |
+| projects | Array<object> | List of approved projects matching the query |
+| totalPages | integer | Total number of pages available |
+| currentPage | integer | Current 1-based page index |
+| pagination | object | Pagination metadata (`mode`, `limit`, `hasMore`, `nextCursor`) |
 
 ### Responses
 
@@ -90,5 +105,5 @@ Status: `200`
 | --- | --- |
 | `200` | Successful response with paginated list of projects |
 | `400` | Invalid query parameters (wrong type, page, limit, etc.) |
-| `429` | #/components/responses/RateLimitExceeded |
+| `429` | Too many requests (rate limit exceeded) |
 | `500` | Server error during database query |

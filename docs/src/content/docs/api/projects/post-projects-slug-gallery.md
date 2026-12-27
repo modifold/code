@@ -6,13 +6,10 @@ order: 12
 
 ## POST /projects/{slug}/gallery
 
-**Summary:** Add image to project gallery
 
 Uploads a new screenshot/image to the project gallery.
 
-### Authentication
-
-Requires authentication.
+> **Authentication:** Requires a Bearer token (`Authorization: Bearer YOUR_TOKEN`).
 
 ### Example Request
 
@@ -44,12 +41,14 @@ curl -X POST "https://api.modifold.com/projects/example-project/gallery" \
 
 ### Example Response
 
-Status: `200`
+Status: `201`
 
 ```json
 {
   "success": true,
-  "url": "https://example.com"
+  "id": 7,
+  "url": "https://cdn.modifold.com/projects/FlmWzw/gallery-1.webp",
+  "ordering": 1
 }
 ```
 
@@ -57,7 +56,7 @@ Status: `200`
 
 | Status | Description |
 | --- | --- |
-| `200` | Image added |
+| `201` | Image added |
 | `400` | No image uploaded |
 | `403` | Unauthorized |
 | `500` | Server error |

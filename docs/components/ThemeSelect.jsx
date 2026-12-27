@@ -1,12 +1,25 @@
 "use client";
 
-import { Check, ChevronDown, Moon, Sun } from 'lucide-react';
+import { Check, ChevronDown, Monitor, Moon, Sun } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-function applyTheme(value) {
+function resolveTheme(preference) {
+    if(preference === 'light' || preference === 'dark') {
+        return preference;
+    }
+
+    if(typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: light)').matches) {
+        return 'light';
+    }
+
+    return 'dark';
+}
+
+function applyTheme(preference) {
+    const resolved = resolveTheme(preference);
     const body = document.body;
     body.classList.remove('theme-light', 'theme-dark');
-    body.classList.add(`theme-${value}`);
+    body.classList.add(`theme-${resolved}`);
 }
 
 function writeCookie(value) {
@@ -14,10 +27,26 @@ function writeCookie(value) {
     document.cookie = `theme-preference=${value}; Path=/; Max-Age=${maxAge}; SameSite=Lax`;
 }
 
-export default function ThemeSelect({ initialTheme = 'dark' }) {
+export default function ThemeSelect({ initialTheme = 'system' }) {
     const [theme, setTheme] = useState(initialTheme);
     const [isOpen, setIsOpen] = useState(false);
     const rootRef = useRef(null);
+
+    useEffect(() => {
+        applyTheme(theme);
+
+        if(theme !== 'system') {
+            return;
+        }
+
+        const media = window.matchMedia('(prefers-color-scheme: light)');
+        function onSystemChange() {
+            applyTheme('system');
+        }
+
+        media.addEventListener('change', onSystemChange);
+        return () => media.removeEventListener('change', onSystemChange);
+    }, [theme]);
 
     useEffect(() => {
         function onPointerDown(event) {
@@ -48,20 +77,21 @@ export default function ThemeSelect({ initialTheme = 'dark' }) {
         setIsOpen(false);
     }
 
-    const Icon = theme === 'light' ? Sun : Moon;
-    const label = theme === 'light' ? 'Light' : 'Dark';
     const options = [
+        { value: 'system', label: 'Auto', icon: Monitor },
         { value: 'light', label: 'Light', icon: Sun },
         { value: 'dark', label: 'Dark', icon: Moon },
     ];
+    const current = options.find((option) => option.value === theme) || options[0];
+    const Icon = current.icon;
 
     return (
         <div className="theme-select-wrap" ref={rootRef}>
             <button className="theme-trigger" type="button" onClick={() => setIsOpen((value) => !value)} aria-haspopup="menu" aria-expanded={isOpen}>
                 <Icon size={16} />
-                
-                <span>{label}</span>
-                
+
+                <span>{current.label}</span>
+
                 <ChevronDown className={`theme-trigger-chevron ${isOpen ? 'rotate' : ''}`} size={16} />
             </button>
 
@@ -74,9 +104,9 @@ export default function ThemeSelect({ initialTheme = 'dark' }) {
                         return (
                             <button key={option.value} className={`theme-option ${isSelected ? 'is-selected' : ''}`} type="button" role="menuitemradio" aria-checked={isSelected} onClick={() => selectTheme(option.value)}>
                                 <OptionIcon size={16} />
-                                
+
                                 <span>{option.label}</span>
-                                
+
                                 {isSelected ? <Check className="theme-option-check" size={16} /> : null}
                             </button>
                         );

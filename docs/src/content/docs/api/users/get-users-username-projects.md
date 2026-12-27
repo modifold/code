@@ -6,7 +6,6 @@ order: 2
 
 ## GET /users/{username}/projects
 
-**Summary:** Get paginated list of user's approved projects
 
 Returns list of approved projects where the user is either owner or member.
 Sorted by downloads descending by default.
@@ -38,29 +37,42 @@ Status: `200`
       "slug": "example-project",
       "title": "Better Lighting Mod",
       "summary": "Improves lighting and adds realistic shadows",
-      "icon_url": "https://example.com",
+      "icon_url": "https://cdn.modifold.com/projects/FlmWzw/icon.webp",
       "downloads": 20,
-      "created_at": "string",
-      "updated_at": "string",
+      "created_at": "2026-06-15T12:00:00.000Z",
+      "updated_at": "2026-06-16T09:30:00.000Z",
       "project_type": "mod",
       "tags": [
         "Adventure"
       ],
       "gallery": [
         {
-          "url": "https://example.com",
-          "featured": 20
+          "url": "https://cdn.modifold.com/projects/FlmWzw/gallery-1.webp",
+          "featured": 1
         }
       ],
       "owner": {
-        "username": "string",
-        "slug": "example-project",
-        "avatar": "string"
+        "username": "alex",
+        "slug": "alex",
+        "avatar": "https://cdn.modifold.com/users/123/avatar.webp",
+        "isVerified": 1,
+        "activeProfileBadge": null,
+        "type": "user",
+        "profile_url": "/user/alex"
       }
     }
   ],
   "totalPages": 1,
-  "currentPage": 1
+  "totalProjects": 1,
+  "totalDownloads": 20,
+  "currentPage": 1,
+  "sort": "downloads",
+  "pagination": {
+    "mode": "offset",
+    "limit": 20,
+    "hasMore": false,
+    "nextCursor": null
+  }
 }
 ```
 
@@ -70,5 +82,5 @@ Status: `200`
 | --- | --- |
 | `200` | List of projects |
 | `400` | Invalid page or limit parameters |
-| `429` | #/components/responses/RateLimitExceeded |
+| `429` | Too many requests (rate limit exceeded) |
 | `500` | Server error |

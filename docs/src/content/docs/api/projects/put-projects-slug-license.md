@@ -6,13 +6,10 @@ order: 5
 
 ## PUT /projects/{slug}/license
 
-**Summary:** Update project license
 
 Changes license ID and/or name. Partial updates allowed.
 
-### Authentication
-
-Requires authentication.
+> **Authentication:** Requires a Bearer token (`Authorization: Bearer YOUR_TOKEN`).
 
 ### Example Request
 

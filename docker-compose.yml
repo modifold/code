@@ -42,6 +42,8 @@ services:
       - ./data/clickhouse:/var/lib/clickhouse
       - ./clickhouse/config.d/low-memory.xml:/etc/clickhouse-server/config.d/low-memory.xml:ro
       - ./clickhouse/users.d/low-memory.xml:/etc/clickhouse-server/users.d/low-memory.xml:ro
+    ports:
+      - "127.0.0.1:${CLICKHOUSE_PORT:-8123}:8123"
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:8123/ping | grep -q Ok"]
       interval: 5s
@@ -135,6 +137,12 @@ services:
         required: false
     environment:
       API_BASE: ${PUBLIC_API_BASE:-https://api.modifold.com}
+      RUST_LOG: ${RUST_LOG:-info}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
+      SQLX_QUERY_WARN_MS: ${SQLX_QUERY_WARN_MS:-500}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+      SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0.05}
       DB_HOST: mysql
       DB_USER: ${DB_USER:-modifold}
       DB_PASSWORD: ${DB_PASSWORD:-change-me-db-password}
@@ -182,7 +190,7 @@ services:
       typesense:
         condition: service_started
     healthcheck:
-      test: ["CMD-SHELL", "bun -e \"fetch('http://127.0.0.1:4000/ready').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:4000/ready > /dev/null"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -193,11 +201,17 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     logging: *default-logging
-    command: ["bun", "workers/asyncWorker.js"]
+    command: ["async-worker"]
     env_file:
       - path: ./.env.docker
         required: false
     environment:
+      RUST_LOG: ${RUST_LOG:-info}
+      LOG_FORMAT: ${LOG_FORMAT:-json}
+      SQLX_QUERY_WARN_MS: ${SQLX_QUERY_WARN_MS:-500}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+      SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0.05}
       DB_HOST: mysql
       DB_USER: ${DB_USER:-modifold}
       DB_PASSWORD: ${DB_PASSWORD:-change-me-db-password}
@@ -239,7 +253,7 @@ services:
       typesense:
         condition: service_started
     healthcheck:
-      test: ["CMD-SHELL", "bun -e \"fetch('http://127.0.0.1:4100/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:4100/ready > /dev/null"]
       interval: 10s
       timeout: 5s
       retries: 12

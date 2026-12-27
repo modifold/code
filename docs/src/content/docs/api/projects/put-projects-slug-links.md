@@ -6,13 +6,10 @@ order: 6
 
 ## PUT /projects/{slug}/links
 
-**Summary:** Update project external links
 
 Updates issue tracker, source code, wiki, Discord links. Partial updates supported.
 
-### Authentication
-
-Requires authentication.
+> **Authentication:** Requires a Bearer token (`Authorization: Bearer YOUR_TOKEN`).
 
 ### Example Request
 

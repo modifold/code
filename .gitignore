@@ -71,6 +71,9 @@ argus/
 /proteus/
 /monitoring/
 
+cronus-old/
+cronus/target/
+
 # Local agent state.
 AGENTS.md
 DESIGN.md

@@ -6,13 +6,10 @@ order: 13
 
 ## PUT /projects/{slug}/gallery/{galleryId}
 
-**Summary:** Update gallery image
 
 Updates title, description, order, featured status or replaces the image.
 
-### Authentication
-
-Requires authentication.
+> **Authentication:** Requires a Bearer token (`Authorization: Bearer YOUR_TOKEN`).
 
 ### Example Request
 
@@ -50,7 +47,7 @@ Status: `200`
 ```json
 {
   "success": true,
-  "message": "Request completed successfully"
+  "message": "Gallery image updated"
 }
 ```
 
