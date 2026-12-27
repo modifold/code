@@ -1,6 +1,6 @@
 ---
 title: Modifold Documentation
-description: Developer documentation for the Modifold API and Modpack format.
+description: Developer documentation for the Modifold API.
 hideHeader: true
 ---
 <section class="home-hero">
@@ -21,10 +21,6 @@ hideHeader: true
     <a class="home-card" href="/api/users/overview">
         <strong>Users &amp; Tags</strong>
         <span>User profiles, creator support links, and active Hytale game versions.</span>
-    </a>
-    <a class="home-card" href="/launcher/mfpack-format">
-        <strong>Modpack Format (.mfpack)</strong>
-        <span>Archive structure, manifest fields, optional files, and CDN allowlist rules.</span>
     </a>
 </div>
 
@@ -49,7 +45,7 @@ Public read endpoints do not require a token. Creating, modifying, or deleting r
 Authorization: Bearer YOUR_TOKEN
 ```
 
-- **API tokens (`mf_`):** long-lived tokens for bots, scripts, launchers, and CI/CD. Create and revoke them in [API settings](https://modifold.com/settings/api).
+- **API tokens (`mf_`):** long-lived tokens for bots, scripts, and CI/CD. Create and revoke them in [API settings](https://modifold.com/settings/api).
 - **JWT tokens:** short-lived session tokens issued by web login (`authToken`).
 
 ## Rate Limiting

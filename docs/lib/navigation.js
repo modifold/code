@@ -27,10 +27,6 @@ export function prettyLabel(segment) {
         return 'Guides';
     }
 
-    if(segment === 'launcher') {
-        return 'Modifold Launcher';
-    }
-
     return segment.split('-').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
 }
 
