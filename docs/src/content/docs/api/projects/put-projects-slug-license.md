@@ -42,7 +42,7 @@ curl -X PUT "https://api.modifold.com/projects/example-project/license" \
 
 | Field | Type | Required | Description |
 | --- | --- | --- | --- |
-| license_id | string | no | License identifier (SPDX or custom) |
+| license_id | string | no | Validated SPDX license identifier (or `ARR` / custom) |
 | license_name | string | no | Human-readable license name |
 
 ### Responses

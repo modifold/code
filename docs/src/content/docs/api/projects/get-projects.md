@@ -1,6 +1,6 @@
 ---
 title: Search projects
-description: Get list of approved projects (mods/modpacks)
+description: Get list of approved projects (mods, worlds, prefabs)
 order: 1
 ---
 
@@ -22,7 +22,7 @@ For backward compatibility, the legacy `loaders` query parameter is ignored.
 
 | Name | In | Type | Required | Description |
 | --- | --- | --- | --- | --- |
-| type | query | string | no | Project type filter ("mod" or "modpack")<br>Allowed values: `mod`, `modpack` |
+| type | query | string | no | Project type filter<br>Allowed values: `mod`, `world`, `prefab` |
 | sort | query | string | no | Sorting method - by downloads count (default) or creation date<br>Allowed values: `downloads`, `recent`<br>Default: `downloads` |
 | search | query | string | no | Search by project title (partial match) |
 | tags | query | string | no | Comma-separated list of tags (example: "Adventure,Optimization") |

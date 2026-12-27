@@ -7,7 +7,7 @@ order: 7
 ## PUT /projects/{slug}/icon
 
 
-Replaces the project icon with a new image file.
+Replaces the project icon with a new image file and automatically extracts and returns the dominant `color` hex value.
 
 > **Authentication:** Requires a Bearer token (`Authorization: Bearer YOUR_TOKEN`).
 

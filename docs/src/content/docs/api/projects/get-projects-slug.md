@@ -10,8 +10,6 @@ order: 15
 Returns complete information about a project including metadata, versions, gallery images, team members, and like status.
 Some fields (is_liked) depend on authentication.
 
-The same endpoint is also available at `/v1/projects/{slug}`.
-
 ### Example Request
 
 ```bash
@@ -195,7 +193,7 @@ Status: `200`
 | --- | --- | --- |
 | id | string | Permanent project ID |
 | slug | string | Human-readable project slug |
-| project_type | string | `mod`, `modpack`, `map`, or `prefab` |
+| project_type | string | `mod`, `world`, or `prefab` |
 | title | string | Project display title |
 | summary | string | Short project summary |
 | description | string | Full markdown project description |

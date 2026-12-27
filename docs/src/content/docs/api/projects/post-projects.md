@@ -1,13 +1,13 @@
 ---
 title: Create a project
-description: Create a new project (mod/modpack)
+description: Create a new project (mod, world, or prefab)
 order: 2
 ---
 
 ## POST /projects
 
 
-Creates a new project (mods or modpacks).
+Creates a new project (mod, world, or prefab).
 Requires authentication (JWT or API token starting with mf_).
 Uploads an icon file and creates project directory structure.
 
@@ -32,7 +32,7 @@ curl -X POST "https://api.modifold.com/projects" \
 | title | string | yes | Project title (used to generate slug)<br>Min length: `3`<br>Max length: `100` |
 | summary | string | yes | Short description of the project<br>Max length: `256` |
 | visibility | string | no | Project visibility level<br>Allowed values: `public`, `unlisted`, `private`<br>Default: `public` |
-| project_type | string | yes | Type of project<br>Allowed values: `mod`, `modpack` |
+| project_type | string | yes | Type of project<br>Allowed values: `mod`, `world`, `prefab` |
 | icon | string (binary) | no | Project icon image (JPEG, PNG, GIF, WebP)<br>Format: `binary` |
 
 ### Example Response
