@@ -126,6 +126,7 @@ services:
         condition: service_healthy
 
   cronus:
+    image: ${CRONUS_IMAGE:-ghcr.io/modifold/cronus:latest}
     build:
       context: ./cronus
       dockerfile: Dockerfile
@@ -196,6 +197,7 @@ services:
       retries: 12
 
   async-worker:
+    image: ${CRONUS_IMAGE:-ghcr.io/modifold/cronus:latest}
     build:
       context: ./cronus
       dockerfile: Dockerfile
@@ -259,6 +261,7 @@ services:
       retries: 12
 
   pegasus:
+    image: ${PEGASUS_IMAGE:-ghcr.io/modifold/pegasus:latest}
     build:
       context: ./pegasus
       dockerfile: Dockerfile
@@ -291,6 +294,7 @@ services:
       retries: 12
 
   docs:
+    image: ${DOCS_IMAGE:-ghcr.io/modifold/docs:latest}
     build:
       context: ./docs
       dockerfile: Dockerfile
