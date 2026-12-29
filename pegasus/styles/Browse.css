@@ -197,10 +197,6 @@
 .browse-category-exclude:active {
 	transform: scale(.95);
 }
-.browse-category-exclude:focus-visible {
-	outline: 2px solid var(--theme-color-link);
-	outline-offset: -2px;
-}
 @media (prefers-reduced-motion: reduce) {
 	.browse-category-exclude {
 		transition: none;
@@ -235,12 +231,6 @@
 
 .browse-filters-open .cookie-banner {
 	visibility: hidden;
-}
-.browse-mobile-filters:focus-visible,
-.browse-selected-filters--mobile button:focus-visible,
-.browse-filters-modal button:focus-visible {
-	outline: 2px solid var(--theme-color-link);
-	outline-offset: 2px;
 }
 .browse-filters-modal .modal-window {
 	grid-template-rows: var(--header-height) minmax(0, 1fr) auto;
