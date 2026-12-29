@@ -1,12 +1,15 @@
 use crate::{
-	clients::db::{row_i64, row_opt_i64, row_str},
+	clients::{
+		clickhouse::ClickHouseClient,
+		db::{row_i64, row_opt_i64, row_str},
+	},
 	error::AppError,
 	routes::discover::get_weekly_download_counts,
 	state::AppState,
 	utils::cache::{get_cache_json, set_cache_json},
 };
 use serde::{Deserialize, Serialize};
-use serde_json::json;
+use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -27,6 +30,50 @@ pub struct BaseProjectSignals {
 	pub views_14d: i64,
 	pub clicks_14d: i64,
 	pub weekly_downloads: i64,
+}
+
+fn parse_ch_i64(value: Option<&Value>) -> i64 {
+	value
+		.and_then(|v| v.as_i64().or_else(|| v.as_str()?.parse().ok()))
+		.unwrap_or(0)
+		.max(0)
+}
+
+/* dedupe per (project_id, day_utc, viewer) so repeated impressions or clicks without a view don't skew ctr */
+pub(crate) async fn fetch_recommendation_events_14d(ch: &ClickHouseClient) -> Vec<(String, i64, i64)> {
+	let sql = "SELECT \
+		  project_id, \
+		  countIf(was_seen > 0) AS views, \
+		  countIf(was_seen > 0 AND was_clicked > 0) AS clicks \
+		FROM ( \
+		  SELECT \
+		    project_id, \
+		    day_utc, \
+		    viewer, \
+		    max(seen) AS was_seen, \
+		    max(clicked) AS was_clicked \
+		  FROM recommendation_events \
+		  WHERE day_utc >= toDate(now('UTC')) - INTERVAL 14 DAY \
+		  GROUP BY project_id, day_utc, viewer \
+		) \
+		GROUP BY project_id \
+		FORMAT JSON";
+
+	match ch.query_json(sql).await {
+		Ok(rows) => rows
+			.into_iter()
+			.filter_map(|r| {
+				let pid = r.get("project_id")?.as_str()?.trim().to_string();
+				if pid.is_empty() {
+					return None;
+				}
+				let views = parse_ch_i64(r.get("views"));
+				let clicks = parse_ch_i64(r.get("clicks"));
+				Some((pid, views, clicks))
+			})
+			.collect(),
+		Err(_) => Vec::new(),
+	}
 }
 
 pub async fn refresh_base_signals(state: &AppState) -> Result<HashMap<String, BaseProjectSignals>, AppError> {
@@ -51,15 +98,20 @@ pub async fn refresh_base_signals(state: &AppState) -> Result<HashMap<String, Ba
 	)
 	.fetch_all(&state.db);
 
-	let events_fut = sqlx::query(
-		"SELECT project_id, \
-		   COUNT(seen_at) AS views, \
-		   COUNT(IF(seen_at IS NOT NULL, clicked_at, NULL)) AS clicks \
-		 FROM recommendation_events \
-		 WHERE day_utc >= UTC_DATE() - INTERVAL 14 DAY \
-		 GROUP BY project_id",
-	)
-	.fetch_all(&state.db);
+	let events_fut = async {
+		match state.clickhouse.as_ref() {
+			Some(ch) => tokio::time::timeout(
+				Duration::from_secs(3),
+				fetch_recommendation_events_14d(ch),
+			)
+			.await
+			.unwrap_or_else(|_| {
+				tracing::warn!("ClickHouse recommendation_events query timed out");
+				Vec::new()
+			}),
+			None => Vec::new(),
+		}
+	};
 
 	let slugs_fut = sqlx::query(
 		"SELECT id, slug FROM projects WHERE status = 'approved' AND is_archived = 0 AND visibility = 'public'",
@@ -91,11 +143,10 @@ pub async fn refresh_base_signals(state: &AppState) -> Result<HashMap<String, Ba
 		entry.releases_30d = row_i64(&row, "frequency");
 	}
 
-	for row in events_res? {
-		let pid = row_str(&row, "project_id");
+	for (pid, views, clicks) in events_res {
 		let entry = map.entry(pid).or_default();
-		entry.views_14d = row_i64(&row, "views");
-		entry.clicks_14d = row_i64(&row, "clicks");
+		entry.views_14d = views;
+		entry.clicks_14d = clicks;
 	}
 
 	if !weekly_rows.is_empty() {
@@ -150,4 +201,17 @@ pub async fn get_base_signals(state: &AppState) -> Result<HashMap<String, BasePr
 	}
 
 	refresh_base_signals(state).await
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn parse_ch_i64_accepts_json_numbers_and_clickhouse_uint64_strings() {
+		assert_eq!(parse_ch_i64(Some(&json!(42))), 42);
+		assert_eq!(parse_ch_i64(Some(&json!("12345"))), 12345);
+		assert_eq!(parse_ch_i64(Some(&json!(-5))), 0);
+		assert_eq!(parse_ch_i64(None), 0);
+	}
 }

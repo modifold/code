@@ -5,7 +5,7 @@ use crate::{
 	utils::{
 		downloads::{has_trusted_download_page_origin, is_bot_ua},
 		pagination::decode_cursor,
-		project_search::PUBLIC_PROJECT_CONDITION,
+		telemetry::RecommendationEventRow,
 	},
 };
 use actix_web::{get, post, web, HttpRequest, HttpResponse};
@@ -77,18 +77,14 @@ async fn track(
 	let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes()).map_err(AppError::internal)?;
 	let day = now.date_naive();
 	mac.update(format!("rec:{day}:{}:{ip}:{ua}", id.as_str()).as_bytes());
-	let viewer = mac.finalize().into_bytes().to_vec();
-	let column = if body.click { "clicked_at" } else { "seen_at" };
-	let sql = format!(
-		"INSERT INTO recommendation_events(project_id,day_utc,viewer,{column})
-		SELECT p.id,?,?,UTC_TIMESTAMP() FROM projects p WHERE p.id=? AND {PUBLIC_PROJECT_CONDITION}
-		ON DUPLICATE KEY UPDATE {column}=COALESCE({column},UTC_TIMESTAMP())"
-	);
-	sqlx::query(&sql)
-		.bind(day)
-		.bind(viewer)
-		.bind(id.as_str())
-		.execute(&state.db)
-		.await?;
+	let digest = mac.finalize().into_bytes();
+	let viewer = u64::from_be_bytes(digest[..8].try_into().unwrap());
+	state.telemetry.record_recommendation_event(RecommendationEventRow {
+		day_utc: day.format("%Y-%m-%d").to_string(),
+		project_id: id.into_inner(),
+		viewer,
+		seen: if body.click { 0 } else { 1 },
+		clicked: if body.click { 1 } else { 0 },
+	});
 	Ok(HttpResponse::NoContent().finish())
 }

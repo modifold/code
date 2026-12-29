@@ -16,7 +16,6 @@ use std::time::{Duration, Instant};
 
 const CLEANUP_BATCH_SIZE: i64 = 1000;
 const COMPLETED_JOB_RETENTION_DAYS: i64 = 14;
-const RECOMMENDATION_EVENTS_RETENTION_DAYS: i64 = 30;
 const CLEANUP_INTERVAL: Duration = Duration::from_secs(10 * 60);
 const ARGUS_RECOVERY_INTERVAL: Duration = Duration::from_secs(60);
 const SEARCH_SYNC_INTERVAL: Duration = Duration::from_secs(5 * 60);
@@ -83,20 +82,6 @@ pub async fn cleanup_notifications(state: &AppState) -> Result<(), AppError> {
 		.bind(CLEANUP_BATCH_SIZE)
 		.execute(&mut *conn)
 		.await?;
-
-		/*
-			prune recommendation impression/click events older than 30 days
-			ranking only reads the last 14 days so older rows are dead weight
-		*/
-		let _ = sqlx::query(
-			"DELETE FROM recommendation_events \
-			 WHERE day_utc < UTC_DATE() - INTERVAL ? DAY \
-			 ORDER BY day_utc ASC LIMIT ?",
-		)
-		.bind(RECOMMENDATION_EVENTS_RETENTION_DAYS)
-		.bind(CLEANUP_BATCH_SIZE)
-		.execute(&mut *conn)
-		.await;
 
 		Ok::<(), AppError>(())
 	}
