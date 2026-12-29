@@ -1237,7 +1237,6 @@ pub async fn get_project_detail(
 			"SELECT \
 			 (SELECT COUNT(*) FROM subs WHERE userid = ?) AS subscribers, \
 			 (SELECT id FROM subs WHERE userid = ? AND author_id = ? LIMIT 1) AS subscriptionId, \
-			 (SELECT COUNT(*) FROM project_likes WHERE project_id = ?) AS followersCount, \
 			 (SELECT 1 FROM project_likes WHERE project_id = ? AND user_id = ? LIMIT 1) AS isLiked, \
 			 (SELECT COUNT(*) FROM project_issues WHERE project_id = ?) AS issuesCount, \
 			 (SELECT COUNT(*) FROM projects WHERE user_id = ? AND status = 'approved') AS totalProjects, \
@@ -1246,7 +1245,6 @@ pub async fn get_project_detail(
 		.bind(owner_id)
 		.bind(owner_id)
 		.bind(uid)
-		.bind(&pid)
 		.bind(&pid)
 		.bind(uid)
 		.bind(&pid)
@@ -1293,7 +1291,7 @@ pub async fn get_project_detail(
 		.collect();
 
 	let agg = agg_row?;
-	let followers_count = row_i64(&agg, "followersCount");
+	let followers_count = row_i64(&p, "followers").max(0);
 	let is_liked = row_opt_i64(&agg, "isLiked").is_some();
 	let issues_count = row_i64(&agg, "issuesCount");
 	let total_projects = row_i64(&agg, "totalProjects");

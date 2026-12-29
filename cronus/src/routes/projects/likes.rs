@@ -51,7 +51,7 @@ pub async fn like_project(
 
 	bump_cache_generation(&state.redis, "projects").await;
 	bump_cache_generation(&state.redis, &format!("user_likes:{uid}")).await;
-	sqlx::query("UPDATE projects SET followers = followers + 1 WHERE id = ?")
+	sqlx::query("UPDATE projects SET followers = GREATEST(COALESCE(followers, 0), 0) + 1 WHERE id = ?")
 		.bind(&pid)
 		.execute(&state.db)
 		.await?;
@@ -71,7 +71,7 @@ pub async fn like_project(
 		.await?;
 	}
 
-	let count_row = sqlx::query("SELECT COUNT(*) AS followers FROM project_likes WHERE project_id = ?")
+	let count_row = sqlx::query("SELECT GREATEST(COALESCE(followers, 0), 0) AS followers FROM projects WHERE id = ?")
 		.bind(&pid)
 		.fetch_one(&state.db)
 		.await?;
@@ -118,18 +118,21 @@ pub async fn unlike_project(
 		return Err(AppError::bad_request("You have not liked this project"));
 	}
 
-	sqlx::query("DELETE FROM project_likes WHERE project_id = ? AND user_id = ?")
+	let deleted = sqlx::query("DELETE FROM project_likes WHERE project_id = ? AND user_id = ?")
 		.bind(&pid)
 		.bind(uid)
 		.execute(&state.db)
-		.await?;
+		.await?
+		.rows_affected();
 
 	bump_cache_generation(&state.redis, "projects").await;
 	bump_cache_generation(&state.redis, &format!("user_likes:{uid}")).await;
-	sqlx::query("UPDATE projects SET followers = followers - 1 WHERE id = ?")
-		.bind(&pid)
-		.execute(&state.db)
-		.await?;
+	if deleted > 0 {
+		sqlx::query("UPDATE projects SET followers = GREATEST(COALESCE(followers, 0) - 1, 0) WHERE id = ?")
+			.bind(&pid)
+			.execute(&state.db)
+			.await?;
+	}
 
 	if owner_id > 0 && owner_id != uid {
 		sqlx::query(
@@ -144,7 +147,7 @@ pub async fn unlike_project(
 		.await?;
 	}
 
-	let count_row = sqlx::query("SELECT COUNT(*) AS followers FROM project_likes WHERE project_id = ?")
+	let count_row = sqlx::query("SELECT GREATEST(COALESCE(followers, 0), 0) AS followers FROM projects WHERE id = ?")
 		.bind(&pid)
 		.fetch_one(&state.db)
 		.await?;

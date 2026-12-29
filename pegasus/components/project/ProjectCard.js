@@ -50,13 +50,20 @@ export default function ProjectCard({ project, maxTags = 5, actions = null, rela
         }
     };
 
-    const canShowFooter = hasTags || showLikeButton;
+    const likeButton = showLikeButton ? (
+        <ProjectLikeButton
+            project={project}
+            liked={liked}
+            isSkeleton={Boolean(project?.isSkeleton)}
+            onStateChange={handleLikeStateChange}
+        />
+    ) : null;
 
     return (
         <div className="new-project-card" id={project.slug} ref={cardRef}>
             <Link prefetch={false} className="new-project-card__overlay" skullet-ignore="" href={getProjectPath(project)} onClick={() => recordRecommendation(project, true)} aria-label={project.title} />
 
-            <div className="new-project-card__main" style={{ display: "flex", gap: "12px", paddingTop: "16px", paddingRight: "16px", paddingLeft: "16px", paddingBottom: canShowFooter ? undefined : "16px" }}>
+            <div className="new-project-card__main" style={{ display: "flex", gap: "12px", paddingTop: "16px", paddingRight: "16px", paddingLeft: "16px", paddingBottom: hasTags ? undefined : "16px" }}>
                 <img className="new-project-icon" alt={t("projectIconAlt", { title: project.title })} src={project.icon_url || "/images/no-project-icon.svg"} />
 
                 <div className="new-project-info">
@@ -112,6 +119,8 @@ export default function ProjectCard({ project, maxTags = 5, actions = null, rela
                                 <span>{updated?.relative}</span>
                             </Tooltip>
                         </div>
+
+                        {!hasTags && likeButton}
                     </div>
                 </div>
 
@@ -122,28 +131,17 @@ export default function ProjectCard({ project, maxTags = 5, actions = null, rela
                 )}
             </div>
 
-            {canShowFooter && (
+            {hasTags && (
                 <div className="new-project-tags new-project-tags--card" style={{ padding: "8px 16px" }}>
-                    {hasTags && (
-                        <>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-tags-icon lucide-tags">
-                                <path d="M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z"/>
-                                <path d="M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193"/>
-                                <circle cx="10.5" cy="6.5" r=".5" fill="currentColor"/>
-                            </svg>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-tags-icon lucide-tags">
+                        <path d="M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z"/>
+                        <path d="M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193"/>
+                        <circle cx="10.5" cy="6.5" r=".5" fill="currentColor"/>
+                    </svg>
 
-                            <ProjectTags limit={maxTags} tags={project.tags} />
-                        </>
-                    )}
+                    <ProjectTags limit={maxTags} tags={project.tags} />
 
-                    {showLikeButton && (
-                        <ProjectLikeButton
-                            project={project}
-                            liked={liked}
-                            isSkeleton={Boolean(project?.isSkeleton)}
-                            onStateChange={handleLikeStateChange}
-                        />
-                    )}
+                    {likeButton}
                 </div>
             )}
         </div>
