@@ -48,6 +48,32 @@ pub fn tag_similarity(source: &[String], candidate: &[String]) -> f64 {
 	(overlap / union + primary_match).clamp(0.0, 1.0)
 }
 
+/* pick diverse authors first (up to MAX_PER_AUTHOR each), then backfill remaining slots if fewer authors exist */
+fn select_diverse_ids(scored: Vec<(String, i64, bool, f64)>, limit: usize) -> Vec<String> {
+	let mut selected_ids = Vec::with_capacity(limit);
+	let mut overflow_ids = Vec::new();
+	let mut author_counts: HashMap<i64, usize> = HashMap::new();
+
+	for (id, owner, _, _) in scored {
+		let count = author_counts.entry(owner).or_insert(0);
+		if *count < MAX_PER_AUTHOR {
+			*count += 1;
+			selected_ids.push(id);
+			if selected_ids.len() >= limit {
+				break;
+			}
+		} else {
+			overflow_ids.push(id);
+		}
+	}
+
+	if selected_ids.len() < limit {
+		selected_ids.extend(overflow_ids.into_iter().take(limit - selected_ids.len()));
+	}
+
+	selected_ids
+}
+
 pub async fn get_similar_projects(
 	state: &AppState,
 	slug_or_id: &str,
@@ -75,7 +101,7 @@ pub async fn get_similar_projects(
 	let project_type = row_str(&source, "project_type");
 	let source_tags = parse_tags_set(row_opt_str(&source, "tags").as_deref());
 
-	let cache_key = format!("discovery:similar:v1:{source_id}:{safe_limit}");
+	let cache_key = format!("discovery:similar:v2:{source_id}:{safe_limit}");
 	if let Some(cached) = state.single_flight.get_cached(&cache_key) {
 		if let Ok(list) = serde_json::from_value::<Vec<Value>>(cached) {
 			return Ok(list);
@@ -146,28 +172,14 @@ pub async fn get_similar_projects(
 		scored.push((id, owner, sim > 0.0, combined));
 	}
 
-	/*
-		prefer projects with real category overlap first, then backfill with top same-type projects if short
-	*/
+	/* prefer projects with real category overlap first, then backfill with top same-type projects if short */
 	scored.sort_by(|a, b| {
 		b.2.cmp(&a.2)
 			.then(b.3.total_cmp(&a.3))
 			.then(a.0.cmp(&b.0))
 	});
 
-	let mut selected_ids = Vec::with_capacity(safe_limit);
-	let mut author_counts: HashMap<i64, usize> = HashMap::new();
-	for (id, owner, _, _) in scored {
-		let count = author_counts.entry(owner).or_insert(0);
-		if *count >= MAX_PER_AUTHOR {
-			continue;
-		}
-		*count += 1;
-		selected_ids.push(id);
-		if selected_ids.len() >= safe_limit {
-			break;
-		}
-	}
+	let selected_ids = select_diverse_ids(scored, safe_limit);
 
 	if selected_ids.is_empty() {
 		return Ok(Vec::new());
@@ -276,5 +288,20 @@ mod tests {
 		assert_eq!(tag_similarity(&src, &none), 0.0);
 		assert!(tag_similarity(&src, &exact) > tag_similarity(&src, &partial));
 		assert!(tag_similarity(&src, &partial) > 0.0);
+	}
+
+	#[test]
+	fn select_diverse_ids_caps_authors_then_backfills_to_limit() {
+		let scored = vec![
+			("shit1".into(), 1, true, 0.9),
+			("shit2".into(), 1, true, 0.8),
+			("shit3".into(), 1, true, 0.7),
+			("shit4".into(), 1, true, 0.6),
+			("poo".into(), 2, true, 0.5),
+		];
+		assert_eq!(
+			select_diverse_ids(scored, 4),
+			vec!["shit1", "shit2", "poo", "shit3"]
+		);
 	}
 }

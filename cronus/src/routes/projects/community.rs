@@ -34,7 +34,7 @@ async fn similar(
 	let projects = crate::utils::recommendations::get_similar_projects(
 		&state,
 		&slug,
-		query.limit.unwrap_or(6),
+		query.limit.unwrap_or(10),
 	)
 	.await?;
 	Ok(HttpResponse::Ok()

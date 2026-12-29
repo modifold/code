@@ -14,7 +14,7 @@ export default function SimilarProjects({ project }) {
 		queryKey: ["projects", "similar", slug],
 		queryFn: async ({ signal }) => {
 			const { data } = await apiClient.get(`/projects/${encodeURIComponent(slug)}/similar`, {
-				params: { limit: 6 },
+				params: { limit: 10 },
 				signal,
 			});
 			return Array.isArray(data?.projects) ? data.projects : [];
