@@ -500,12 +500,40 @@
 	overflow: hidden;
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
+	gap: 14px;
 	padding-top: 0;
 	transition: padding-top 220ms cubic-bezier(.22, 1, .36, 1);
 }
 .project-installation__body--open .project-installation__inner {
-	padding-top: 12px;
+	padding-top: 14px;
+}
+.project-installation__note {
+	margin: 0;
+	padding: 10px 12px;
+	border-radius: 10px;
+	background: var(--theme-color-background);
+	color: var(--theme-color-text-secondary);
+	font-size: 14px;
+	line-height: 1.45;
+}
+.project-installation__em {
+	font-weight: 500;
+	color: var(--theme-color-text-primary);
+}
+.project-installation__code {
+	display: inline;
+	padding: 1px 6px;
+	border-radius: 6px;
+	background: var(--theme-color-button-minimal);
+	font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	font-size: 14px;
+	color: var(--theme-color-text-primary);
+}
+.project-installation__links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px;
+	font-size: 15px;
 }
 .project-installation a {
 	color: var(--theme-color-link);

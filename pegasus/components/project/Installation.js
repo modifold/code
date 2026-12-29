@@ -5,13 +5,24 @@ import { useTranslations } from "next-intl";
 import Link from "@/components/ui/AppLink";
 import { getProjectPath } from "@/utils/projectRoutes";
 
+const RICH_TAGS = {
+	c: (chunks) => <code className="project-installation__code">{chunks}</code>,
+	b: (chunks) => <span className="project-installation__em">{chunks}</span>,
+};
+
 export default function Installation({ project }) {
 	const t = useTranslations("Discovery");
 	const [isOpen, setIsOpen] = useState(false);
 	const panelId = useId();
 	const wiki = project.wiki_url || project.hytale_wiki_url;
+	const hasWiki = Boolean(wiki && /^https?:\/\//i.test(wiki));
 	const type = project.is_library ? "library" : project.project_type;
-	const linkTabIndex = isOpen ? undefined : -1;
+	const kind = ["mod", "library", "world", "prefab"].includes(type) ? type : "other";
+	const stepPrefix = kind === "library" ? "mod" : kind;
+	const stepKeys = kind === "other"
+		? ["otherStep1", "otherStep2"]
+		: [`${stepPrefix}Step1`, `${stepPrefix}Step2`, `${stepPrefix}Step3`];
+	const focusTabIndex = isOpen ? undefined : -1;
 
 	return (
 		<section className="content content--padding project-installation">
@@ -25,15 +36,23 @@ export default function Installation({ project }) {
 
 			<div id={panelId} className={`project-installation__body${isOpen ? " project-installation__body--open" : ""}`} aria-hidden={!isOpen}>
 				<div className="project-installation__inner">
+					{kind === "library" && (
+						<p className="project-installation__note">{t("installGuide.libraryNote")}</p>
+					)}
+
 					<ol>
-						<li>{t("check")} <Link href={getProjectPath(project, "/versions")} tabIndex={linkTabIndex}>{t("versions")}</Link></li>
-
-						<li>{t(["mod", "world", "library"].includes(type) ? type : "other")}</li>
-
-						{(type === "mod" || type === "library") && <li>{t("server")} <a href="https://support.hytale.com/hc/en-us/articles/45326769420827-Hytale-Server-Manual" target="_blank" rel="noopener noreferrer" tabIndex={linkTabIndex}>{t("manual")}</a></li>}
+						{stepKeys.map((key) => (
+							<li key={key}>{t.rich(`installGuide.${key}`, RICH_TAGS)}</li>
+						))}
 					</ol>
 
-					{wiki && /^https?:\/\//i.test(wiki) && <a href={wiki} target="_blank" rel="noopener noreferrer" tabIndex={linkTabIndex}>{t("wiki")}</a>}
+					<div className="project-installation__links">
+						<Link href={getProjectPath(project, "/versions")} tabIndex={focusTabIndex}>{t("versions")}</Link>
+
+						{hasWiki && (
+							<a href={wiki} target="_blank" rel="noopener noreferrer" tabIndex={focusTabIndex}>{t("wiki")}</a>
+						)}
+					</div>
 				</div>
 			</div>
 		</section>

@@ -36,16 +36,26 @@
     },
     "install": "Como instalar",
     "versions": "Versões e downloads",
-    "check": "Escolha uma versão compatível, confira as dependências e baixe o arquivo.",
-    "mod": "No mundo local, siga as instruções do autor e confira se o mod está ativo.",
-    "library": "Confira a versão exigida pelo mod e siga as instruções dele.",
-    "world": "Faça backup dos jogos salvos. Confira a estrutura do arquivo e siga as instruções do autor para o mundo.",
-    "other": "Siga as instruções do autor para este formato.",
-    "server": "No servidor dedicado, coloque o mod de servidor .jar ou .zip pronto para uso em mods/. Para outros formatos, consulte o autor.",
-    "manual": "Manual do Hytale",
-    "wiki": "Wiki do projeto"
+    "wiki": "Wiki do projeto",
+    "installGuide": {
+      "libraryNote": "Esta é uma biblioteca técnica — ela não adiciona conteúdo sozinha. Instale junto com o mod que a exige e ative-a também nas configurações do mundo.",
+      "modStep1": "Baixe uma versão compatível em <c>.jar</c> ou <c>.zip</c> (não extraia o arquivo, a menos que o autor peça).",
+      "modStep2": "Feche o Hytale e coloque o arquivo em <c>UserData/Mods</c>. O jeito mais rápido de abrir é em <b>Hytale Launcher → Settings → Open directory</b>.",
+      "modStep3": "Abra o Hytale, vá em <b>Worlds → Settings</b> no seu mundo → <b>Mods</b>, ative a chave deste mod e salve.",
+      "worldStep1": "Baixe o arquivo do mundo e <b>extraia</b> para obter a pasta do mundo.",
+      "worldStep2": "Abra <c>UserData/Saves</c> pelo <b>Hytale Launcher → Settings → Open directory</b> e copie a pasta extraída lá dentro (faça backup antes de substituir).",
+      "worldStep3": "Inicie o Hytale — o mundo aparecerá na lista <b>Worlds</b>.",
+      "prefabStep1": "Baixe o arquivo <c>.prefab.json</c> (se estiver compactado, extraia primeiro).",
+      "prefabStep2": "Abra <c>UserData/Saves/[seu mundo]/prefabs/</c> (crie a pasta <c>prefabs</c> em minúsculas se não existir) e coloque o arquivo lá.",
+      "prefabStep3": "Entre nesse mundo no modo Criativo, abra as ferramentas (<c>B</c>) → <b>Prefab List</b> → troque de <b>Assets</b> para <b>Server</b> e escolha o prefab.",
+      "otherStep1": "Escolha uma versão compatível, confira as dependências e baixe o arquivo.",
+      "otherStep2": "Siga as instruções do autor para este formato."
+    }
   },
-  "AppError": {"title": "Não foi possível carregar a página", "retry": "Tentar novamente"},
+  "AppError": {
+    "title": "Não foi possível carregar a página",
+    "retry": "Tentar novamente"
+  },
   "pageTitle": {
     "discover": "Descobrir conteúdo — Modifold",
     "mods": "Mods — Modifold",
@@ -70,8 +80,12 @@
       }
     },
     "close": "Fechar",
-    "discardDraft": {"title": "Descartar alterações?", "continue": "Continuar editando", "discard": "Descartar alterações"},
-	"nameEmoji": "Os nomes não podem conter emojis.",
+    "discardDraft": {
+      "title": "Descartar alterações?",
+      "continue": "Continuar editando",
+      "discard": "Descartar alterações"
+    },
+    "nameEmoji": "Os nomes não podem conter emojis.",
     "downloadsTooltip": "{count, plural, one {# download} other {# downloads}}"
   },
   "Header": {
@@ -603,21 +617,120 @@
     "importFromCurseForge": "Transferir um projeto de outra plataforma"
   },
   "CurseForgeImportModal": {
-    "title": "Transferir do CurseForge", "close": "Fechar", "methodLabel": "Forma de transferência",
-    "methods": { "profile": "Perfil", "links": "Por link" },
-    "validation": { "validProfile": "O link está correto", "invalidProfile": "Cole um link para o seu perfil do CurseForge", "validProject": "O link está correto", "invalidProject": "Cole um link para um projeto de Hytale no CurseForge" },
-    "profile": { "title": "Transferir projetos do seu perfil", "hint": "Cole o link do seu perfil e encontraremos seus projetos.", "placeholder": "https://www.curseforge.com/members/seu-nome" },
-    "links": { "title": "Transferir projetos específicos", "hint": "Cole os links dos projetos que deseja transferir. Você pode transferir até {limit} projetos por vez.", "placeholder": "https://www.curseforge.com/hytale/mods/project-name", "remove": "Remover link", "add": "Adicionar outro link" },
-    "checking": "Verificando…", "continue": "Continuar",
-    "verification": { "title": "Confirme que os projetos são seus", "hint": "Para confirmar seu perfil, adicione o código à descrição de um projeto. Já escolhemos um para a verificação. Os demais aparecerão após a confirmação.", "linksHint": "Adicione o código à descrição de cada projeto selecionado.", "codeLabel": "Código de verificação", "stepOne": "Abra o projeto “<link>{project}</link>” no CurseForge e edite sua descrição.", "linksStepOne": "Abra cada projeto no CurseForge e edite sua descrição.", "stepTwo": "Cole {code} em qualquer parte da descrição e salve as alterações.", "linksStepTwo": "Cole {code} na descrição de cada projeto e salve as alterações.", "stepThree": "Volte aqui e clique em “Adicionei o código”. Você poderá removê-lo após a verificação.", "alternative": "Usamos apenas dados públicos do CurseForge. Você não precisa informar sua senha.", "copy": "Copiar código", "copied": "Código copiado", "copyError": "Não foi possível copiar o código", "expiresIn": "Válido por mais {minutes, plural, one {# minuto} other {# minutos}}", "expired": "O código expirou", "status": { "pending": "O código ainda não foi verificado", "verified": "Código encontrado na descrição", "missing": "Código não encontrado na descrição" }, "checking": "Verificando…", "check": "Adicionei o código" },
+    "title": "Transferir do CurseForge",
+    "close": "Fechar",
+    "methodLabel": "Forma de transferência",
+    "methods": {
+      "profile": "Perfil",
+      "links": "Por link"
+    },
+    "validation": {
+      "validProfile": "O link está correto",
+      "invalidProfile": "Cole um link para o seu perfil do CurseForge",
+      "validProject": "O link está correto",
+      "invalidProject": "Cole um link para um projeto de Hytale no CurseForge"
+    },
+    "profile": {
+      "title": "Transferir projetos do seu perfil",
+      "hint": "Cole o link do seu perfil e encontraremos seus projetos.",
+      "placeholder": "https://www.curseforge.com/members/seu-nome"
+    },
+    "links": {
+      "title": "Transferir projetos específicos",
+      "hint": "Cole os links dos projetos que deseja transferir. Você pode transferir até {limit} projetos por vez.",
+      "placeholder": "https://www.curseforge.com/hytale/mods/project-name",
+      "remove": "Remover link",
+      "add": "Adicionar outro link"
+    },
+    "checking": "Verificando…",
+    "continue": "Continuar",
+    "verification": {
+      "title": "Confirme que os projetos são seus",
+      "hint": "Para confirmar seu perfil, adicione o código à descrição de um projeto. Já escolhemos um para a verificação. Os demais aparecerão após a confirmação.",
+      "linksHint": "Adicione o código à descrição de cada projeto selecionado.",
+      "codeLabel": "Código de verificação",
+      "stepOne": "Abra o projeto “<link>{project}</link>” no CurseForge e edite sua descrição.",
+      "linksStepOne": "Abra cada projeto no CurseForge e edite sua descrição.",
+      "stepTwo": "Cole {code} em qualquer parte da descrição e salve as alterações.",
+      "linksStepTwo": "Cole {code} na descrição de cada projeto e salve as alterações.",
+      "stepThree": "Volte aqui e clique em “Adicionei o código”. Você poderá removê-lo após a verificação.",
+      "alternative": "Usamos apenas dados públicos do CurseForge. Você não precisa informar sua senha.",
+      "copy": "Copiar código",
+      "copied": "Código copiado",
+      "copyError": "Não foi possível copiar o código",
+      "expiresIn": "Válido por mais {minutes, plural, one {# minuto} other {# minutos}}",
+      "expired": "O código expirou",
+      "status": {
+        "pending": "O código ainda não foi verificado",
+        "verified": "Código encontrado na descrição",
+        "missing": "Código não encontrado na descrição"
+      },
+      "checking": "Verificando…",
+      "check": "Adicionei o código"
+    },
     "back": "Voltar",
-    "selection": { "title": "Escolha os projetos", "hint": "Você pode transferir até {limit} projetos por vez.", "clear": "Desmarcar todos", "all": "Selecionar todos", "firstTen": "Selecionar 10", "limitReached": "Você pode transferir até {limit} projetos por vez.", "rejected": "Não foi possível abrir alguns links: {count}.", "alreadyImported": "Já transferido", "nameConflict": "Já existe um projeto com este nome.", "import": "{count, plural, one {Transferir # projeto} other {Transferir # projetos}}" },
-    "starting": "Preparando…", "progress": { "title": "Transferindo projetos", "hint": "{progress}% transferido. Você pode fechar esta janela e continuaremos em segundo plano.", "reconnecting": "A conexão foi interrompida. Reconectando…", "retry": "Tentar novamente", "retrying": "Tentando novamente…" },
-    "result": { "completed": { "title": "Tudo pronto", "hint": "Os projetos foram transferidos e salvos como rascunhos." }, "partial": { "title": "Alguns projetos não foram transferidos", "hint": "Você pode tentar novamente abaixo." }, "failed": { "title": "Não foi possível transferir os projetos", "hint": "Tente transferi-los novamente." } },
-    "stages": { "ready": "Pronto para transferir", "queued": "Começaremos em breve", "metadata": "Transferindo informações do projeto", "icon": "Enviando ícone", "gallery": "Enviando imagens", "versions": "Enviando versões", "completed": "Transferência concluída", "failed": "Não foi possível transferir", "skipped": "Não selecionado" },
-    "status": { "pending": "Começaremos em breve", "queued": "Começaremos em breve", "processing": "Transferindo", "completed": "Transferido", "warning": "Transferido com um aviso", "failed": "Não foi possível transferir" },
-    "errors": { "prepare": "Não foi possível encontrar projetos no CurseForge", "verify": "Não foi possível confirmar que os projetos são seus", "start": "Não foi possível iniciar a transferência", "retry": "Não foi possível transferir o projeto novamente", "progress": "Não foi possível atualizar as informações. Tentaremos novamente automaticamente." },
-    "done": "Concluído", "closeAndContinue": "Fechar"
+    "selection": {
+      "title": "Escolha os projetos",
+      "hint": "Você pode transferir até {limit} projetos por vez.",
+      "clear": "Desmarcar todos",
+      "all": "Selecionar todos",
+      "firstTen": "Selecionar 10",
+      "limitReached": "Você pode transferir até {limit} projetos por vez.",
+      "rejected": "Não foi possível abrir alguns links: {count}.",
+      "alreadyImported": "Já transferido",
+      "nameConflict": "Já existe um projeto com este nome.",
+      "import": "{count, plural, one {Transferir # projeto} other {Transferir # projetos}}"
+    },
+    "starting": "Preparando…",
+    "progress": {
+      "title": "Transferindo projetos",
+      "hint": "{progress}% transferido. Você pode fechar esta janela e continuaremos em segundo plano.",
+      "reconnecting": "A conexão foi interrompida. Reconectando…",
+      "retry": "Tentar novamente",
+      "retrying": "Tentando novamente…"
+    },
+    "result": {
+      "completed": {
+        "title": "Tudo pronto",
+        "hint": "Os projetos foram transferidos e salvos como rascunhos."
+      },
+      "partial": {
+        "title": "Alguns projetos não foram transferidos",
+        "hint": "Você pode tentar novamente abaixo."
+      },
+      "failed": {
+        "title": "Não foi possível transferir os projetos",
+        "hint": "Tente transferi-los novamente."
+      }
+    },
+    "stages": {
+      "ready": "Pronto para transferir",
+      "queued": "Começaremos em breve",
+      "metadata": "Transferindo informações do projeto",
+      "icon": "Enviando ícone",
+      "gallery": "Enviando imagens",
+      "versions": "Enviando versões",
+      "completed": "Transferência concluída",
+      "failed": "Não foi possível transferir",
+      "skipped": "Não selecionado"
+    },
+    "status": {
+      "pending": "Começaremos em breve",
+      "queued": "Começaremos em breve",
+      "processing": "Transferindo",
+      "completed": "Transferido",
+      "warning": "Transferido com um aviso",
+      "failed": "Não foi possível transferir"
+    },
+    "errors": {
+      "prepare": "Não foi possível encontrar projetos no CurseForge",
+      "verify": "Não foi possível confirmar que os projetos são seus",
+      "start": "Não foi possível iniciar a transferência",
+      "retry": "Não foi possível transferir o projeto novamente",
+      "progress": "Não foi possível atualizar as informações. Tentaremos novamente automaticamente."
+    },
+    "done": "Concluído",
+    "closeAndContinue": "Fechar"
   },
   "ProjectPage": {
     "previous": "Anterior",
@@ -743,14 +856,14 @@
       "dependenciesTitle": "Dependências obrigatórias"
     },
     "changesTitle": "Mudanças",
-		"changelogEditor": {
-			"edit": "Editar registro de alterações",
-			"placeholder": "Descreva as alterações desta versão…",
-			"discardTitle": "Descartar as alterações?",
-			"discardDescription": "As alterações não foram salvas. Salve-as antes de sair do editor ou descarte-as.",
-			"discard": "Descartar alterações",
-			"keepEditing": "Continuar editando"
-		},
+    "changelogEditor": {
+      "edit": "Editar registro de alterações",
+      "placeholder": "Descreva as alterações desta versão…",
+      "discardTitle": "Descartar as alterações?",
+      "discardDescription": "As alterações não foram salvas. Salve-as antes de sair do editor ou descarte-as.",
+      "discard": "Descartar alterações",
+      "keepEditing": "Continuar editando"
+    },
     "noChanges": "Sem mudanças",
     "filesTitle": "Arquivos",
     "noFiles": "Sem arquivos",
@@ -1139,27 +1252,27 @@
     "clearFilters": "Limpar filtros",
     "clearAllFilters": "Limpar todos os filtros",
     "clearSearch": "Limpar pesquisa",
-	"mobileFilters": {
-		"title": "Filtros",
-		"reset": "Redefinir",
-		"apply": "Aplicar",
-		"close": "Fechar filtros",
-		"selected": "Filtros selecionados",
-		"remove": "Remover filtro: {label}"
-	},
-	"dependencies": {
-		"title": "Depende de",
-		"placeholder": "Pesquisar um projeto...",
-		"searching": "Pesquisando projetos...",
-		"empty": "Nenhum projeto encontrado",
-		"error": "Não foi possível carregar os projetos",
-		"clear": "Limpar filtro de dependência",
-		"types": {
-			"required": "Obrigatória",
-			"optional": "Opcional",
-			"embedded": "Incorporada"
-		}
-	},
+    "mobileFilters": {
+      "title": "Filtros",
+      "reset": "Redefinir",
+      "apply": "Aplicar",
+      "close": "Fechar filtros",
+      "selected": "Filtros selecionados",
+      "remove": "Remover filtro: {label}"
+    },
+    "dependencies": {
+      "title": "Depende de",
+      "placeholder": "Pesquisar um projeto...",
+      "searching": "Pesquisando projetos...",
+      "empty": "Nenhum projeto encontrado",
+      "error": "Não foi possível carregar os projetos",
+      "clear": "Limpar filtro de dependência",
+      "types": {
+        "required": "Obrigatória",
+        "optional": "Opcional",
+        "embedded": "Incorporada"
+      }
+    },
     "placeholders": {
       "search": "Pesquisar",
       "versionSearch": "Pesquisar..."
@@ -1207,19 +1320,19 @@
     "next": "Próximo"
   },
   "CategoryLabels": {
-	"buildings": "Edifícios",
-	"towns_villages": "Cidades e vilas",
-	"castles_forts": "Castelos e fortes",
-	"dungeons": "Masmorras",
-	"ruins": "Ruínas",
-	"rooms_interiors": "Cômodos e interiores",
-	"roads_bridges": "Estradas e pontes",
-	"landscapes": "Paisagens",
-	"plants_trees": "Plantas e árvores",
-	"caves_rocks": "Cavernas e rochas",
-	"mechanisms": "Mecanismos",
-	"npcs_encounters": "NPCs e encontros",
-	"building_kits": "Kits de construção",
+    "buildings": "Edifícios",
+    "towns_villages": "Cidades e vilas",
+    "castles_forts": "Castelos e fortes",
+    "dungeons": "Masmorras",
+    "ruins": "Ruínas",
+    "rooms_interiors": "Cômodos e interiores",
+    "roads_bridges": "Estradas e pontes",
+    "landscapes": "Paisagens",
+    "plants_trees": "Plantas e árvores",
+    "caves_rocks": "Cavernas e rochas",
+    "mechanisms": "Mecanismos",
+    "npcs_encounters": "NPCs e encontros",
+    "building_kits": "Kits de construção",
     "adventure": "Aventura",
     "challenging": "Desafiadores",
     "combat": "Combate",
@@ -1303,14 +1416,14 @@
     "achievements": {
       "title": "Conquistas",
       "receivedAt": "Recebida em: {date}",
-			"visitWebsite": "Visitar {site}",
-			"opensInNewTab": "Abre numa nova aba",
+      "visitWebsite": "Visitar {site}",
+      "opensInNewTab": "Abre numa nova aba",
       "customTitle": "Conquista única",
       "customDescription": "Uma conquista única do criador.",
       "items": {
         "creator_badge": {
           "title": "Creator",
-					"description": "Por publicar 3 projetos e alcançar 500 downloads totais nos seus projetos publicados."
+          "description": "Por publicar 3 projetos e alcançar 500 downloads totais nos seus projetos publicados."
         },
         "staff": {
           "title": "Equipe Modifold",
@@ -2020,7 +2133,11 @@
     "list": {
       "title": "Lista de colaboradores"
     },
-    "status": { "pending": "Pendente", "accepted": "Ativo", "owner": "Autor do projeto" },
+    "status": {
+      "pending": "Pendente",
+      "accepted": "Ativo",
+      "owner": "Autor do projeto"
+    },
     "role": {
       "title": "Função no projeto",
       "description": "A função aparece ao lado do colaborador nas configurações e na lista de autores do projeto.",
@@ -2044,9 +2161,9 @@
       "project_edit_version": "Editar versões",
       "project_delete_version": "Excluir versões",
       "project_view_analytics": "Ver análises",
-	  "project_manage_invites": "Gerenciar convites",
-	  "project_edit_members": "Editar colaboradores",
-	  "project_remove_members": "Remover colaboradores",
+      "project_manage_invites": "Gerenciar convites",
+      "project_edit_members": "Editar colaboradores",
+      "project_remove_members": "Remover colaboradores",
       "project_delete": "Excluir projeto"
     },
     "organization": {
@@ -2095,7 +2212,7 @@
     "actions": {
       "invite": "Convidar",
       "inviting": "Convidando...",
-	  "save": "Salvar alterações",
+      "save": "Salvar alterações",
       "remove": "Remove collaborator",
       "removing": "Removing...",
       "cancelInvitation": "Cancel invitation",
@@ -2112,7 +2229,7 @@
     "success": {
       "invited": "Invitation sent to {username}",
       "invitedMany": "{count, plural, one {# convite enviado} other {# convites enviados}}",
-	  "permissionsSaved": "Configurações do colaborador salvas",
+      "permissionsSaved": "Configurações do colaborador salvas",
       "removed": "{username} no longer has access",
       "invitationCancelled": "Invitation for {username} cancelled",
       "ownershipTransferred": "Propriedade transferida para {username}"
@@ -2121,7 +2238,7 @@
       "search": "Could not search users",
       "invite": "Could not send the invitation",
       "inviteMany": "{count, plural, one {Não foi possível convidar # usuário} other {Não foi possível convidar # usuários}}",
-	  "save": "Não foi possível salvar as configurações do colaborador",
+      "save": "Não foi possível salvar as configurações do colaborador",
       "remove": "Could not remove the collaborator",
       "transfer": "Não foi possível transferir a propriedade do projeto",
       "transferConfirmation": "A confirmação não corresponde ao colaborador selecionado",
@@ -2133,7 +2250,7 @@
   },
   "NewsPage": {
     "title": "Blog",
-		"rssFeed": "Feed RSS",
+    "rssFeed": "Feed RSS",
     "featuredArticle": {
       "label": "Artigo em destaque"
     },
@@ -2297,47 +2414,47 @@
     "playersLast14dTooltip": "{count} jogadores usaram este mod nos ultimos 14 dias",
     "projectIconAlt": "Ícone do projeto {title}"
   },
-	"ModerationProjectAnalytics": {
-		"title": "Sobre o projeto",
-		"backToProject": "Voltar ao projeto",
-		"compare": "Comparar com o período anterior",
-		"newVersions": "Novas versões",
-		"updated": "Última atualização",
-		"uploaded": "Data de envio",
-		"selectProject": "Abra o menu de um projeto e escolha «Sobre o projeto».",
-		"invalidDates": "Escolha um período válido de até 366 dias.",
-		"downloads": "Downloads",
-		"views": "Visualizações",
-		"countries": "Países dos downloads",
-		"empty": "Nenhum resultado.",
-		"unavailable": "Estatísticas temporariamente indisponíveis.",
-		"version": "Versão",
-		"versions": "Versões",
-		"unknownCountry": "País desconhecido",
-		"loading": "Carregando…",
-		"forbidden": "Apenas administradores e moderadores podem acessar este relatório.",
-		"projectMissing": "Este projeto não existe mais.",
-		"loadError": "Não foi possível carregar os dados. Tente novamente.",
-		"retry": "Tentar novamente",
-		"previous": "Período anterior",
-		"states": {
-			"draft": "Rascunho",
-			"queued": "Em moderação",
-			"approved": "Publicado",
-			"rejected": "Rejeitado",
-			"public": "Público",
-			"unlisted": "Não listado",
-			"private": "Privado"
-		}
-	},
+  "ModerationProjectAnalytics": {
+    "title": "Sobre o projeto",
+    "backToProject": "Voltar ao projeto",
+    "compare": "Comparar com o período anterior",
+    "newVersions": "Novas versões",
+    "updated": "Última atualização",
+    "uploaded": "Data de envio",
+    "selectProject": "Abra o menu de um projeto e escolha «Sobre o projeto».",
+    "invalidDates": "Escolha um período válido de até 366 dias.",
+    "downloads": "Downloads",
+    "views": "Visualizações",
+    "countries": "Países dos downloads",
+    "empty": "Nenhum resultado.",
+    "unavailable": "Estatísticas temporariamente indisponíveis.",
+    "version": "Versão",
+    "versions": "Versões",
+    "unknownCountry": "País desconhecido",
+    "loading": "Carregando…",
+    "forbidden": "Apenas administradores e moderadores podem acessar este relatório.",
+    "projectMissing": "Este projeto não existe mais.",
+    "loadError": "Não foi possível carregar os dados. Tente novamente.",
+    "retry": "Tentar novamente",
+    "previous": "Período anterior",
+    "states": {
+      "draft": "Rascunho",
+      "queued": "Em moderação",
+      "approved": "Publicado",
+      "rejected": "Rejeitado",
+      "public": "Público",
+      "unlisted": "Não listado",
+      "private": "Privado"
+    }
+  },
   "ModerationPage": {
-		"downloads": {
-			"countries": "Países",
-			"projects": "Projetos",
-			"unknownCountry": "País desconhecido",
-			"unknownProject": "Projeto desconhecido",
-			"tooltip": "{count, plural, one {# download} other {# downloads}}"
-		},
+    "downloads": {
+      "countries": "Países",
+      "projects": "Projetos",
+      "unknownCountry": "País desconhecido",
+      "unknownProject": "Projeto desconhecido",
+      "tooltip": "{count, plural, one {# download} other {# downloads}}"
+    },
     "metadata": {
       "title": "Moderação — Modifold"
     },
@@ -2350,25 +2467,25 @@
       "reports": "Reports",
       "technicalReview": "Technical review"
     },
-		"statistics": {
-			"activity": "Atividade no período",
-			"period": "Período",
-			"days": "{count} dias",
-			"users": "Novos usuários",
-			"projects": "Novos projetos publicados",
-			"versions": "Versões publicadas",
-			"downloads": "Downloads",
-			"change": "{count} em relação ao período anterior",
-			"total": "Total geral: {count}",
-			"loading": "Carregando estatísticas…",
-			"unavailable": "Dados indisponíveis",
-			"empty": "Sem dados para este período",
-			"error": "Não foi possível carregar as estatísticas.",
-			"retry": "Tentar novamente"
-		},
-		"charts": {
-			"approvedProjects": "Novos projetos publicados",
-			"userRegistrations": "Novos usuários",
+    "statistics": {
+      "activity": "Atividade no período",
+      "period": "Período",
+      "days": "{count} dias",
+      "users": "Novos usuários",
+      "projects": "Novos projetos publicados",
+      "versions": "Versões publicadas",
+      "downloads": "Downloads",
+      "change": "{count} em relação ao período anterior",
+      "total": "Total geral: {count}",
+      "loading": "Carregando estatísticas…",
+      "unavailable": "Dados indisponíveis",
+      "empty": "Sem dados para este período",
+      "error": "Não foi possível carregar as estatísticas.",
+      "retry": "Tentar novamente"
+    },
+    "charts": {
+      "approvedProjects": "Novos projetos publicados",
+      "userRegistrations": "Novos usuários",
       "projects": "Projetos",
       "registrations": "Registros",
       "date": "Data: {date}"
@@ -2507,106 +2624,106 @@
     },
     "empty": "No versions in this technical review queue."
   },
-	"UsersModerationPage": {
-		"metadata": {
-			"title": "Moderação de usuários — Modifold"
-		},
-		"tabs": {
-			"projects": "Projetos",
-			"users": "Usuários",
-			"verification": "Verificação",
-			"statistics": "Estatisticas",
-			"reports": "Reports"
-		},
-		"errors": {
-			"fetch": "Erro ao carregar usuários",
-			"updateRole": "Erro ao atualizar função",
-			"fileTooLarge": "Arquivo muito grande. Tamanho máximo de 20 MB",
-			"updateUser": "Erro ao atualizar usuário",
-			"invalidUsername": "Informe um nome de até 100 caracteres.",
-			"invalidEmail": "Informe um email válido.",
-			"invalidSlug": "Use um slug válido com letras, números e hífens.",
-			"slugShort": "O slug deve ter pelo menos 4 caracteres.",
-			"slugTaken": "Este slug já está em uso.",
-			"invalidDescription": "A descrição não deve ultrapassar 5000 caracteres.",
-			"invalidRole": "Escolha um cargo válido.",
-			"ownRole": "Você não pode alterar seu próprio cargo de administrador.",
-			"forbidden": "Você não tem permissão para esta ação.",
-			"userNotFound": "Este usuário não existe mais.",
-			"achievement": "Não foi possível atualizar a conquista. Tente novamente.",
-			"achievementsFetch": "Não foi possível carregar as conquistas."
-		},
-		"success": {
-			"roleUpdated": "Função atualizada",
-			"userUpdated": "Usuário atualizado",
-			"achievementGranted": "Conquista concedida",
-			"achievementRevoked": "Conquista revogada"
-		},
-		"roles": {
-			"admin": "Administrador",
-			"moderator": "Moderador",
-			"user": "Usuário"
-		},
-		"actions": {
-			"editAria": "Editar usuário",
-			"edit": "Editar",
-			"save": "Salvar",
-			"cancel": "Cancelar",
-			"close": "Fechar",
-			"manageNamed": "Gerenciar {username}",
-			"achievements": "Conquistas",
-			"changeAvatar": "Alterar avatar",
-			"saving": "Salvando…"
-		},
-		"pagination": {
-			"previous": "Anterior",
-			"next": "Próximo",
-			"pageOf": "Página {page} de {totalPages}"
-		},
-		"empty": "Não há usuários",
-		"modal": {
-			"title": "Editar usuário {username}"
-		},
-		"fields": {
-			"avatar": "Avatar",
-			"avatarAlt": "Prévia do avatar",
-			"username": "Nome de usuário",
-			"email": "E-mail",
-			"slug": "URL",
-			"description": "Descrição",
-			"role": "Função"
-		},
-		"placeholders": {
-			"username": "Nome de usuário",
-			"email": "E-mail",
-			"slug": "Slug",
-			"description": "Descrição"
-		},
-		"listLabel": "Gerenciamento de usuários",
-		"loading": "Carregando…",
-		"retry": "Tentar novamente",
-		"count": "Usuários encontrados: {count}",
-		"emailHint": "É apenas o email de contato. Alterá-lo não muda o email de acesso.",
-		"search": {
-			"label": "Buscar usuários por nome ou slug",
-			"placeholder": "Buscar por nome ou slug",
-			"empty": "Nenhum usuário encontrado.",
-			"clear": "Limpar busca"
-		},
-		"achievements": {
-			"title": "Conquistas de {username}",
-			"note": "A concessão manual não exige cumprir os requisitos. Cargos e contas vinculadas não são alterados.",
-			"empty": "Nenhuma conquista disponível.",
-			"earned": "Conquistado",
-			"grant": "Conceder",
-			"revoke": "Revogar",
-			"grantNamed": "Conceder {name}",
-			"revokeNamed": "Revogar {name}",
-			"confirmTitle": "Revogar «{name}»?",
-			"confirmDescription": "Esta conquista será removida de {username}. Se estiver selecionada como distintivo ao lado do nome, ele também será removido.",
-			"reearn": "Conquistas automáticas podem ser obtidas novamente ao cumprir seus requisitos."
-		}
-	},
+  "UsersModerationPage": {
+    "metadata": {
+      "title": "Moderação de usuários — Modifold"
+    },
+    "tabs": {
+      "projects": "Projetos",
+      "users": "Usuários",
+      "verification": "Verificação",
+      "statistics": "Estatisticas",
+      "reports": "Reports"
+    },
+    "errors": {
+      "fetch": "Erro ao carregar usuários",
+      "updateRole": "Erro ao atualizar função",
+      "fileTooLarge": "Arquivo muito grande. Tamanho máximo de 20 MB",
+      "updateUser": "Erro ao atualizar usuário",
+      "invalidUsername": "Informe um nome de até 100 caracteres.",
+      "invalidEmail": "Informe um email válido.",
+      "invalidSlug": "Use um slug válido com letras, números e hífens.",
+      "slugShort": "O slug deve ter pelo menos 4 caracteres.",
+      "slugTaken": "Este slug já está em uso.",
+      "invalidDescription": "A descrição não deve ultrapassar 5000 caracteres.",
+      "invalidRole": "Escolha um cargo válido.",
+      "ownRole": "Você não pode alterar seu próprio cargo de administrador.",
+      "forbidden": "Você não tem permissão para esta ação.",
+      "userNotFound": "Este usuário não existe mais.",
+      "achievement": "Não foi possível atualizar a conquista. Tente novamente.",
+      "achievementsFetch": "Não foi possível carregar as conquistas."
+    },
+    "success": {
+      "roleUpdated": "Função atualizada",
+      "userUpdated": "Usuário atualizado",
+      "achievementGranted": "Conquista concedida",
+      "achievementRevoked": "Conquista revogada"
+    },
+    "roles": {
+      "admin": "Administrador",
+      "moderator": "Moderador",
+      "user": "Usuário"
+    },
+    "actions": {
+      "editAria": "Editar usuário",
+      "edit": "Editar",
+      "save": "Salvar",
+      "cancel": "Cancelar",
+      "close": "Fechar",
+      "manageNamed": "Gerenciar {username}",
+      "achievements": "Conquistas",
+      "changeAvatar": "Alterar avatar",
+      "saving": "Salvando…"
+    },
+    "pagination": {
+      "previous": "Anterior",
+      "next": "Próximo",
+      "pageOf": "Página {page} de {totalPages}"
+    },
+    "empty": "Não há usuários",
+    "modal": {
+      "title": "Editar usuário {username}"
+    },
+    "fields": {
+      "avatar": "Avatar",
+      "avatarAlt": "Prévia do avatar",
+      "username": "Nome de usuário",
+      "email": "E-mail",
+      "slug": "URL",
+      "description": "Descrição",
+      "role": "Função"
+    },
+    "placeholders": {
+      "username": "Nome de usuário",
+      "email": "E-mail",
+      "slug": "Slug",
+      "description": "Descrição"
+    },
+    "listLabel": "Gerenciamento de usuários",
+    "loading": "Carregando…",
+    "retry": "Tentar novamente",
+    "count": "Usuários encontrados: {count}",
+    "emailHint": "É apenas o email de contato. Alterá-lo não muda o email de acesso.",
+    "search": {
+      "label": "Buscar usuários por nome ou slug",
+      "placeholder": "Buscar por nome ou slug",
+      "empty": "Nenhum usuário encontrado.",
+      "clear": "Limpar busca"
+    },
+    "achievements": {
+      "title": "Conquistas de {username}",
+      "note": "A concessão manual não exige cumprir os requisitos. Cargos e contas vinculadas não são alterados.",
+      "empty": "Nenhuma conquista disponível.",
+      "earned": "Conquistado",
+      "grant": "Conceder",
+      "revoke": "Revogar",
+      "grantNamed": "Conceder {name}",
+      "revokeNamed": "Revogar {name}",
+      "confirmTitle": "Revogar «{name}»?",
+      "confirmDescription": "Esta conquista será removida de {username}. Se estiver selecionada como distintivo ao lado do nome, ele também será removido.",
+      "reearn": "Conquistas automáticas podem ser obtidas novamente ao cumprir seus requisitos."
+    }
+  },
   "NotificationsPage": {
     "title": "Notificações",
     "loading": "Carregando notificações...",
@@ -2756,10 +2873,10 @@
       "list2": "Mais chance de aparecer em seleções e blocos da página inicial.",
       "list3": "Prioridade em campanhas e programas de suporte a criadores."
     },
-		"requirementsTitle": "Para obter o selo, é necessário cumprir ambos os requisitos",
+    "requirementsTitle": "Para obter o selo, é necessário cumprir ambos os requisitos",
     "requirementsList": {
-			"projects": "Publicar pelo menos {required} projetos",
-			"downloads": "Alcançar pelo menos {required} downloads no total entre todos os seus projetos publicados"
+      "projects": "Publicar pelo menos {required} projetos",
+      "downloads": "Alcançar pelo menos {required} downloads no total entre todos os seus projetos publicados"
     },
     "claim": "Obter Selo de Criador",
     "claiming": "Aplicando...",
@@ -2876,11 +2993,11 @@
       "create": "Criar organização",
       "empty": "Você ainda não é membro de nenhuma organização.",
       "noSummary": "Sem resumo",
-	  "members": "{count, plural, one {# membro} other {# membros}}",
-	  "projects": "{count, plural, one {# projeto} other {# projetos}}",
-	  "settings": "Configurações",
-	  "open": "Abrir a organização {organization}",
-	  "iconAlt": "Ícone da organização {organization}"
+      "members": "{count, plural, one {# membro} other {# membros}}",
+      "projects": "{count, plural, one {# projeto} other {# projetos}}",
+      "settings": "Configurações",
+      "open": "Abrir a organização {organization}",
+      "iconAlt": "Ícone da organização {organization}"
     },
     "create": {
       "title": "Criando uma organização",
@@ -2997,7 +3114,7 @@
       "actions": {
         "uploadIcon": "Enviar ícone",
         "uploading": "Enviando...",
-      "save": "Salvar",
+        "save": "Salvar",
         "saving": "Salvando...",
         "invite": "Convidar",
         "inviting": "Convidando...",
@@ -3145,7 +3262,7 @@
       "prev": "Anterior",
       "next": "Próxima"
     },
-		"empty": "Nenhum problema por enquanto — provavelmente é um bom sinal.",
+    "empty": "Nenhum problema por enquanto — provavelmente é um bom sinal.",
     "newIssue": {
       "button": "Novo problema",
       "loginRequired": "Faça login para criar um problema.",
@@ -3308,25 +3425,25 @@
       "generic": "Falha ao verificar o código."
     }
   },
-	"PasswordRecovery": {
-		"title": "Redefinir senha",
-		"description": "Digite o e-mail que você usa para entrar no Modifold.",
-		"requestButton": "Enviar link",
-		"sentTitle": "Verifique seu e-mail",
-		"sentDescription": "Se este e-mail tiver uma senha do Modifold, enviaremos um link de redefinição. Ele expira em 30 minutos. Verifique também a pasta de spam.",
-		"sendAgain": "Enviar outro link",
-		"resetTitle": "Crie uma nova senha",
-		"resetDescription": "Use pelo menos 8 caracteres. Digite sua nova senha duas vezes.",
-		"newPassword": "Nova senha",
-		"confirmPassword": "Confirmar nova senha",
-		"saveButton": "Salvar senha",
-		"success": "Sua senha foi alterada. Entre com a nova senha.",
-		"invalid_link": "Este link expirou ou já foi usado. Solicite um novo.",
-		"invalid_email": "Digite um endereço de e-mail válido.",
-		"invalid_password": "Use pelo menos 8 caracteres.",
-		"password_too_long": "Esta senha é muito longa. Tente uma mais curta.",
-		"password_mismatch": "As senhas não coincidem.",
-		"rate_limited": "Muitas solicitações. Tente novamente em um minuto.",
-		"generic": "Algo deu errado. Tente novamente."
-	}
+  "PasswordRecovery": {
+    "title": "Redefinir senha",
+    "description": "Digite o e-mail que você usa para entrar no Modifold.",
+    "requestButton": "Enviar link",
+    "sentTitle": "Verifique seu e-mail",
+    "sentDescription": "Se este e-mail tiver uma senha do Modifold, enviaremos um link de redefinição. Ele expira em 30 minutos. Verifique também a pasta de spam.",
+    "sendAgain": "Enviar outro link",
+    "resetTitle": "Crie uma nova senha",
+    "resetDescription": "Use pelo menos 8 caracteres. Digite sua nova senha duas vezes.",
+    "newPassword": "Nova senha",
+    "confirmPassword": "Confirmar nova senha",
+    "saveButton": "Salvar senha",
+    "success": "Sua senha foi alterada. Entre com a nova senha.",
+    "invalid_link": "Este link expirou ou já foi usado. Solicite um novo.",
+    "invalid_email": "Digite um endereço de e-mail válido.",
+    "invalid_password": "Use pelo menos 8 caracteres.",
+    "password_too_long": "Esta senha é muito longa. Tente uma mais curta.",
+    "password_mismatch": "As senhas não coincidem.",
+    "rate_limited": "Muitas solicitações. Tente novamente em um minuto.",
+    "generic": "Algo deu errado. Tente novamente."
+  }
 }
