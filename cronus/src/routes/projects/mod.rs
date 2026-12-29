@@ -1,4 +1,5 @@
 pub mod analytics;
+mod community;
 pub mod catalog;
 pub mod collaborators;
 pub mod crud;
@@ -11,7 +12,8 @@ pub mod versions;
 use actix_web::web;
 
 pub fn configure(cfg: &mut web::ServiceConfig) {
-	cfg.service(versions::get_dependency_options)
+	cfg.configure(community::configure)
+		.service(versions::get_dependency_options)
 		.service(catalog::list_projects)
 		.service(catalog::get_my_projects)
 		.service(analytics::get_user_projects_analytics)

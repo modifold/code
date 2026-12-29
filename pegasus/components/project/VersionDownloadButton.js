@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { DeferredDownloadModal, preloadDownloadModal } from "@/components/ui/DeferredDialogs";
 import showOverTheTopDownloadAnimation from "@/components/ui/showOverTheTopDownloadAnimation";
 import { getVersionDownloadHref } from "@/utils/projects/downloadTracking";
+import { recordLocalEngagement } from "@/utils/projects/tasteProfile";
 
 const DOWNLOAD_MODAL_DELAY_MS = 2300;
 
@@ -50,6 +51,7 @@ export default function VersionDownloadButton({ project, version, href, classNam
 			return;
 		}
 
+		recordLocalEngagement(project, 0.7);
 		showOverTheTopDownloadAnimation();
 		if(hasRequiredDependencies) {
 			preloadDownloadModal();

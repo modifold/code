@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { getProjectPath } from "@/utils/projectRoutes";
 import showOverTheTopDownloadAnimation from "@/components/ui/showOverTheTopDownloadAnimation";
 import { getVersionDownloadHref } from "@/utils/projects/downloadTracking";
+import { recordLocalEngagement } from "@/utils/projects/tasteProfile";
 import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 function getDependencyProjectPath(dependency) {
@@ -187,6 +188,7 @@ export default function VersionDownloadDependenciesModal({ isOpen, project, vers
 	};
 
 	const handleVersionDownloadClick = () => {
+		recordLocalEngagement(project, 0.7);
 		showOverTheTopDownloadAnimation();
 	};
 

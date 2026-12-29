@@ -2,7 +2,11 @@ use crate::{
 	clients::db::row_i64,
 	error::AppError,
 	state::AppState,
-	utils::{argus::recover_argus_scans, project_search::sync_project_search_index},
+	utils::{
+		argus::recover_argus_scans,
+		project_search::sync_project_search_index,
+		recommendations::refresh_base_signals,
+	},
 };
 use std::sync::{
 	atomic::{AtomicBool, Ordering},
@@ -12,10 +16,12 @@ use std::time::{Duration, Instant};
 
 const CLEANUP_BATCH_SIZE: i64 = 1000;
 const COMPLETED_JOB_RETENTION_DAYS: i64 = 14;
+const RECOMMENDATION_EVENTS_RETENTION_DAYS: i64 = 30;
 const CLEANUP_INTERVAL: Duration = Duration::from_secs(10 * 60);
 const ARGUS_RECOVERY_INTERVAL: Duration = Duration::from_secs(60);
 const SEARCH_SYNC_INTERVAL: Duration = Duration::from_secs(5 * 60);
 const SEARCH_SYNC_RETRY_DELAY: Duration = Duration::from_secs(30);
+const RECOMMENDATIONS_REFRESH_INTERVAL: Duration = Duration::from_secs(3 * 60);
 
 pub async fn cleanup_notifications(state: &AppState) -> Result<(), AppError> {
 	let mut conn = state.db.acquire().await?;
@@ -78,6 +84,20 @@ pub async fn cleanup_notifications(state: &AppState) -> Result<(), AppError> {
 		.execute(&mut *conn)
 		.await?;
 
+		/*
+			prune recommendation impression/click events older than 30 days
+			ranking only reads the last 14 days so older rows are dead weight
+		*/
+		let _ = sqlx::query(
+			"DELETE FROM recommendation_events \
+			 WHERE day_utc < UTC_DATE() - INTERVAL ? DAY \
+			 ORDER BY day_utc ASC LIMIT ?",
+		)
+		.bind(RECOMMENDATION_EVENTS_RETENTION_DAYS)
+		.bind(CLEANUP_BATCH_SIZE)
+		.execute(&mut *conn)
+		.await;
+
 		Ok::<(), AppError>(())
 	}
 	.await;
@@ -92,6 +112,7 @@ pub async fn run_maintenance(state: Arc<AppState>, stopping: Arc<AtomicBool>) {
 	let mut last_argus = Instant::now() - ARGUS_RECOVERY_INTERVAL;
 	let mut next_search_sync = Instant::now();
 	let mut last_cleanup = Instant::now() - CLEANUP_INTERVAL;
+	let mut last_recommendations_refresh = Instant::now() - RECOMMENDATIONS_REFRESH_INTERVAL;
 
 	while !stopping.load(Ordering::Relaxed) {
 		if last_argus.elapsed() >= ARGUS_RECOVERY_INTERVAL {
@@ -121,6 +142,13 @@ pub async fn run_maintenance(state: Arc<AppState>, stopping: Arc<AtomicBool>) {
 			last_cleanup = Instant::now();
 			if let Err(err) = cleanup_notifications(&state).await {
 				tracing::error!(error = %err, "[async-worker] notification cleanup failed");
+			}
+		}
+
+		if last_recommendations_refresh.elapsed() >= RECOMMENDATIONS_REFRESH_INTERVAL {
+			last_recommendations_refresh = Instant::now();
+			if let Err(err) = refresh_base_signals(&state).await {
+				tracing::error!(error = %err, "[async-worker] recommendations base signals refresh failed");
 			}
 		}
 

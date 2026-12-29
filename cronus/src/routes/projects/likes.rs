@@ -49,6 +49,7 @@ pub async fn like_project(
 		.execute(&state.db)
 		.await?;
 
+	bump_cache_generation(&state.redis, "projects").await;
 	bump_cache_generation(&state.redis, &format!("user_likes:{uid}")).await;
 	sqlx::query("UPDATE projects SET followers = followers + 1 WHERE id = ?")
 		.bind(&pid)
@@ -123,6 +124,7 @@ pub async fn unlike_project(
 		.execute(&state.db)
 		.await?;
 
+	bump_cache_generation(&state.redis, "projects").await;
 	bump_cache_generation(&state.redis, &format!("user_likes:{uid}")).await;
 	sqlx::query("UPDATE projects SET followers = followers - 1 WHERE id = ?")
 		.bind(&pid)

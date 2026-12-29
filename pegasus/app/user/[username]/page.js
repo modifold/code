@@ -87,7 +87,12 @@ export default async function Page({ params, searchParams }) {
     const requestedSort = typeof resolvedSearchParams?.sort === "string" ? resolvedSearchParams.sort : "";
     const currentProjectsSort = ["downloads", "recent", "updated"].includes(requestedSort) ? requestedSort : "downloads";
 
-    const user = await getPublicProfile(username);
+    const user = authToken
+        ? await serverApiFetch(`${apiBase}/users/${encodeURIComponent(username)}`, {
+            headers: { Authorization: `Bearer ${authToken}` },
+            cache: "no-store",
+        }).then((r) => (r.ok ? r.json() : null))
+        : await getPublicProfile(username);
     if(!user) {
         return (
             <div className="layout">

@@ -1,16 +1,34 @@
-﻿import Link from "@/components/ui/AppLink";
+"use client";
+import { useEffect, useRef, useState } from "react";
+import NumberFlow from "@number-flow/react";
+import { recordRecommendation, useRecommendationImpression } from "@/utils/projects/community";
+import Link from "@/components/ui/AppLink";
 import { useLocale, useNow, useTranslations } from "next-intl";
 import UserName from "../ui/UserName";
 import ProjectTags from "../ui/ProjectTags";
 import Tooltip from "../ui/Tooltip";
 import DownloadCount from "../ui/DownloadCount";
+import ProjectLikeButton from "./ProjectLikeButton";
 import { formatProjectCardDate } from "@/utils/date/projectCardDate";
 import { getProjectPath, isBuildContentProjectType } from "@/utils/projectRoutes";
 
-export default function ProjectCard({ project, maxTags = 5, actions = null, relativeTimeBase = null }) {
+export default function ProjectCard({ project, maxTags = 5, actions = null, relativeTimeBase = null, showLikeButton = false }) {
     const t = useTranslations("ProjectCard");
     const locale = useLocale();
+    const cardRef = useRef(null);
     const hasTags = project.tags?.length > 0;
+    const [liked, setLiked] = useState(Boolean(project?.is_liked));
+    const [followers, setFollowers] = useState(Math.max(0, Number(project?.followers) || 0));
+
+    useEffect(() => {
+        setLiked(Boolean(project?.is_liked));
+    }, [project?.id, project?.is_liked]);
+
+    useEffect(() => {
+        setFollowers(Math.max(0, Number(project?.followers) || 0));
+    }, [project?.id, project?.followers]);
+
+    useRecommendationImpression(cardRef, project);
     const now = useNow();
     const updated = formatProjectCardDate(project.updated_at, locale, relativeTimeBase ?? now);
     const updatedLabel = updated ? `${t("updated")} ${updated.absolute}` : undefined;
@@ -22,11 +40,23 @@ export default function ProjectCard({ project, maxTags = 5, actions = null, rela
         return new Intl.NumberFormat(locale).format(Math.max(0, Number(num) || 0));
     };
 
-    return (
-        <div className="new-project-card" id={project.slug}>
-            <Link prefetch={false} className="new-project-card__overlay" skullet-ignore="" href={getProjectPath(project)} aria-label={project.title} />
+    const handleLikeStateChange = (nextLiked, delta, exactFollowers) => {
+        setLiked(nextLiked);
+        
+        if(typeof exactFollowers === "number") {
+            setFollowers(Math.max(0, exactFollowers));
+        } else if(typeof delta === "number") {
+            setFollowers((prev) => Math.max(0, prev + delta));
+        }
+    };
 
-            <div style={{ display: "flex", gap: "12px", borderBottom: hasTags ? "1px solid var(--theme-color-border)" : "none", paddingBottom: hasTags ? "12px" : "16px", paddingTop: "16px", paddingRight: "16px", paddingLeft: "16px" }}>
+    const canShowFooter = hasTags || showLikeButton;
+
+    return (
+        <div className="new-project-card" id={project.slug} ref={cardRef}>
+            <Link prefetch={false} className="new-project-card__overlay" skullet-ignore="" href={getProjectPath(project)} onClick={() => recordRecommendation(project, true)} aria-label={project.title} />
+
+            <div className="new-project-card__main" style={{ display: "flex", gap: "12px", paddingTop: "16px", paddingRight: "16px", paddingLeft: "16px", paddingBottom: canShowFooter ? undefined : "16px" }}>
                 <img className="new-project-icon" alt={t("projectIconAlt", { title: project.title })} src={project.icon_url || "/images/no-project-icon.svg"} />
 
                 <div className="new-project-info">
@@ -47,6 +77,16 @@ export default function ProjectCard({ project, maxTags = 5, actions = null, rela
                             </svg>
 
                             <DownloadCount value={project.downloads} />
+                        </div>
+
+                        <div className="new-stat" style={{ fontWeight: "400" }}>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-heart-icon lucide-heart" aria-hidden="true">
+                                <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>
+                            </svg>
+
+                            <Tooltip content={`${formatFullNumber(followers)} ${t("followers")}`}>
+                                <span><NumberFlow value={followers} /></span>
+                            </Tooltip>
                         </div>
 
                         {showPlayersLast14Days && (
@@ -82,15 +122,28 @@ export default function ProjectCard({ project, maxTags = 5, actions = null, rela
                 )}
             </div>
 
-            {hasTags && (
-                <div className="new-project-tags" style={{ padding: "8px 16px" }}>
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-tags-icon lucide-tags">
-                        <path d="M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z"/>
-                        <path d="M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193"/>
-                        <circle cx="10.5" cy="6.5" r=".5" fill="currentColor"/>
-                    </svg>
+            {canShowFooter && (
+                <div className="new-project-tags new-project-tags--card" style={{ padding: "8px 16px" }}>
+                    {hasTags && (
+                        <>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-tags-icon lucide-tags">
+                                <path d="M13.172 2a2 2 0 0 1 1.414.586l6.71 6.71a2.4 2.4 0 0 1 0 3.408l-4.592 4.592a2.4 2.4 0 0 1-3.408 0l-6.71-6.71A2 2 0 0 1 6 9.172V3a1 1 0 0 1 1-1z"/>
+                                <path d="M2 7v6.172a2 2 0 0 0 .586 1.414l6.71 6.71a2.4 2.4 0 0 0 3.191.193"/>
+                                <circle cx="10.5" cy="6.5" r=".5" fill="currentColor"/>
+                            </svg>
 
-                    <ProjectTags limit={maxTags} tags={project.tags} />
+                            <ProjectTags limit={maxTags} tags={project.tags} />
+                        </>
+                    )}
+
+                    {showLikeButton && (
+                        <ProjectLikeButton
+                            project={project}
+                            liked={liked}
+                            isSkeleton={Boolean(project?.isSkeleton)}
+                            onStateChange={handleLikeStateChange}
+                        />
+                    )}
                 </div>
             )}
         </div>

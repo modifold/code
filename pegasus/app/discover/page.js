@@ -1,5 +1,8 @@
+import { getRequestSessionToken } from "@/utils/auth/requestSession";
 import { serverApiFetch } from "@/utils/api/server";
+import { parseRecProfile, REC_COOKIE_NAME, serializeRecParams } from "@/utils/projects/tasteProfile";
 import { getLocale, getTranslations } from "next-intl/server";
+import { cookies } from "next/headers";
 import DiscoverProjectsPage from "@/components/pages/discover/DiscoverProjectsPage";
 
 const apiBase = process.env.API_BASE || process.env.NEXT_PUBLIC_API_BASE;
@@ -13,9 +16,15 @@ export async function generateMetadata() {
 	};
 }
 
-async function fetchDiscoverData() {
+async function fetchDiscoverData(authToken, recParams = {}) {
 	try {
-		const response = await serverApiFetch(`${apiBase}/v2/discover`, {
+		const qs = new URLSearchParams(recParams).toString();
+		const url = qs ? `${apiBase}/v2/discover?${qs}` : `${apiBase}/v2/discover`;
+		const isPersonalized = Boolean(authToken || qs);
+		const response = await serverApiFetch(url, isPersonalized ? {
+			headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+			cache: "no-store",
+		} : {
 			next: { revalidate: 300 },
 		});
 
@@ -32,7 +41,10 @@ async function fetchDiscoverData() {
 }
 
 export default async function DiscoverPage() {
-	const data = await fetchDiscoverData();
+	const cookieStore = await cookies();
+	const authToken = (await getRequestSessionToken(cookieStore)) || null;
+	const recParams = serializeRecParams(parseRecProfile(cookieStore.get(REC_COOKIE_NAME)?.value));
+	const data = await fetchDiscoverData(authToken, recParams);
 
-	return <DiscoverProjectsPage data={data} />;
+	return <DiscoverProjectsPage data={data} isPersonalized={Boolean(authToken || recParams.taste)} />;
 }

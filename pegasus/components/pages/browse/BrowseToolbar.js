@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 export default function BrowseToolbar({ t, searchInput, onSearchChange, onClearSearch, cardView, onToggleCardView, sort, onSortSelect, paginationControls = null, onOpenFilters, filterCount = 0, isFiltersOpen = false }) {
     const [isSortOpen, setIsSortOpen] = useState(false);
     const sortRef = useRef(null);
 	const sortButtonRef = useRef(null);
-    const sortOptions = [
+    const discovery = useTranslations("Discovery");
+	const sortOptions = [
+		{ value: "recommended", label: discovery("recommended") },
         { value: "downloads", label: t("sort.downloads") },
         { value: "recent", label: t("sort.recent") },
         { value: "updated", label: t("sort.updated") },
@@ -94,7 +97,7 @@ export default function BrowseToolbar({ t, searchInput, onSearchChange, onClearS
 				}}>
                     <div className="dropdown">
                         <button ref={sortButtonRef} className="dropdown__label" type="button" onClick={() => setIsSortOpen((prev) => !prev)} aria-expanded={isSortOpen}>
-                            <RollingButtonLabel>{sortOptions.find((option) => option.value === sort)?.label || t("sort.downloads")}</RollingButtonLabel>
+                            <RollingButtonLabel>{sortOptions.find((option) => option.value === sort)?.label || discovery("recommended")}</RollingButtonLabel>
 
                             <svg style={{ fill: "none" }} xmlns="http://www.w3.org/2000/svg" className={`icon icon--chevron_up ${isSortOpen ? "open" : ""}`} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="m6 9 6 6 6-6"/>

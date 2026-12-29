@@ -7,6 +7,7 @@ import { Fragment, useState, useRef, useEffect, useMemo } from "react";
 import { useAuth } from "../providers/AuthProvider";
 import { toast } from "react-toastify";
 import Link from "@/components/ui/AppLink";
+import AuthorProgress from "./AuthorProgress";
 import ProjectCard from "../project/ProjectCard";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -414,72 +415,76 @@ export default function ProfilePage({ user, isBanned, isSubscribed: initialSubsc
                                     )}
                                 </div>
 
-                                <div className="profile-hero__identity">
-                                    <h1 className="profile-hero__name">
-                                        <UserName showVerifiedIcon={false} user={isBanned ? { username: authorTitle } : profileUser} />
+                                <div className="profile-identity-row">
+                                    <div className="profile-hero__identity">
+                                        <h1 className="profile-hero__name">
+                                            <UserName showVerifiedIcon={false} user={isBanned ? { username: authorTitle } : profileUser} />
 
-                                        {showProfileBadgeButton && (
-                                            <span className="profile-hero__badge-picker">
-                                                <button ref={badgeButtonRef} className="profile-hero__verified" type="button" onClick={canChooseProfileBadge ? () => setIsBadgePopoverOpen((prev) => !prev) : undefined} aria-label={t("profileBadgePickerAria")} aria-haspopup={canChooseProfileBadge ? "menu" : undefined} aria-expanded={canChooseProfileBadge ? isBadgePopoverOpen : undefined}>
-                                                    {activeProfileBadgeCode ? (
-                                                        <ProfileBadgeIcon badge={activeProfileBadgeCode} alt="" />
-                                                    ) : (
-                                                        <div className="profile-hero__badge-placeholder">
-                                                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-smile-icon lucide-smile" aria-hidden="true">
-                                                                <circle cx="12" cy="12" r="10"></circle>
-                                                                <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
-                                                                <line x1="9" x2="9.01" y1="9" y2="9"></line>
-                                                                <line x1="15" x2="15.01" y1="9" y2="9"></line>
-                                                            </svg>
-                                                        </div>
-                                                    )}
-                                                </button>
-
-                                                {canChooseProfileBadge && isBadgePopoverOpen && (
-                                                    <span ref={badgePopoverRef} className="popover profile-hero__badge-popover" role="menu">
-                                                        <span className="profile-badge-picker__grid">
-                                                            <button className={`profile-badge-picker__option ${!activeProfileBadgeCode ? "profile-badge-picker__option--selected" : ""}`} type="button" onClick={() => handleProfileBadgeChange(null)} disabled={isProfileBadgeSaving} aria-label={t("profileBadgeClearAria")}>
-                                                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-x-icon lucide-x" aria-hidden="true">
-                                                                    <path d="M18 6 6 18"></path>
-                                                                    <path d="m6 6 12 12"></path>
+                                            {showProfileBadgeButton && (
+                                                <span className="profile-hero__badge-picker">
+                                                    <button ref={badgeButtonRef} className="profile-hero__verified" type="button" onClick={canChooseProfileBadge ? () => setIsBadgePopoverOpen((prev) => !prev) : undefined} aria-label={t("profileBadgePickerAria")} aria-haspopup={canChooseProfileBadge ? "menu" : undefined} aria-expanded={canChooseProfileBadge ? isBadgePopoverOpen : undefined}>
+                                                        {activeProfileBadgeCode ? (
+                                                            <ProfileBadgeIcon badge={activeProfileBadgeCode} alt="" />
+                                                        ) : (
+                                                            <div className="profile-hero__badge-placeholder">
+                                                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-smile-icon lucide-smile" aria-hidden="true">
+                                                                    <circle cx="12" cy="12" r="10"></circle>
+                                                                    <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+                                                                    <line x1="9" x2="9.01" y1="9" y2="9"></line>
+                                                                    <line x1="15" x2="15.01" y1="9" y2="9"></line>
                                                                 </svg>
-                                                            </button>
+                                                            </div>
+                                                        )}
+                                                    </button>
 
-                                                            {availableProfileBadges.map((badge) => (
-                                                                <button key={badge.code} className={`profile-badge-picker__option ${activeProfileBadgeCode === badge.code ? "profile-badge-picker__option--selected" : ""}`} type="button" onClick={() => handleProfileBadgeChange(badge.code)} disabled={isProfileBadgeSaving} aria-label={badge.code}>
-                                                                    <ProfileBadgeIcon badge={badge.code} alt="" />
+                                                    {canChooseProfileBadge && isBadgePopoverOpen && (
+                                                        <span ref={badgePopoverRef} className="popover profile-hero__badge-popover" role="menu">
+                                                            <span className="profile-badge-picker__grid">
+                                                                <button className={`profile-badge-picker__option ${!activeProfileBadgeCode ? "profile-badge-picker__option--selected" : ""}`} type="button" onClick={() => handleProfileBadgeChange(null)} disabled={isProfileBadgeSaving} aria-label={t("profileBadgeClearAria")}>
+                                                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-x-icon lucide-x" aria-hidden="true">
+                                                                        <path d="M18 6 6 18"></path>
+                                                                        <path d="m6 6 12 12"></path>
+                                                                    </svg>
                                                                 </button>
-                                                            ))}
+
+                                                                {availableProfileBadges.map((badge) => (
+                                                                    <button key={badge.code} className={`profile-badge-picker__option ${activeProfileBadgeCode === badge.code ? "profile-badge-picker__option--selected" : ""}`} type="button" onClick={() => handleProfileBadgeChange(badge.code)} disabled={isProfileBadgeSaving} aria-label={badge.code}>
+                                                                        <ProfileBadgeIcon badge={badge.code} alt="" />
+                                                                    </button>
+                                                                ))}
+                                                            </span>
                                                         </span>
-                                                    </span>
-                                                )}
-                                            </span>
-                                        )}
-                                    </h1>
-
-                                    <div className="profile-hero__badges">
-                                        <RoleBadge
-                                            role={profileUser.isRole}
-                                            labels={{
-                                                developer: t("role.developer"),
-                                            }}
-                                        />
-
-                                        {hasHytaleLinked && (
-                                            <Tooltip content={t("hytaleVerifiedTooltip")}>
-                                                <span className="badge--developer profile-hero__hytale-badge">
-                                                    <svg className="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                                        <path d="M13.7023 0.0130647V7.89884L10.3939 7.8908L10.3284 0L4 0.934093L6.017 4.71971L6.01898 17.2619L10.3761 20.4696L10.3786 11.685L13.6428 11.6985V24L17.9775 20.8063V4.72373L20 0.944142L13.7023 0.0130647Z" fill="currentColor"></path>
-                                                    </svg>
-
-                                                    {t("hytaleVerified")}
+                                                    )}
                                                 </span>
-                                            </Tooltip>
-                                        )}
-                                    </div>
-                                </div>
+                                            )}
+                                        </h1>
 
-                                <p className="profile-hero__description">{desc}</p>
+                                        <div className="profile-hero__badges">
+                                            <RoleBadge
+                                                role={profileUser.isRole}
+                                                labels={{
+                                                    developer: t("role.developer"),
+                                                }}
+                                            />
+
+                                            {hasHytaleLinked && (
+                                                <Tooltip content={t("hytaleVerifiedTooltip")}>
+                                                    <span className="badge--developer profile-hero__hytale-badge">
+                                                        <svg className="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                                            <path d="M13.7023 0.0130647V7.89884L10.3939 7.8908L10.3284 0L4 0.934093L6.017 4.71971L6.01898 17.2619L10.3761 20.4696L10.3786 11.685L13.6428 11.6985V24L17.9775 20.8063V4.72373L20 0.944142L13.7023 0.0130647Z" fill="currentColor"></path>
+                                                        </svg>
+
+                                                        {t("hytaleVerified")}
+                                                    </span>
+                                                </Tooltip>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {!isBanned && <AuthorProgress progress={profileUser.experience} />}
+								</div>
+
+								<p className="profile-hero__description">{desc}</p>
 
                                 <ProfileStats
                                     projectsCount={publishedProjectsCount}

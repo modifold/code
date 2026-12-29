@@ -6,6 +6,8 @@ order: 0
 
 ## Endpoints
 
+See [community actions](/api/projects/community) for recommendation events.
+
 All project endpoints are served directly under `/projects`. In the paths below, `{slug}` accepts either the human-readable project slug or the project ID. Legacy `/v1/*` and `/v2/*` prefixes remain temporarily active as deprecated compatibility aliases.
 
 | Method | Path | Summary |

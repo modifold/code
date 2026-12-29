@@ -1,5 +1,6 @@
 import { getRequestSessionToken } from "@/utils/auth/requestSession";
 import { serverApiFetch } from "@/utils/api/server";
+import { parseRecProfile, REC_COOKIE_NAME, serializeRecParams } from "@/utils/projects/tasteProfile";
 import { getLocale, getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
 import HomePage from "@/components/pages/HomePage";
@@ -19,13 +20,19 @@ export async function generateMetadata() {
     };
 }
 
-async function fetchDiscoverData() {
+async function fetchDiscoverData(authToken, recParams = {}) {
 	if(!apiBase) {
 		return null;
 	}
 
 	try {
-		const response = await serverApiFetch(`${apiBase}/v2/discover`, {
+		const qs = new URLSearchParams(recParams).toString();
+		const url = qs ? `${apiBase}/v2/discover?${qs}` : `${apiBase}/v2/discover`;
+		const isPersonalized = Boolean(authToken || qs);
+		const response = await serverApiFetch(url, isPersonalized ? {
+			headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+			cache: "no-store",
+		} : {
 			next: { revalidate: 60 },
 		});
 
@@ -42,13 +49,16 @@ async function fetchDiscoverData() {
 }
 
 export default async function Page() {
-	const resolvedLocale = await getLocale();
-	const [news, discoverData, cookieStore] = await Promise.all([
-		getNewsIndex(resolvedLocale).then(({ articles }) => articles.slice(0, 3)),
-		fetchDiscoverData(),
+	const [resolvedLocale, cookieStore] = await Promise.all([
+		getLocale(),
 		cookies(),
 	]);
 	const authToken = (await getRequestSessionToken(cookieStore)) || null;
+	const recParams = serializeRecParams(parseRecProfile(cookieStore.get(REC_COOKIE_NAME)?.value));
+	const [news, discoverData] = await Promise.all([
+		getNewsIndex(resolvedLocale).then(({ articles }) => articles.slice(0, 3)),
+		fetchDiscoverData(authToken, recParams),
+	]);
 
 	return <HomePage news={news} locale={resolvedLocale} discoverData={discoverData} authToken={Boolean(authToken)} />;
 }

@@ -5,10 +5,13 @@ import DiscoverProjectRail from "./DiscoverProjectRail";
 import LatestProjects from "./LatestProjects";
 import PopularCategories from "./PopularCategories";
 
-export default function DiscoverProjectsPage({ data }) {
+export default function DiscoverProjectsPage({ data, isPersonalized = false }) {
 	const t = useTranslations("DiscoverPage");
+	const discovery = useTranslations("Discovery");
 	const tCategoryLabels = useTranslations("CategoryLabels");
 	const featured = data?.featured || [];
+	const recommended = data?.recommended || [];
+	const trending = data?.trending || [];
 	const weeklyPopular = data?.weeklyPopular || [];
 	const weeklyNewPopular = data?.weeklyNewPopular || [];
 	const recentlyUpdated = data?.recentlyUpdated || [];
@@ -19,12 +22,32 @@ export default function DiscoverProjectsPage({ data }) {
 		<div className="discover-page">
 			<FeaturedHero projects={featured} />
 
-			<DiscoverProjectRail title={t("weeklyPopular")} titleIcon={(
-				<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-trending-up-icon lucide-trending-up">
-					<path d="M16 7h6v6"/>
-					<path d="m22 7-8.5 8.5-5-5L2 17"/>
-				</svg>
-			)} projects={weeklyPopular} />
+			{recommended.length > 0 && (
+				<DiscoverProjectRail title={isPersonalized ? discovery("recommendedForYou") : discovery("recommended")} titleIcon={(
+					<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-sparkles" aria-hidden="true">
+						<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
+						<path d="M20 2v4" />
+						<path d="M22 4h-4" />
+						<circle cx="4" cy="20" r="2" />
+					</svg>
+				)} projects={recommended} viewAllHref="/mods" />
+			)}
+
+			{trending.length > 0 ? (
+				<DiscoverProjectRail title={discovery("trending")} titleIcon={(
+					<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-trending-up-icon lucide-trending-up">
+						<path d="M16 7h6v6"/>
+						<path d="m22 7-8.5 8.5-5-5L2 17"/>
+					</svg>
+				)} projects={trending} />
+			) : (
+				<DiscoverProjectRail title={t("weeklyPopular")} titleIcon={(
+					<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-trending-up-icon lucide-trending-up">
+						<path d="M16 7h6v6"/>
+						<path d="m22 7-8.5 8.5-5-5L2 17"/>
+					</svg>
+				)} projects={weeklyPopular} />
+			)}
 
 			<DiscoverProjectRail title={t("weeklyNewPopular")} titleIcon={(
 				<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-flame-icon lucide-flame">

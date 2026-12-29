@@ -1,12 +1,18 @@
 import "server-only";
+import { getRequestSessionToken } from "@/utils/auth/requestSession";
 import { cookies } from "next/headers";
 import { getServerApiBase, serverApiFetch } from "@/utils/api/server";
 import { getBrowseApiParams, parseQueryString } from "./browse";
+import { parseRecProfile, REC_COOKIE_NAME, serializeRecParams } from "./tasteProfile";
 import { fetchGameVersionItems } from "@/utils/gameVersions/server";
 
-async function fetchBrowseResource(path, revalidate) {
+async function fetchBrowseResource(path, revalidate, token, noStore = false) {
 	try {
-		const response = await serverApiFetch(`${getServerApiBase()}${path}`, { next: { revalidate } });
+		const response = await serverApiFetch(`${getServerApiBase()}${path}`, {
+			...(noStore ? { cache: "no-store" } : { next: { revalidate } }),
+			headers: token ? { Authorization: `Bearer ${token}` } : {},
+		});
+		
 		if(response.ok) {
 			return await response.json();
 		}
@@ -25,8 +31,14 @@ export async function getBrowsePageData(projectType, searchParams) {
 		(Array.isArray(value) ? value : [value]).filter(Boolean).map((part) => [key, part])
 	)));
 	const apiParams = getBrowseApiParams(parseQueryString(query, projectType), projectType, gameVersions);
+	const token = await getRequestSessionToken(cookieStore);
+	const recParams = apiParams.sort === "recommended" && !apiParams.search
+		? serializeRecParams(parseRecProfile(cookieStore.get(REC_COOKIE_NAME)?.value))
+		: {};
+	const requestParams = { ...apiParams, ...recParams };
+	const isPersonalized = Boolean(token || recParams.taste || recParams.skipped);
 	const [data, tagData] = await Promise.all([
-		fetchBrowseResource(`/projects?${new URLSearchParams(apiParams)}`, 60),
+		fetchBrowseResource(`/projects?${new URLSearchParams(requestParams)}`, 60, token, isPersonalized),
 		tags,
 	]);
 
@@ -34,6 +46,7 @@ export async function getBrowsePageData(projectType, searchParams) {
 		projectType,
 		initialData: data ? {
 			projects: Array.isArray(data.projects) ? data.projects : [],
+			snapshot: data.pagination?.snapshot,
 			totalPages: data.totalPages || 1,
 			apiKey: JSON.stringify(apiParams),
 			timestamp: Date.now(),

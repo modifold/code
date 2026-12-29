@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import Checkbox from "@/components/ui/Checkbox";
 import Tooltip from "@/components/ui/Tooltip";
 import { getBrowseGameVersionGroups, normalizeGameVersionItemsPayload } from "@/utils/gameVersions";
 import { apiClient } from "@/utils/api/client";
+import { isLibraryTag } from "@/utils/projects/browse";
 import RollingButtonLabel from "@/components/ui/RollingButtonLabel";
 
 const normalizeTags = (tags) => tags.map((tag) => (typeof tag === "string" ? { name: tag } : tag)).filter((tag) => tag && typeof tag.name === "string");
@@ -214,7 +216,7 @@ function DependencyFilter({ t, selectedProjectId, dependencyType, onSelectProjec
 	);
 }
 
-export default function BrowseFiltersSidebar({ t, projectType, tags = [], selectedTags = [], onToggleTag, gameVersions = [], selectedGameVersions = [], useDefaultGameVersions = false, onToggleGameVersion, onSelectGameVersionGroup, selectedDependencyProjectId = "", dependencyType = "required", onSelectDependencyProject, onSelectDependencyType, onClearDependency, onClearFilters, hideClearButton = false, getCategoryLabel = (label) => label }) {
+export default function BrowseFiltersSidebar({ t, projectType, tags = [], selectedTags = [], excludedTags = [], useDefaultExcludeLibraries = false, onToggleTag, onToggleExcludeTag, gameVersions = [], selectedGameVersions = [], useDefaultGameVersions = false, onToggleGameVersion, onSelectGameVersionGroup, selectedDependencyProjectId = "", dependencyType = "required", onSelectDependencyProject, onSelectDependencyType, onClearDependency, onClearFilters, hideClearButton = false, getCategoryLabel = (label) => label }) {
     const normalizedTags = normalizeTags(tags);
     const normalizedGameVersions = useMemo(() => normalizeGameVersionItemsPayload({ game_versions: gameVersions }), [gameVersions]);
 	const gameVersionGroups = useMemo(() => getBrowseGameVersionGroups(normalizedGameVersions), [normalizedGameVersions]);
@@ -223,9 +225,10 @@ export default function BrowseFiltersSidebar({ t, projectType, tags = [], select
 	const retainPrereleases = useAnimatedFilterItems(showAllVersions);
 	const retainCategories = useAnimatedFilterItems(showAllCategories);
     const versionListRef = useRef(null);
-    const hasSelectedFilters = selectedTags.length > 0 || selectedGameVersions.length > 0 || useDefaultGameVersions || Boolean(selectedDependencyProjectId);
-	const visibleTags = normalizedTags.filter((tag, index) => index < VISIBLE_CATEGORY_COUNT || selectedTags.includes(tag.name) || retainCategories);
-	const extraTags = normalizedTags.slice(VISIBLE_CATEGORY_COUNT).filter((tag) => !selectedTags.includes(tag.name));
+	const discovery = useTranslations("Discovery");
+	const hasSelectedFilters = selectedTags.length > 0 || excludedTags.length > 0 || (projectType === "mod" && !useDefaultExcludeLibraries) || selectedGameVersions.length > 0 || useDefaultGameVersions || Boolean(selectedDependencyProjectId);
+	const visibleTags = normalizedTags.filter((tag, index) => index < VISIBLE_CATEGORY_COUNT || selectedTags.includes(tag.name) || excludedTags.includes(tag.name) || retainCategories);
+	const extraTags = normalizedTags.slice(VISIBLE_CATEGORY_COUNT).filter((tag) => !selectedTags.includes(tag.name) && !excludedTags.includes(tag.name));
 	const extraTagPositions = new Map(extraTags.map((tag, index) => [tag.name, index]));
 	const selectedGameVersionSet = useMemo(() => new Set(selectedGameVersions), [selectedGameVersions]);
 	const groupedVersionSet = useMemo(() => new Set(gameVersionGroups.flatMap((group) => group.versions)), [gameVersionGroups]);
@@ -299,19 +302,45 @@ export default function BrowseFiltersSidebar({ t, projectType, tags = [], select
         </div>
     ) : null;
 
+    const renderCategoryRow = (tag) => {
+		const isSelected = selectedTags.includes(tag.name);
+		const isExplicitlyExcluded = excludedTags.includes(tag.name);
+		const isDefaultExcluded = !isSelected && !isExplicitlyExcluded && useDefaultExcludeLibraries && isLibraryTag(tag.name);
+		const isExcluded = isExplicitlyExcluded || isDefaultExcluded;
+		const label = getCategoryLabel(tag.name);
+		const excludeLabel = isExcluded ? discovery("includeCategory", { category: label }) : discovery("excludeCategory", { category: label });
+
+		return (
+			<div className={`browse-category-row${isExcluded ? " browse-category-row--excluded" : ""}`}>
+				<Checkbox className="browse-filter-choice" checked={isSelected} onChange={() => onToggleTag(tag.name)}>
+					<span className="browse-category-row__label">{label}</span>
+				</Checkbox>
+
+				{onToggleExcludeTag && (
+					<Tooltip content={excludeLabel}>
+						<button type="button" className={`browse-category-exclude${isExcluded ? " browse-category-exclude--active" : ""}`} aria-pressed={isExcluded} aria-label={excludeLabel} onClick={() => onToggleExcludeTag(tag.name)}>
+							<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-ban" aria-hidden="true">
+								<path d="M4.929 4.929 19.07 19.071" />
+								<circle cx="12" cy="12" r="10" />
+							</svg>
+						</button>
+					</Tooltip>
+				)}
+			</div>
+		);
+	};
+
     const categoriesSection = (
         <div className="browse-filter-section">
             <h2>{t("categories")}</h2>
 
             <ul className="category-list" role="list">
-                {visibleTags.map((tag, index) => {
-					const isExtra = index >= VISIBLE_CATEGORY_COUNT && !selectedTags.includes(tag.name);
+                {visibleTags.map((tag) => {
+					const isExtra = extraTagPositions.has(tag.name);
 					const position = extraTagPositions.get(tag.name);
 
 					return <li key={tag.name} className={`category-list__item${isExtra ? ` browse-filter-reveal${showAllCategories ? " browse-filter-reveal--open" : ""}` : ""}`} style={isExtra ? getRevealDelays(position, extraTags.length) : undefined} aria-hidden={isExtra && !showAllCategories ? true : undefined} inert={isExtra && !showAllCategories}>
-						{isExtra ? <div className="browse-filter-reveal__content"><Checkbox className="browse-filter-choice" checked={false} onChange={() => onToggleTag(tag.name)}>{getCategoryLabel(tag.name)}</Checkbox></div> : (
-							<Checkbox className="browse-filter-choice" checked={selectedTags.includes(tag.name)} onChange={() => onToggleTag(tag.name)}>{getCategoryLabel(tag.name)}</Checkbox>
-						)}
+						{isExtra ? <div className="browse-filter-reveal__content">{renderCategoryRow(tag)}</div> : renderCategoryRow(tag)}
                     </li>
 				})}
             </ul>
