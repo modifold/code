@@ -1,5 +1,5 @@
 use crate::{
-	clients::db::{row_i64, row_str},
+	clients::db::{row_i64, row_opt_i64, row_opt_str, row_str},
 	error::AppError,
 	state::AppState,
 	utils::{
@@ -18,8 +18,10 @@ pub const LIKE_XP: i64 = 5;
 pub const PROJECT_XP: i64 = 5;
 pub const SUBSCRIBER_XP: i64 = 3;
 
-const WEEKLY_SNAPSHOT_TTL_SECS: u64 = 14 * 86400;
 const LIVE_EXPERIENCE_CACHE_TTL_SECS: u64 = 60;
+const LIVE_VIEWS_TIMEOUT: Duration = Duration::from_millis(400);
+const SETTLE_VIEWS_TIMEOUT: Duration = Duration::from_secs(5);
+const SETTLE_BATCH_SIZE: i64 = 200;
 
 /*
 	xp threshold per level starting from 0
@@ -54,7 +56,6 @@ pub struct XpBreakdown {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 struct CachedExperience {
-	settled_xp: i64,
 	live_xp: i64,
 	breakdown: XpBreakdown,
 }
@@ -125,13 +126,13 @@ pub fn format_experience_payload(
 async fn query_project_views(
 	state: &AppState,
 	slugs: &[String],
-	week_start_ts: i64,
-) -> (i64, i64) {
+	timeout: Duration,
+) -> Option<i64> {
 	let Some(ref ch) = state.clickhouse else {
-		return (0, 0);
+		return Some(0);
 	};
 	if slugs.is_empty() {
-		return (0, 0);
+		return Some(0);
 	}
 	let escaped = slugs
 		.iter()
@@ -139,32 +140,87 @@ async fn query_project_views(
 		.collect::<Vec<_>>()
 		.join(", ");
 	let sql = format!(
-		"SELECT count() AS total_views, \
-		 countIf(toUnixTimestamp(created_at) >= {week_start_ts}) AS week_views \
-		 FROM project_events \
+		"SELECT count() AS total_views FROM project_events \
 		 WHERE event_type = 'view' AND project_slug IN ({escaped}) FORMAT JSON"
 	);
-	let rows = tokio::time::timeout(Duration::from_millis(400), ch.query_json(&sql))
+	let rows = tokio::time::timeout(timeout, ch.query_json(&sql))
 		.await
-		.ok()
-		.and_then(|r| r.ok())
-		.unwrap_or_default();
-	let Some(first) = rows.first() else {
-		return (0, 0);
-	};
-	let parse = |k: &str| {
-		first
-			.get(k)
-			.and_then(|v| v.as_i64().or_else(|| v.as_str()?.parse().ok()))
-			.unwrap_or(0)
-			.max(0)
-	};
-	(parse("total_views"), parse("week_views"))
+		.ok()?
+		.ok()?;
+	let first = rows.first()?;
+	first
+		.get("total_views")
+		.and_then(|v| v.as_i64().or_else(|| v.as_str()?.parse().ok()))
+		.map(|v| v.max(0))
 }
 
 /*
-	computes live xp with a 60s redis cache so we don't hit clickhouse on every profile view
-	pending_delta is only shown to the profile owner
+	collects raw counters for an author, returns none when views could not be loaded
+	so callers never persist an undercounted total
+*/
+async fn collect_breakdown(
+	state: &AppState,
+	uid: i64,
+	views_timeout: Duration,
+) -> Result<Option<XpBreakdown>, AppError> {
+	let projects_sql = format!(
+		"SELECT p.slug, COALESCE(p.downloads, 0) AS downloads, \
+		 (SELECT COUNT(DISTINCT l.user_id) FROM project_likes l \
+		   WHERE l.project_id = p.id AND l.user_id <> p.user_id \
+		   AND NOT EXISTS (SELECT 1 FROM bans b WHERE b.user_id = l.user_id)) AS likes_total \
+		 FROM projects p \
+		 WHERE p.user_id = ? AND {PUBLIC_PROJECT_CONDITION}"
+	);
+	let subs_sql = "SELECT COUNT(DISTINCT s.author_id) AS subs_total \
+		 FROM subs s \
+		 WHERE s.userid = ? AND s.author_id <> ? \
+		 AND NOT EXISTS (SELECT 1 FROM bans b WHERE b.user_id = s.author_id)";
+
+	let (proj_res, subs_res) = tokio::join!(
+		sqlx::query(&projects_sql).bind(uid).fetch_all(&state.db),
+		sqlx::query(subs_sql).bind(uid).bind(uid).fetch_one(&state.db),
+	);
+	let proj_rows = proj_res?;
+	let subs_row = subs_res?;
+
+	let mut slugs = Vec::with_capacity(proj_rows.len());
+	let mut breakdown = XpBreakdown::default();
+	for row in &proj_rows {
+		slugs.push(row_str(row, "slug"));
+		breakdown.projects += 1;
+		breakdown.downloads += row_i64(row, "downloads").max(0);
+		breakdown.likes += row_i64(row, "likes_total").max(0);
+	}
+	breakdown.subscribers = row_i64(&subs_row, "subs_total").max(0);
+
+	let Some(views) = query_project_views(state, &slugs, views_timeout).await else {
+		return Ok(None);
+	};
+	breakdown.views = views;
+	Ok(Some(breakdown))
+}
+
+async fn store_settled(
+	state: &AppState,
+	uid: i64,
+	breakdown: &XpBreakdown,
+	now: DateTime<Utc>,
+) -> Result<(), AppError> {
+	let raw = serde_json::to_string(breakdown).unwrap_or_else(|_| "{}".to_string());
+	sqlx::query("UPDATE users SET xp_settled = ?, xp_breakdown = ?, xp_settled_at = ? WHERE id = ?")
+		.bind(breakdown.total_xp())
+		.bind(raw)
+		.bind(now.timestamp())
+		.bind(uid)
+		.execute(&state.db)
+		.await?;
+	Ok(())
+}
+
+/*
+	reads the settled xp stored in users, only the owner gets a live estimate
+	live numbers are cached for 60s so we don't hit clickhouse on every profile view
+	authors that were never settled are seeded on first read
 */
 pub async fn get_user_experience(
 	state: &AppState,
@@ -172,121 +228,117 @@ pub async fn get_user_experience(
 	include_pending: bool,
 ) -> Result<Value, AppError> {
 	let now = Utc::now();
-	let (week_start, next_update, week_key) = current_week_bounds(now);
-	let live_cache_key = format!("xp_live:v1:{week_key}:{uid}");
+	let (_, next_update, week_key) = current_week_bounds(now);
 
-	if let Some(cached) = get_cache_json(&state.redis, &live_cache_key).await {
-		if let Ok(entry) = serde_json::from_value::<CachedExperience>(cached) {
-			return Ok(format_experience_payload(
-				entry.settled_xp,
-				entry.live_xp,
-				&entry.breakdown,
-				next_update,
-				include_pending,
-			));
+	let stored = sqlx::query("SELECT xp_settled, xp_breakdown, xp_settled_at FROM users WHERE id = ?")
+		.bind(uid)
+		.fetch_optional(&state.db)
+		.await?;
+	let (settled_xp, stored_breakdown, is_settled) = match &stored {
+		Some(row) => (
+			row_i64(row, "xp_settled").max(0),
+			row_opt_str(row, "xp_breakdown")
+				.and_then(|raw| serde_json::from_str::<XpBreakdown>(&raw).ok())
+				.unwrap_or_default(),
+			row_opt_i64(row, "xp_settled_at").is_some(),
+		),
+		None => (0, XpBreakdown::default(), true),
+	};
+
+	if is_settled && !include_pending {
+		return Ok(format_experience_payload(
+			settled_xp,
+			settled_xp,
+			&stored_breakdown,
+			next_update,
+			false,
+		));
+	}
+
+	let live_cache_key = format!("xp_live:v2:{week_key}:{uid}");
+	if is_settled {
+		if let Some(cached) = get_cache_json(&state.redis, &live_cache_key).await {
+			if let Ok(entry) = serde_json::from_value::<CachedExperience>(cached) {
+				return Ok(format_experience_payload(
+					settled_xp,
+					entry.live_xp,
+					&entry.breakdown,
+					next_update,
+					true,
+				));
+			}
 		}
 	}
 
-	let week_start_ts = week_start.timestamp();
-	let week_start_sql = week_start.format("%Y-%m-%d %H:%M:%S").to_string();
-
-	let projects_sql = format!(
-		"SELECT p.id, p.slug, COALESCE(p.downloads, 0) AS downloads, \
-		 (p.created_at >= ?) AS is_new_this_week, \
-		 (SELECT COUNT(DISTINCT l.user_id) FROM project_likes l \
-		   WHERE l.project_id = p.id AND l.user_id <> p.user_id \
-		   AND NOT EXISTS (SELECT 1 FROM bans b WHERE b.user_id = l.user_id)) AS likes_total, \
-		 (SELECT COUNT(DISTINCT l.user_id) FROM project_likes l \
-		   WHERE l.project_id = p.id AND l.user_id <> p.user_id \
-		   AND l.created_at >= ? \
-		   AND NOT EXISTS (SELECT 1 FROM bans b WHERE b.user_id = l.user_id)) AS likes_week \
-		 FROM projects p \
-		 WHERE p.user_id = ? AND {PUBLIC_PROJECT_CONDITION}"
-	);
-	let subs_sql = "SELECT \
-		 COUNT(DISTINCT s.author_id) AS subs_total, \
-		 COUNT(DISTINCT IF(s.date >= ?, s.author_id, NULL)) AS subs_week \
-		 FROM subs s \
-		 WHERE s.userid = ? AND s.author_id <> ? \
-		 AND NOT EXISTS (SELECT 1 FROM bans b WHERE b.user_id = s.author_id)";
-
-	let snapshot_key = format!("xp_weekly_base:v1:{week_key}:{uid}");
-	let (proj_res, subs_res, cached_base) = tokio::join!(
-		sqlx::query(&projects_sql)
-			.bind(&week_start_sql)
-			.bind(week_start_ts)
-			.bind(uid)
-			.fetch_all(&state.db),
-		sqlx::query(subs_sql)
-			.bind(week_start_ts)
-			.bind(uid)
-			.bind(uid)
-			.fetch_one(&state.db),
-		state.redis.get(&snapshot_key),
-	);
-
-	let proj_rows = proj_res?;
-	let subs_row = subs_res?;
-
-	let mut slugs = Vec::with_capacity(proj_rows.len());
-	let mut breakdown = XpBreakdown::default();
-	let mut week_projects = 0i64;
-	let mut week_likes = 0i64;
-
-	for row in &proj_rows {
-		slugs.push(row_str(row, "slug"));
-		breakdown.projects += 1;
-		breakdown.downloads += row_i64(row, "downloads").max(0);
-		breakdown.likes += row_i64(row, "likes_total").max(0);
-		if row_i64(row, "is_new_this_week") == 1 {
-			week_projects += 1;
-		}
-		week_likes += row_i64(row, "likes_week").max(0);
-	}
-
-	breakdown.subscribers = row_i64(&subs_row, "subs_total").max(0);
-	let week_subs = row_i64(&subs_row, "subs_week").max(0);
-
-	let (total_views, week_views) = query_project_views(state, &slugs, week_start_ts).await;
-	breakdown.views = total_views;
-
+	let Some(breakdown) = collect_breakdown(state, uid, LIVE_VIEWS_TIMEOUT).await? else {
+		return Ok(format_experience_payload(
+			settled_xp,
+			settled_xp,
+			&stored_breakdown,
+			next_update,
+			false,
+		));
+	};
 	let live_xp = breakdown.total_xp();
-	let settled_xp = if let Some(raw) = cached_base.ok().flatten() {
-		raw.parse::<i64>().unwrap_or(live_xp).max(0)
-	} else {
-		let week_gain = week_views * VIEW_XP
-			+ week_likes * LIKE_XP
-			+ week_projects * PROJECT_XP
-			+ week_subs * SUBSCRIBER_XP;
-		let initial_base = (live_xp - week_gain).max(0);
-		let _ = state
-			.redis
-			.set_ex(
-				&snapshot_key,
-				initial_base.to_string().as_bytes(),
-				WEEKLY_SNAPSHOT_TTL_SECS,
-				false,
-			)
-			.await;
-		initial_base
-	};
 
-	let cached_entry = CachedExperience {
-		settled_xp,
-		live_xp,
-		breakdown: breakdown.clone(),
-	};
+	if !is_settled {
+		store_settled(state, uid, &breakdown, now).await?;
+		return Ok(format_experience_payload(live_xp, live_xp, &breakdown, next_update, include_pending));
+	}
+
+	let cached_entry = CachedExperience { live_xp, breakdown: breakdown.clone() };
 	if let Ok(val) = serde_json::to_value(&cached_entry) {
 		set_cache_json(&state.redis, &live_cache_key, &val, LIVE_EXPERIENCE_CACHE_TTL_SECS).await;
 	}
+	Ok(format_experience_payload(settled_xp, live_xp, &breakdown, next_update, true))
+}
 
-	Ok(format_experience_payload(
-		settled_xp,
-		live_xp,
-		&breakdown,
-		next_update,
-		include_pending,
-	))
+/*
+	weekly job: settles xp for authors whose snapshot is older than the current week
+	stops on the first clickhouse failure so xp is never settled with missing views
+*/
+pub async fn refresh_settled_experience(state: &AppState) -> Result<(), AppError> {
+	let mut conn = state.db.acquire().await?;
+	let lock_row = sqlx::query("SELECT GET_LOCK('modifold:async-worker:xp-settle', 0) AS acquired")
+		.fetch_optional(&mut *conn)
+		.await?;
+	if lock_row.map(|r| row_i64(&r, "acquired") == 1) != Some(true) {
+		return Ok(());
+	}
+
+	let res = async {
+		let (week_start, _, _) = current_week_bounds(Utc::now());
+		let stale_sql = format!(
+			"SELECT u.id FROM users u \
+			 WHERE (u.xp_settled_at IS NULL OR u.xp_settled_at < ?) \
+			 AND EXISTS (SELECT 1 FROM projects p WHERE p.user_id = u.id AND {PUBLIC_PROJECT_CONDITION}) \
+			 ORDER BY u.id ASC LIMIT ?"
+		);
+		loop {
+			let rows = sqlx::query(&stale_sql)
+				.bind(week_start.timestamp())
+				.bind(SETTLE_BATCH_SIZE)
+				.fetch_all(&state.db)
+				.await?;
+			if rows.is_empty() {
+				return Ok::<(), AppError>(());
+			}
+			for row in &rows {
+				let uid = row_i64(row, "id");
+				let Some(breakdown) = collect_breakdown(state, uid, SETTLE_VIEWS_TIMEOUT).await? else {
+					tracing::warn!(uid, "[async-worker] xp settle paused, views unavailable");
+					return Ok(());
+				};
+				store_settled(state, uid, &breakdown, Utc::now()).await?;
+			}
+		}
+	}
+	.await;
+
+	let _ = sqlx::query("SELECT RELEASE_LOCK('modifold:async-worker:xp-settle')")
+		.execute(&mut *conn)
+		.await;
+	res
 }
 
 #[cfg(test)]

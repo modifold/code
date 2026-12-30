@@ -4,6 +4,7 @@ use crate::{
 	state::AppState,
 	utils::{
 		argus::recover_argus_scans,
+		experience::refresh_settled_experience,
 		project_search::sync_project_search_index,
 		recommendations::refresh_base_signals,
 	},
@@ -20,6 +21,7 @@ const CLEANUP_INTERVAL: Duration = Duration::from_secs(10 * 60);
 const ARGUS_RECOVERY_INTERVAL: Duration = Duration::from_secs(60);
 const SEARCH_SYNC_INTERVAL: Duration = Duration::from_secs(5 * 60);
 const SEARCH_SYNC_RETRY_DELAY: Duration = Duration::from_secs(30);
+const XP_SETTLE_INTERVAL: Duration = Duration::from_secs(10 * 60);
 const RECOMMENDATIONS_REFRESH_INTERVAL: Duration = Duration::from_secs(3 * 60);
 
 pub async fn cleanup_notifications(state: &AppState) -> Result<(), AppError> {
@@ -98,6 +100,7 @@ pub async fn run_maintenance(state: Arc<AppState>, stopping: Arc<AtomicBool>) {
 	let mut next_search_sync = Instant::now();
 	let mut last_cleanup = Instant::now() - CLEANUP_INTERVAL;
 	let mut last_recommendations_refresh = Instant::now() - RECOMMENDATIONS_REFRESH_INTERVAL;
+	let mut last_xp_settle = Instant::now() - XP_SETTLE_INTERVAL;
 
 	while !stopping.load(Ordering::Relaxed) {
 		if last_argus.elapsed() >= ARGUS_RECOVERY_INTERVAL {
@@ -134,6 +137,13 @@ pub async fn run_maintenance(state: Arc<AppState>, stopping: Arc<AtomicBool>) {
 			last_recommendations_refresh = Instant::now();
 			if let Err(err) = refresh_base_signals(&state).await {
 				tracing::error!(error = %err, "[async-worker] recommendations base signals refresh failed");
+			}
+		}
+
+		if last_xp_settle.elapsed() >= XP_SETTLE_INTERVAL {
+			last_xp_settle = Instant::now();
+			if let Err(err) = refresh_settled_experience(&state).await {
+				tracing::error!(error = %err, "[async-worker] author xp settle failed");
 			}
 		}
 
