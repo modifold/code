@@ -416,14 +416,18 @@
     }
   },
   "CookieBanner": {
+    "title": "Файлы cookie",
+    "settingsTitle": "Настройки cookie",
     "essentialOnly": "Только обязательные",
-    "message": "Обязательные cookies нужны для работы сайта. Аналитические помогают его улучшать.",
+    "message": "Обязательные cookies нужны для работы сайта, а аналитику можно включить по желанию.",
     "learnMore": "Подробнее",
     "acceptAll": "Принять все",
     "customize": "Настроить",
-    "essentialCookies": "Обязательные cookies (нужны для работы)",
+    "essentialCookies": "Обязательные cookies",
     "analyticsCookies": "Аналитические cookies",
-    "savePreferences": "Сохранить"
+    "savePreferences": "Сохранить выбор",
+    "alwaysEnabled": "Всегда включены",
+    "back": "Назад"
   },
   "Footer": {
     "copyright": "© 2026 modifold.com",

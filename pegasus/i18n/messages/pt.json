@@ -416,14 +416,18 @@
     }
   },
   "CookieBanner": {
+    "title": "Cookies",
+    "settingsTitle": "Configurações de cookies",
     "essentialOnly": "Apenas essenciais",
-    "message": "Os cookies essenciais mantêm o site funcionando. Os cookies analíticos nos ajudam a melhorá-lo.",
+    "message": "Os cookies essenciais mantêm o site funcionando e os analíticos são opcionais.",
     "learnMore": "Saiba mais",
     "acceptAll": "Aceitar tudo",
     "customize": "Personalizar",
-    "essentialCookies": "Cookies essenciais (obrigatórios)",
+    "essentialCookies": "Cookies essenciais",
     "analyticsCookies": "Cookies analíticos",
-    "savePreferences": "Salvar preferências"
+    "savePreferences": "Salvar preferências",
+    "alwaysEnabled": "Sempre ativos",
+    "back": "Voltar"
   },
   "Footer": {
     "copyright": "© 2026 modifold.com",

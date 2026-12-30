@@ -416,14 +416,18 @@
     }
   },
   "CookieBanner": {
+    "title": "Çerezler",
+    "settingsTitle": "Çerez ayarları",
     "essentialOnly": "Yalnızca gerekli",
-    "message": "Gerekli çerezler sitenin çalışmasını sağlar. Analiz çerezleri siteyi geliştirmemize yardımcı olur.",
+    "message": "Gerekli çerezler sitenin çalışmasını sağlar. Analiz çerezleri isteğe bağlıdır.",
     "learnMore": "Daha fazla bilgi",
     "acceptAll": "Hepsini kabul et",
     "customize": "Özelleştir",
-    "essentialCookies": "Gerekli çerezler (zorunlu)",
+    "essentialCookies": "Gerekli çerezler",
     "analyticsCookies": "Analiz çerezleri",
-    "savePreferences": "Tercihleri kaydet"
+    "savePreferences": "Tercihleri kaydet",
+    "alwaysEnabled": "Her zaman açık",
+    "back": "Geri"
   },
   "Footer": {
     "copyright": "© 2026 modifold.com",

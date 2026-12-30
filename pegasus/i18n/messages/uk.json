@@ -416,14 +416,18 @@
     }
   },
   "CookieBanner": {
+    "title": "Файли cookie",
+    "settingsTitle": "Налаштування cookie",
     "essentialOnly": "Лише необхідні",
-    "message": "Необхідні файли cookie потрібні для роботи сайту. Аналітичні допомагають його покращувати.",
+    "message": "Необхідні файли cookie потрібні для роботи сайту, а аналітику можна ввімкнути за бажанням.",
     "learnMore": "Дізнатися більше",
     "acceptAll": "Прийняти всі",
     "customize": "Налаштувати",
-    "essentialCookies": "Необхідні cookie (обов’язкові)",
+    "essentialCookies": "Необхідні файли cookie",
     "analyticsCookies": "Аналітичні cookie",
-    "savePreferences": "Зберегти налаштування"
+    "savePreferences": "Зберегти вибір",
+    "alwaysEnabled": "Завжди ввімкнено",
+    "back": "Назад"
   },
   "Footer": {
     "copyright": "© 2026 modifold.com",

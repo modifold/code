@@ -93,9 +93,9 @@ export default class DraftPanelWindow extends Component {
 	}
 
 	render() {
-		const { children, className, onKeyDownCapture } = this.props;
+		const { children, className, baseClassName = "modal-window", onKeyDownCapture } = this.props;
 		return (
-			<div ref={this.windowRef} className={className ? `modal-window ${className}` : "modal-window"} onKeyDownCapture={onKeyDownCapture}>
+			<div ref={this.windowRef} className={className ? `${baseClassName} ${className}` : baseClassName} onKeyDownCapture={onKeyDownCapture}>
 				{children}
 			</div>
 		);
