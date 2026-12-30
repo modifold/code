@@ -76,7 +76,7 @@ export default function AuthorSupportButton({ endpoint, className = `button--siz
 	return (
 		<>
 			{recipient && (
-				<button className={`button button--with-icon button--active-transform ${className} ${styles.sparkleButton}`} type="button" aria-haspopup="dialog" aria-busy={isFetching} aria-disabled={isFetching} onClick={handleOpen}>
+				<button className={`button button--with-icon button--active-transform ${className}`} type="button" aria-haspopup="dialog" aria-busy={isFetching} aria-disabled={isFetching} onClick={handleOpen}>
 					<svg className="icon lucide lucide-coffee" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
 						<path d="M10 2v2" />
 						<path d="M14 2v2" />
