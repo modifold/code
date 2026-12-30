@@ -4,7 +4,7 @@ import { useAuth } from "@/components/providers/AuthProvider";
 import PaginationPages from "@/components/ui/PaginationPages";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "skullet/react";
 import ProjectCard from "../project/ProjectCard";
 import ProjectCardMedia from "../project/ProjectCardMedia";
@@ -30,14 +30,18 @@ const skeletonProject = {
 
 const subscribeToHydration = () => () => {};
 
+function getBrowseRecommendation(client, scopeKey, scope) {
+	return getBrowseSnapshot(scope) ?? client.getQueriesData({ queryKey: scopeKey })
+		.find(([, data]) => data?.recommendation)?.[1].recommendation;
+}
+
 async function fetchBrowseProjects({ client, queryKey, signal }) {
 	const [, , filters, , page] = queryKey;
 	const scopeKey = queryKey.slice(0, -1);
 	const scope = JSON.stringify(scopeKey);
 	const ranked = filters.sort === "recommended";
 	/* The API scopes snapshots to the taste and skip signals that created them */
-	const previous = ranked ? getBrowseSnapshot(scope) ?? client.getQueriesData({ queryKey: scopeKey })
-		.find(([, data]) => data?.recommendation)?.[1].recommendation : null;
+	const previous = ranked ? getBrowseRecommendation(client, scopeKey, scope) : null;
 	const getFreshRecParams = () => ranked && !filters.search ? getClientRecParams() : {};
 	let recParams = previous?.recParams ?? getFreshRecParams();
 	const fetchPage = (params, snapshot) => apiClient.get("/projects", {
@@ -81,10 +85,12 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
     const t = useTranslations("BrowsePage");
     const discovery = useTranslations("Discovery");
 	const { user } = useAuth();
+	const queryClient = useQueryClient();
 	const tLabels = useTranslations("CategoryLabels");
     const searchParams = useSearchParams();
     const pathname = usePathname();
     const resultsRef = useRef(null);
+	const appliedInitialData = useRef(null);
 	const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
 
     const urlQueryString = searchParams.toString();
@@ -229,16 +235,22 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
 
     const now = useNow();
     const apiKey = useMemo(() => JSON.stringify(apiParams), [apiParams]);
-	const { page, ...filters } = apiParams;
-	const scopeKey = projectQueryKeys.browse(filters, user?.id);
+	const { scopeKey, queryKey, page } = useMemo(() => {
+		const { page, ...filters } = apiParams;
+		const scopeKey = projectQueryKeys.browse(filters, user?.id);
+		return { scopeKey, queryKey: [...scopeKey, page], page };
+	}, [apiParams, user?.id]);
 	const snapshotScope = JSON.stringify(scopeKey);
 	const matchingInitialData = initialData?.apiKey === apiKey && initialData.viewerId === user?.id ? initialData : undefined;
     const projectsQuery = useQuery({
-        queryKey: [...scopeKey, page],
+        queryKey,
 		enabled: hydrated,
 		retry: (count, error) => error.response?.status !== 409 && count < 1,
         queryFn: fetchBrowseProjects,
 		staleTime: (query) => {
+			/* Keep the server-rendered ranking until pagination replaces its snapshot */
+			if(query.state.data?.apiKey && query.state.data.recommendation) return Infinity;
+
 			const stored = hydrated && sort === "recommended" ? getBrowseSnapshot(snapshotScope) : null;
 			return stored && stored.snapshot !== query.state.data?.recommendation?.snapshot ? 0 : 30 * 1000;
 		},
@@ -246,21 +258,36 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
             return previousQuery && JSON.stringify(previousQuery.queryKey.slice(0, -1)) === snapshotScope
                 ? previousData : undefined;
         },
-        initialData: matchingInitialData,
+        initialData: () => {
+			const recommendation = matchingInitialData?.recommendation;
+			const active = hydrated && recommendation ? getBrowseRecommendation(queryClient, scopeKey, snapshotScope) : null;
+			return active && active.snapshot !== recommendation.snapshot ? undefined : matchingInitialData;
+		},
         initialDataUpdatedAt: matchingInitialData?.timestamp,
     });
 
     useEffect(() => {
-		if(matchingInitialData?.recommendation && !getBrowseSnapshot(snapshotScope)) {
-			setBrowseSnapshot(snapshotScope, matchingInitialData.recommendation);
+		if(!matchingInitialData || appliedInitialData.current === matchingInitialData) return;
+		appliedInitialData.current = matchingInitialData;
+
+		const recommendation = matchingInitialData.recommendation;
+		if(recommendation) {
+			void queryClient.cancelQueries({ queryKey: scopeKey });
+			setBrowseSnapshot(snapshotScope, recommendation);
+			queryClient.removeQueries({
+				queryKey: scopeKey,
+				predicate: (query) => query.queryKey.at(-1) !== page && !query.isActive()
+					&& query.state.data?.recommendation?.snapshot !== recommendation.snapshot,
+			});
 		}
-	}, [matchingInitialData, snapshotScope]);
+		queryClient.setQueryData(queryKey, matchingInitialData, { updatedAt: matchingInitialData.timestamp });
+	}, [matchingInitialData, page, queryClient, queryKey, scopeKey, snapshotScope]);
 
 	const projectsData = projectsQuery.data;
     const projects = projectsData?.projects || [];
     const totalPages = projectsData?.totalPages || 1;
     const relativeTimeBase = projectsData?.timestamp ?? now;
-    const loading = projectsQuery.isPending;
+    const loading = projectsQuery.isPending || projectsQuery.isPlaceholderData;
 	const canCorrectPage = hydrated && projectsQuery.isSuccess;
 
 	useEffect(() => {
