@@ -16,9 +16,6 @@
 .new-project-tags--card:empty {
 	display: none;
 }
-.new-project-card .mf-tooltip:has(.project-card-like) {
-	pointer-events: auto;
-}
 .new-project-card:not(.skeleton):not(.project-page-card):hover:has(.project-card-like:hover) {
 	filter: none;
 }

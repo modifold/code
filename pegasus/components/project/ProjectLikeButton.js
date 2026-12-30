@@ -6,7 +6,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { DeferredLoginModal } from "@/components/ui/DeferredDialogs";
-import Tooltip from "../ui/Tooltip";
 import { apiFetch } from "@/utils/api/client";
 import { projectQueryKeys } from "@/utils/projects/queryKeys";
 import { recordLocalEngagement } from "@/utils/projects/tasteProfile";
@@ -16,7 +15,7 @@ import LikeHeartIcon, { LikeCount } from "./LikeHeartIcon";
 const BURST_DURATION_MS = 580;
 
 /* like stat button for catalog cards, synced with likes cache and card counter */
-export default function ProjectLikeButton({ project, liked, followers = 0, followersTooltip, onStateChange, isSkeleton = false }) {
+export default function ProjectLikeButton({ project, liked, followers = 0, followersLabel, onStateChange, isSkeleton = false }) {
 	const discovery = useTranslations("Discovery");
 	const tProject = useTranslations("ProjectPage");
 	const locale = useLocale();
@@ -36,9 +35,7 @@ export default function ProjectLikeButton({ project, liked, followers = 0, follo
 			<div className="new-stat" style={{ fontWeight: "400" }}>
 				<LikeHeartIcon liked={false} size={16} />
 
-				<Tooltip content={followersTooltip}>
-					{countNode}
-				</Tooltip>
+				{countNode}
 			</div>
 		);
 	}
@@ -101,7 +98,7 @@ export default function ProjectLikeButton({ project, liked, followers = 0, follo
 	};
 
 	const actionLabel = discovery(liked ? "unsave" : "save");
-	const label = followersTooltip ? `${actionLabel} (${followersTooltip})` : actionLabel;
+	const label = followersLabel ? `${actionLabel} (${followersLabel})` : actionLabel;
 	const button = (
 		<button
 			type="button"
@@ -120,7 +117,7 @@ export default function ProjectLikeButton({ project, liked, followers = 0, follo
 
 	return (
 		<>
-			{!isSkeleton && followersTooltip ? <Tooltip content={followersTooltip}>{button}</Tooltip> : button}
+			{button}
 
 			{loginOpen && <DeferredLoginModal isOpen onClose={() => setLoginOpen(false)} />}
 		</>
