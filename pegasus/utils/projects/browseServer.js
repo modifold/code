@@ -3,7 +3,8 @@ import { getRequestSessionToken } from "@/utils/auth/requestSession";
 import { getViewerForRequest } from "@/utils/auth/server";
 import { cookies } from "next/headers";
 import { getServerApiBase, serverApiFetch } from "@/utils/api/server";
-import { getBrowseApiParams, parseQueryString } from "./browse";
+import { getBrowseApiParams, isRecommendedSortEnabled, parseQueryString } from "./browse";
+import { parseFeatureFlagsCookieValue } from "@/utils/featureFlags";
 import { parseRecProfile, REC_COOKIE_NAME, serializeRecParams } from "./tasteProfile";
 import { fetchGameVersionItems } from "@/utils/gameVersions/server";
 
@@ -31,7 +32,9 @@ export async function getBrowsePageData(projectType, searchParams) {
 	const query = new URLSearchParams(Object.entries(params || {}).flatMap(([key, value]) => (
 		(Array.isArray(value) ? value : [value]).filter(Boolean).map((part) => [key, part])
 	)));
-	const apiParams = getBrowseApiParams(parseQueryString(query, projectType), projectType, gameVersions);
+	const featureFlags = parseFeatureFlagsCookieValue(cookieStore.get("featureFlags")?.value);
+	const recommendedSortEnabled = isRecommendedSortEnabled(featureFlags);
+	const apiParams = getBrowseApiParams(parseQueryString(query, projectType, { recommendedSortEnabled }), projectType, gameVersions);
 	const token = await getRequestSessionToken(cookieStore);
 	const recParams = apiParams.sort === "recommended" && !apiParams.search
 		? serializeRecParams(parseRecProfile(cookieStore.get(REC_COOKIE_NAME)?.value))
@@ -55,6 +58,7 @@ export async function getBrowsePageData(projectType, searchParams) {
 			timestamp: Date.now(),
 		} : null,
 		initialCardView: cookieStore.get(`browse_card_view_${projectType}`)?.value === "media" ? "media" : "list",
+		recommendedSortEnabled,
 		tags: Array.isArray(tagData?.tags) ? tagData.tags : [],
 		gameVersions,
 	};

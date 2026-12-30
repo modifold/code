@@ -1,11 +1,22 @@
 import { getEffectiveBrowseGameVersions, normalizeGameVersionBranches } from "../gameVersions.js";
 
 export const DEFAULT_EXCLUDED_MOD_TAG = "Library";
+export const RECOMMENDED_SORT_DEFAULT_ENABLED = true;
 export const isLibraryTag = (tag) => typeof tag === "string" && tag.toLowerCase() === "library";
 
-export function parseQueryString(queryString, projectType) {
+export function isRecommendedSortEnabled(flags) {
+	return typeof flags?.recommendedSort === "boolean" ? flags.recommendedSort : RECOMMENDED_SORT_DEFAULT_ENABLED;
+}
+
+export function getDefaultBrowseSort(recommendedSortEnabled = RECOMMENDED_SORT_DEFAULT_ENABLED) {
+	return recommendedSortEnabled ? "recommended" : "downloads";
+}
+
+export function parseQueryString(queryString, projectType, { recommendedSortEnabled = RECOMMENDED_SORT_DEFAULT_ENABLED } = {}) {
     const params = new URLSearchParams(queryString || "");
     const rawSort = params.get("sort");
+    const allowedSorts = recommendedSortEnabled ? ["recommended", "downloads", "recent", "updated"] : ["downloads", "recent", "updated"];
+    const defaultSort = getDefaultBrowseSort(recommendedSortEnabled);
     const rawPage = Number.parseInt(params.get("page"), 10);
     const gameVersions = normalizeGameVersionBranches(params.getAll("v"));
 	const tags = [...new Set(params.getAll("c").filter(Boolean))];
@@ -25,7 +36,7 @@ export function parseQueryString(queryString, projectType) {
 		useDefaultExcludeLibraries,
         gameVersions,
 		useDefaultGameVersions: projectType !== "world" && projectType !== "prefab" && gameVersions.length === 0 && params.get("versions") !== "all",
-        sort: ["downloads", "recent", "updated"].includes(rawSort) ? rawSort : "recommended",
+        sort: allowedSorts.includes(rawSort) ? rawSort : defaultSort,
         search: params.get("q") || "",
 		dependencyProjectId: params.get("dependency") || "",
 		dependencyType: ["required", "optional", "embedded"].includes(params.get("dependency_type")) ? params.get("dependency_type") : "required",
@@ -33,15 +44,17 @@ export function parseQueryString(queryString, projectType) {
     };
 }
 
-export function buildQueryString({ sort, search, tags = [], excludedTags = [], useDefaultExcludeLibraries, gameVersions = [], useDefaultGameVersions, dependencyProjectId, dependencyType, page }, projectType) {
+export function buildQueryString({ sort, search, tags = [], excludedTags = [], useDefaultExcludeLibraries, gameVersions = [], useDefaultGameVersions, dependencyProjectId, dependencyType, page }, projectType, { recommendedSortEnabled = RECOMMENDED_SORT_DEFAULT_ENABLED } = {}) {
     const params = new URLSearchParams();
+    const defaultSort = getDefaultBrowseSort(recommendedSortEnabled);
+    const effectiveSort = !recommendedSortEnabled && sort === "recommended" ? defaultSort : sort;
 
     if(search) {
         params.set("q", search);
     }
 
-    if(sort && sort !== "recommended") {
-        params.set("sort", sort);
+    if(effectiveSort && effectiveSort !== defaultSort) {
+        params.set("sort", effectiveSort);
     }
 
     if(page > 1) {

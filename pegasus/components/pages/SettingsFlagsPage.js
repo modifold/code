@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import ToggleSwitch from "@/components/ui/ToggleSwitch";
 import { getCookieValue, parseFeatureFlagsCookieValue } from "@/utils/featureFlags";
 import { EVENT_LIKE_CHARACTER, EVENT_LIKE_DEFAULT_ENABLED, isEventLikeAnimationEnabled } from "@/utils/projects/eventLikeAnimation";
+import { isRecommendedSortEnabled, RECOMMENDED_SORT_DEFAULT_ENABLED } from "@/utils/projects/browse";
 
 const getFlagsFromDocumentCookie = () => {
 	const rawCookieValue = getCookieValue(document.cookie, "featureFlags");
@@ -19,14 +21,17 @@ const AVAILABLE_FLAGS = [
 	{ key: "developerMode", title: "DeveloperMode" },
 	{ key: "frostedMenus", title: "FrostedMenus" },
 	{ key: "eventLikeAnimation", title: "GoblinWinterLike", defaultEnabled: EVENT_LIKE_DEFAULT_ENABLED },
+	{ key: "recommendedSort", title: "RecommendedSort", defaultEnabled: RECOMMENDED_SORT_DEFAULT_ENABLED },
 ];
 
 export default function SettingsFlagsPage() {
 	const t = useTranslations("SettingsBlogPage.flags");
+	const router = useRouter();
 	const [flagsState, setFlagsState] = useState({
 		developerMode: false,
 		frostedMenus: false,
 		eventLikeAnimation: EVENT_LIKE_DEFAULT_ENABLED,
+		recommendedSort: RECOMMENDED_SORT_DEFAULT_ENABLED,
 	});
 
 	useEffect(() => {
@@ -35,6 +40,7 @@ export default function SettingsFlagsPage() {
 			developerMode: flags.developerMode === true,
 			frostedMenus: flags.frostedMenus === true,
 			eventLikeAnimation: isEventLikeAnimationEnabled(flags),
+			recommendedSort: isRecommendedSortEnabled(flags),
 		});
 	}, []);
 
@@ -55,12 +61,17 @@ export default function SettingsFlagsPage() {
 		if(flagKey === "frostedMenus" && document?.body) {
 			document.body.dataset.featureFlagFrostedMenus = nextFlagValue ? "true" : "false";
 		}
+		
 		if(flagKey === "eventLikeAnimation") {
 			document.body.setAttribute("data-feature-flag-event-like-animation", String(nextFlagValue));
 			if(nextFlagValue) {
 				const character = new window.Image();
 				character.src = EVENT_LIKE_CHARACTER.src;
 			}
+		}
+
+		if(flagKey === "recommendedSort") {
+			router.refresh();
 		}
 	};
 

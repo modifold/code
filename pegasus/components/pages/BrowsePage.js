@@ -15,7 +15,7 @@ import "@/styles/Browse.css";
 import { useNow, useTranslations } from "next-intl";
 import { useSearchParams, usePathname } from "next/navigation";
 import { apiClient } from "@/utils/api/client";
-import { parseQueryString, buildQueryString, getBrowseApiParams, isLibraryTag } from "@/utils/projects/browse";
+import { parseQueryString, buildQueryString, getBrowseApiParams, getDefaultBrowseSort, isLibraryTag, RECOMMENDED_SORT_DEFAULT_ENABLED } from "@/utils/projects/browse";
 import { getBrowseSnapshot, setBrowseSnapshot } from "@/utils/projects/browseSnapshot";
 import { getClientRecParams } from "@/utils/projects/tasteProfile";
 import { projectQueryKeys } from "@/utils/projects/queryKeys";
@@ -81,7 +81,7 @@ async function fetchBrowseProjects({ client, queryKey, signal }) {
 	};
 }
 
-export default function BrowsePage({ projectType, initialData = null, initialCardView = "list", tags = [], gameVersions = [] }) {
+export default function BrowsePage({ projectType, initialData = null, initialCardView = "list", recommendedSortEnabled = RECOMMENDED_SORT_DEFAULT_ENABLED, tags = [], gameVersions = [] }) {
     const t = useTranslations("BrowsePage");
     const discovery = useTranslations("Discovery");
 	const { user } = useAuth();
@@ -98,7 +98,7 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
     const {
         sort, search, tags: selectedTags, excludedTags, useDefaultExcludeLibraries, gameVersions: selectedGameVersions,
         useDefaultGameVersions, dependencyProjectId, dependencyType, page: currentPage,
-    } = useMemo(() => parseQueryString(urlQueryString, projectType), [urlQueryString, projectType]);
+    } = useMemo(() => parseQueryString(urlQueryString, projectType, { recommendedSortEnabled }), [urlQueryString, projectType, recommendedSortEnabled]);
     const [searchDraft, setSearchDraft] = useState(null);
     const searchInput = searchDraft && searchDraft.pathname === pathname && searchDraft.committed === search ? searchDraft.value : search;
     const [cardView, setCardView] = useState(initialCardView === "media" ? "media" : "list");
@@ -157,13 +157,13 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
         }
 
         const queryString = url.searchParams.toString();
-        const currentState = parseQueryString(queryString, projectType);
+        const currentState = parseQueryString(queryString, projectType, { recommendedSortEnabled });
         const nextState = update(currentState);
         if(nextState === currentState) {
             return false;
         }
 
-        const nextQueryString = buildQueryString(nextState, projectType);
+        const nextQueryString = buildQueryString(nextState, projectType, { recommendedSortEnabled });
         if(nextQueryString === queryString) {
             return false;
         }
@@ -175,7 +175,7 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
             window.history.replaceState(null, "", url);
         }
         return true;
-    }, [pathname, projectType]);
+    }, [pathname, projectType, recommendedSortEnabled]);
 
     useEffect(() => {
         if(!searchDraft) {
@@ -372,7 +372,7 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
 
     const clearFilters = () => {
         setSearchDraft(null);
-        updateFilters(() => ({ ...emptyFilters, search: "", sort: "recommended" }));
+        updateFilters(() => ({ ...emptyFilters, search: "", sort: getDefaultBrowseSort(recommendedSortEnabled) }));
     };
 
     const formatCategoryLabel = (tag) => getCategoryLabel(tLabels, tag);
@@ -499,7 +499,7 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
             <BrowseFiltersSidebar t={t} projectType={projectType} tags={tags} selectedTags={selectedTags} excludedTags={excludedTags} useDefaultExcludeLibraries={useDefaultExcludeLibraries} onToggleTag={toggleTag} onToggleExcludeTag={toggleExcludeTag} gameVersions={gameVersions} selectedGameVersions={selectedGameVersions} useDefaultGameVersions={useDefaultGameVersions} onToggleGameVersion={toggleGameVersion} onSelectGameVersionGroup={selectGameVersionGroup} selectedDependencyProjectId={dependencyProjectId} dependencyType={dependencyType} onSelectDependencyProject={handleSelectDependencyProject} onSelectDependencyType={handleSelectDependencyType} onClearDependency={handleClearDependency} onClearFilters={clearFilters} getCategoryLabel={formatCategoryLabel} />
 
             <div className="browse-content">
-                <BrowseToolbar t={t} searchInput={searchInput} onSearchChange={handleSearchChange} onClearSearch={handleClearSearch} cardView={cardView} onToggleCardView={toggleCardView} sort={sort} onSortSelect={handleSortSelect} paginationControls={renderPaginationControls({ style: { marginTop: 0, marginLeft: "auto" } })} onOpenFilters={() => setIsFiltersOpen(true)} filterCount={mobileFilterChips.length} isFiltersOpen={isFiltersOpen} />
+                <BrowseToolbar t={t} searchInput={searchInput} onSearchChange={handleSearchChange} onClearSearch={handleClearSearch} cardView={cardView} onToggleCardView={toggleCardView} sort={sort} onSortSelect={handleSortSelect} recommendedSortEnabled={recommendedSortEnabled} paginationControls={renderPaginationControls({ style: { marginTop: 0, marginLeft: "auto" } })} onOpenFilters={() => setIsFiltersOpen(true)} filterCount={mobileFilterChips.length} isFiltersOpen={isFiltersOpen} />
 
 				{mobileFilterChips.length > 0 && (
 					<div className="browse-selected-filters browse-selected-filters--mobile" aria-label={t("mobileFilters.selected")}>
