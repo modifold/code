@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import NumberFlow from "@number-flow/react";
 import { recordRecommendation, useRecommendationImpression } from "@/utils/projects/community";
 import Link from "@/components/ui/AppLink";
 import { useLocale, useNow, useTranslations } from "next-intl";
@@ -8,6 +7,7 @@ import UserName from "../ui/UserName";
 import ProjectTags from "../ui/ProjectTags";
 import Tooltip from "../ui/Tooltip";
 import DownloadCount from "../ui/DownloadCount";
+import { LikeCount } from "./LikeHeartIcon";
 import ProjectLikeButton from "./ProjectLikeButton";
 import { formatProjectCardDate } from "@/utils/date/projectCardDate";
 import { getProjectPath, isBuildContentProjectType } from "@/utils/projectRoutes";
@@ -50,14 +50,8 @@ export default function ProjectCard({ project, maxTags = 5, actions = null, rela
         }
     };
 
-    const likeButton = showLikeButton ? (
-        <ProjectLikeButton
-            project={project}
-            liked={liked}
-            isSkeleton={Boolean(project?.isSkeleton)}
-            onStateChange={handleLikeStateChange}
-        />
-    ) : null;
+    const isSkeleton = Boolean(project?.isSkeleton);
+    const followersTooltip = `${formatFullNumber(followers)} ${t("followers")}`;
 
     return (
         <div className="new-project-card" id={project.slug} ref={cardRef}>
@@ -86,15 +80,26 @@ export default function ProjectCard({ project, maxTags = 5, actions = null, rela
                             <DownloadCount value={project.downloads} />
                         </div>
 
-                        <div className="new-stat" style={{ fontWeight: "400" }}>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-heart-icon lucide-heart" aria-hidden="true">
-                                <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>
-                            </svg>
+                        {showLikeButton ? (
+                            <ProjectLikeButton
+                                project={project}
+                                liked={liked}
+                                followers={followers}
+                                followersTooltip={followersTooltip}
+                                isSkeleton={isSkeleton}
+                                onStateChange={handleLikeStateChange}
+                            />
+                        ) : (
+                            <div className="new-stat" style={{ fontWeight: "400" }}>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-heart-icon lucide-heart" aria-hidden="true">
+                                    <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>
+                                </svg>
 
-                            <Tooltip content={`${formatFullNumber(followers)} ${t("followers")}`}>
-                                <span><NumberFlow value={followers} /></span>
-                            </Tooltip>
-                        </div>
+                                <Tooltip content={followersTooltip}>
+                                    <LikeCount value={followers} locale={locale} isSkeleton={isSkeleton} />
+                                </Tooltip>
+                            </div>
+                        )}
 
                         {showPlayersLast14Days && (
                             <div className="new-project-players">
@@ -119,8 +124,6 @@ export default function ProjectCard({ project, maxTags = 5, actions = null, rela
                                 <span>{updated?.relative}</span>
                             </Tooltip>
                         </div>
-
-                        {!hasTags && likeButton}
                     </div>
                 </div>
 
@@ -140,8 +143,6 @@ export default function ProjectCard({ project, maxTags = 5, actions = null, rela
                     </svg>
 
                     <ProjectTags limit={maxTags} tags={project.tags} />
-
-                    {likeButton}
                 </div>
             )}
         </div>

@@ -15,8 +15,7 @@ import { useLocale, useTranslations } from "next-intl";
 import ProjectTags from "../ui/ProjectTags";
 import Tooltip from "../ui/Tooltip";
 import DownloadCount from "../ui/DownloadCount";
-import NumberFlow from "@number-flow/react";
-import LikeHeartIcon from "./LikeHeartIcon";
+import LikeHeartIcon, { LikeCount } from "./LikeHeartIcon";
 import ProjectQuickDownloadButton from "./ProjectQuickDownloadButton";
 import ProjectReportModal from "@/modal/ProjectReportModal";
 import { getProjectPath, isBuildContentProjectType } from "@/utils/projectRoutes";
@@ -328,7 +327,7 @@ export default function ProjectMasthead({ project, authToken }) {
                                 </svg>
 
                                 <Tooltip content={`${formatFullNumber(followersCount)} ${cardT("followers")}`}>
-                                    <span><NumberFlow value={followersCount} /></span>
+                                    <LikeCount value={followersCount} locale={locale} />
                                 </Tooltip>
                             </div>
 

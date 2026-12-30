@@ -1,23 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { DeferredLoginModal } from "@/components/ui/DeferredDialogs";
+import Tooltip from "../ui/Tooltip";
 import { apiFetch } from "@/utils/api/client";
 import { projectQueryKeys } from "@/utils/projects/queryKeys";
 import { recordLocalEngagement } from "@/utils/projects/tasteProfile";
-import LikeHeartIcon from "./LikeHeartIcon";
+import LikeHeartIcon, { LikeCount } from "./LikeHeartIcon";
 
 const BURST_DURATION_MS = 580;
 const UNLIKE_DURATION_MS = 200;
 
-/* like button for catalog cards, synced with likes cache and card counter */
-export default function ProjectLikeButton({ project, liked, onStateChange, isSkeleton = false }) {
+/* like stat button for catalog cards, synced with likes cache and card counter */
+export default function ProjectLikeButton({ project, liked, followers = 0, followersTooltip, onStateChange, isSkeleton = false }) {
 	const discovery = useTranslations("Discovery");
 	const tProject = useTranslations("ProjectPage");
+	const locale = useLocale();
 	const { isLoggedIn, user } = useAuth();
 	const queryClient = useQueryClient();
 	const [pending, setPending] = useState(false);
@@ -27,8 +29,19 @@ export default function ProjectLikeButton({ project, liked, onStateChange, isSke
 
 	useEffect(() => () => clearTimeout(timerRef.current), []);
 
+	const countNode = <LikeCount value={followers} locale={locale} isSkeleton={isSkeleton} />;
 	const isAuthor = Boolean(user?.id && project?.user_id && Number(project.user_id) === Number(user.id));
-	if(!isSkeleton && isAuthor) return null;
+	if(!isSkeleton && isAuthor) {
+		return (
+			<div className="new-stat" style={{ fontWeight: "400" }}>
+				<LikeHeartIcon liked={false} size={16} />
+
+				<Tooltip content={followersTooltip}>
+					{countNode}
+				</Tooltip>
+			</div>
+		);
+	}
 
 	const triggerAnim = (nextLiked) => {
 		clearTimeout(timerRef.current);
@@ -85,13 +98,27 @@ export default function ProjectLikeButton({ project, liked, onStateChange, isSke
 		}
 	};
 
-	const label = discovery(liked ? "unsave" : "save");
+	const actionLabel = discovery(liked ? "unsave" : "save");
+	const label = followersTooltip ? `${actionLabel} (${followersTooltip})` : actionLabel;
+	const button = (
+		<button
+			type="button"
+			className={`new-stat project-card-like${liked ? " project-card-like--active" : ""}`}
+			aria-label={label}
+			aria-pressed={liked}
+			disabled={isSkeleton}
+			aria-disabled={isSkeleton || pending}
+			onClick={handleClick}
+		>
+			<LikeHeartIcon liked={liked} animState={anim.state} animKey={anim.key} size={16} />
+
+			{countNode}
+		</button>
+	);
 
 	return (
 		<>
-			<button type="button" className={`project-card-like${liked ? " project-card-like--active" : ""}`} aria-label={label} title={label} aria-pressed={liked} disabled={isSkeleton} aria-disabled={isSkeleton || pending} onClick={handleClick}>
-				<LikeHeartIcon liked={liked} animState={anim.state} animKey={anim.key} size={18} />
-			</button>
+			{!isSkeleton && followersTooltip ? <Tooltip content={followersTooltip}>{button}</Tooltip> : button}
 
 			{loginOpen && <DeferredLoginModal isOpen onClose={() => setLoginOpen(false)} />}
 		</>
