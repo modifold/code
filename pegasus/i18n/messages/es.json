@@ -461,48 +461,48 @@
     "message": "El enlace no existe, fue movido o eliminado."
   },
   "HomePage": {
-    "title": "Modifold — Los mods de Hytale empiezan aquí",
-    "description": "Encuentra mods, descubre proyectos de la comunidad y comparte tus propias creaciones.",
-    "heroTitle": "Los mods de {hytale} empiezan aquí",
-    "heroDescription": "Encuentra mods, descubre proyectos de la comunidad y comparte tus propias creaciones.",
-    "exploreMods": "Descubrir mods",
-    "dashboardCta": "Ir al panel de control",
+    "title": "Modifold — Mods de Hytale",
+    "description": "Encuentra mods de Hytale o comparte tu proyecto con otros jugadores",
+    "heroTitle": "Mods de {hytale}",
+    "heroDescription": "Descarga mods y comparte los tuyos con otros jugadores",
+    "exploreMods": "Explorar mods",
+    "dashboardCta": "Mis proyectos",
     "loginCta": "Iniciar sesión",
     "discovery": {
       "badge": "Descubrir",
-      "title": "Mira lo que juega la comunidad",
-      "lead": "Empieza con proyectos populares, lanzamientos actualizados recientemente o una categoría para tu estilo de juego.",
+      "title": "Qué probar ahora",
+      "lead": "Desde nuevos mobs hasta pequeños cambios que hacen el juego más cómodo",
       "popularTitle": "Popular esta semana",
       "updatedTitle": "Actualizados recientemente"
     },
     "playerTools": {
-      "badge": "Creado para jugadores",
-      "title": "Encuentra proyectos compatibles más rápido",
-      "lead": "Los proyectos se pueden filtrar por versión y categoría y seguir para recibir novedades sobre sus lanzamientos.",
-      "versionsTitle": "Elige tu versión de Hytale",
-      "versionsText": "Solo se muestran los proyectos compatibles con tu versión del juego.",
-      "filtersTitle": "Filtros y categorías útiles",
-      "filtersText": "Los resultados se pueden filtrar por categoría, popularidad, fecha de publicación o última actualización.",
-      "updatesTitle": "Sigue nuevos lanzamientos",
-      "updatesText": "Al seguir proyectos y creadores, recibes avisos cuando se publica una nueva versión.",
+      "badge": "Para jugadores",
+      "title": "Encuentra mods a tu medida",
+      "lead": "Para tu mundo, tu servidor o tu próxima partida con amigos",
+      "versionsTitle": "Versión de Hytale",
+      "versionsText": "Elige tu versión del juego para ver qué mods son compatibles",
+      "filtersTitle": "Filtra y ordena",
+      "filtersText": "Elige una categoría y ordena por descargas, fecha de publicación o última actualización",
+      "updatesTitle": "Nuevas versiones",
+      "updatesText": "Guarda un proyecto para recibir un aviso cuando se actualice",
       "notificationTitle": "Hay una nueva versión disponible",
       "notificationText": "Un proyecto que sigues se ha actualizado"
     },
     "safety": {
-      "badge": "Cuidamos de tu seguridad",
-      "title": "La seguridad es lo primero",
-      "lead": "Cada archivo subido se revisa antes de llegar a los jugadores.",
+      "badge": "Moderación",
+      "title": "Cómo revisamos los archivos",
+      "lead": "Revisamos los archivos antes de que los jugadores puedan descargarlos",
       "scanTitle": "Análisis automático",
-      "scanText": "Los archivos se analizan para detectar contenido sospechoso y posibles riesgos.",
-      "reviewTitle": "Revisión humana",
-      "reviewText": "Un moderador examina los resultados y revisa la versión.",
-      "decisionTitle": "Una decisión informada",
-      "decisionText": "El moderador decide si publicar o bloquear la versión."
+      "scanText": "Buscamos contenido sospechoso en los archivos",
+      "reviewTitle": "Revisión de un moderador",
+      "reviewText": "Un moderador revisa la versión y los resultados del análisis",
+      "decisionTitle": "Lista para publicar",
+      "decisionText": "Si la versión pasa la revisión, los jugadores pueden descargarla"
     },
     "openSource": {
-      "badge": "Plataforma abierta",
-      "title": "Código abierto y una API para todos",
-      "lead": "Modifold se desarrolla de forma abierta. Usa nuestra API documentada para crear herramientas, integraciones y nuevas formas de explorar el contenido de la comunidad.",
+      "badge": "Para desarrolladores",
+      "title": "Código abierto y API pública",
+      "lead": "Explora el código de Modifold o usa la API para crear tus propias herramientas e integraciones",
       "docsCta": "Ver la documentación",
       "sourceCta": "Ver el código fuente",
       "apiLabel": "API pública",
@@ -518,8 +518,8 @@
     "forPlayersDescription": "Encuentra y descarga mods creados por la comunidad. Mantente al día con las últimas publicaciones del blog y lanzamientos.",
     "forCreatorsTitle": "Para creadores",
     "forCreatorsDescription": "Sube tus mods, compártelos con el mundo y haz crecer tu audiencia en una plataforma hecha para Hytale.",
-    "latestNewsTitle": "Últimas publicaciones del blog de Modifold",
-    "viewAllNews": "Ver todas las publicaciones",
+    "latestNewsTitle": "Novedades de Modifold",
+    "viewAllNews": "Leer el blog",
     "commentsTitle": "Comentarios que ayudan",
     "commentsDescription": "Comenta lanzamientos, deja feedback y ayuda a mejorar los mods.",
     "localesDescription": "La interfaz está disponible en inglés, español, portugués, ruso, turco y ucraniano.",
@@ -532,17 +532,17 @@
     },
     "creatorSection": {
       "badge": "Para creadores",
-      "title": "Publica y gestiona tus proyectos",
-      "lead": "Crea una página de proyecto, añade lanzamientos, elige versiones compatibles, trabaja en equipo y consulta el uso real. ¡Y hay mucho más!"
+      "title": "¡Comparte tu proyecto!",
+      "lead": "Crea una página y sube tu primera versión para que otros jugadores puedan probarla"
     },
     "creatorCards": {
       "team": {
-        "title": "Equipos y organizaciones",
-        "description": "Reúne creadores en un solo equipo, asigna roles y publica proyectos en nombre de una organización."
+        "title": "Crea mods en equipo",
+        "description": "Invita a colaboradores, asigna roles y publica en equipo"
       },
       "versions": {
-        "title": "Versiones flexibles",
-        "description": "Publica lanzamientos con canales y compatibilidad con versiones del juego para que los jugadores encuentren mods compatibles rápidamente."
+        "title": "Lanzamiento, beta y alfa",
+        "description": "El color del icono indica el canal y las versiones alfa aún pueden ser inestables"
       },
       "pages": {
         "title": "Páginas de proyecto completas",
@@ -563,9 +563,9 @@
     },
     "analyticsSection": {
       "badge": "Modifold Analytics",
-      "title": "Sigue el uso real de tu mod",
-      "lead": "Sigue cuántos jugadores usan tu mod y cuántos servidores están activos con el tiempo. Modifold Analytics ofrece a los autores una señal clara y respetuosa con la privacidad del uso real en el juego.",
-      "cta": "Publicar tu proyecto",
+      "title": "Quién usa tu mod",
+      "lead": "Conecta Modifold Analytics para ver cuántos jugadores y servidores usan tu mod",
+      "cta": "Crear un proyecto",
       "chartLabel": "Vista previa del gráfico de actividad online de Modifold Analytics",
       "chartTitle": "Modifold Analytics",
       "chartSubtitle": "Jugadores online y servidores activos que usan tu mod.",

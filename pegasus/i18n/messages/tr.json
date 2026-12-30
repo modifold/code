@@ -461,48 +461,48 @@
     "message": "Bağlantı yok, taşınmış ya da silinmiş."
   },
   "HomePage": {
-    "title": "Modifold — Hytale modları burada başlıyor",
-    "description": "Modları bulun, topluluk projelerini keşfedin ve kendi eserlerinizi paylaşın.",
-    "heroTitle": "{hytale} modları burada başlıyor",
-    "heroDescription": "Modları bulun, topluluk projelerini keşfedin ve kendi eserlerinizi paylaşın.",
+    "title": "Modifold — Hytale modları",
+    "description": "Hytale modlarını keşfet ya da kendi projeni diğer oyuncularla paylaş",
+    "heroTitle": "{hytale} modları",
+    "heroDescription": "Modları indir, kendi modlarını diğer oyuncularla paylaş",
     "exploreMods": "Modları keşfet",
-    "dashboardCta": "Kontrol paneline git",
+    "dashboardCta": "Projelerim",
     "loginCta": "Giriş yap",
     "discovery": {
       "badge": "Keşfet",
-      "title": "Topluluğun neler oynadığını görün",
-      "lead": "Popüler projelerden, yakın zamanda güncellenen sürümlerden veya oyun tarzınıza uygun bir kategoriden başlayın.",
+      "title": "Sırada ne var?",
+      "lead": "Yeni yaratıklardan oyunu kolaylaştıran küçük değişikliklere",
       "popularTitle": "Bu hafta popüler",
       "updatedTitle": "Yakın zamanda güncellendi"
     },
     "playerTools": {
-      "badge": "Oyuncular için tasarlandı",
-      "title": "Uyumlu projeleri daha hızlı bulun",
-      "lead": "Projeler oyun sürümüne ve kategoriye göre filtrelenebilir ve sürüm güncellemeleri için takip edilebilir.",
-      "versionsTitle": "Hytale sürümünüzü seçin",
-      "versionsText": "Yalnızca oyun sürümünüzü destekleyen projeler gösterilir.",
-      "filtersTitle": "Kullanışlı filtreler ve kategoriler",
-      "filtersText": "Sonuçlar kategoriye, popülerliğe, yayın tarihine veya son güncellemeye göre daraltılabilir.",
-      "updatesTitle": "Yeni sürümleri takip edin",
-      "updatesText": "Projeleri ve üreticileri takip ettiğinizde yeni bir sürüm yayınlanınca bildirim alırsınız.",
+      "badge": "Oyuncular için",
+      "title": "Oyununa uygun modları bul",
+      "lead": "Kendi dünyan, sunucun ya da arkadaşlarınla oynayacağın bir sonraki oyun için",
+      "versionsTitle": "Hytale sürümü",
+      "versionsText": "Uyumlu modları görmek için oyun sürümünü seç",
+      "filtersTitle": "Kategoriler ve sıralama",
+      "filtersText": "Bir kategori seç ve projeleri indirme sayısına, çıkış tarihine veya son güncellemeye göre sırala",
+      "updatesTitle": "Yeni sürümler",
+      "updatesText": "Güncellendiğinde bildirim almak için projeyi kaydet",
       "notificationTitle": "Yeni bir sürüm hazır",
       "notificationText": "Takip ettiğiniz proje güncellendi"
     },
     "safety": {
-      "badge": "Güvenliğinizi koruyoruz",
-      "title": "Önce güvenlik",
-      "lead": "Yüklenen her dosya oyunculara ulaşmadan önce incelemeden geçer.",
-      "scanTitle": "Otomatik analiz",
-      "scanText": "Dosyalar şüpheli içerik ve olası riskler için taranır.",
+      "badge": "Moderasyon",
+      "title": "Dosyaları nasıl inceliyoruz?",
+      "lead": "Oyuncular indirmeden önce dosyaları inceliyoruz",
+      "scanTitle": "Otomatik tarama",
+      "scanText": "Dosyaları şüpheli içerik için tarıyoruz",
       "reviewTitle": "Moderatör incelemesi",
-      "reviewText": "Bir moderatör analiz sonuçlarını ve sürümü inceler.",
-      "decisionTitle": "Dikkatli bir karar",
-      "decisionText": "Moderatör, sürümü yayınlamaya veya engellemeye karar verir."
+      "reviewText": "Bir moderatör sürümü ve tarama sonuçlarını inceler",
+      "decisionTitle": "Yayına hazır",
+      "decisionText": "Sürüm incelemeden geçerse oyuncular onu indirebilir"
     },
     "openSource": {
-      "badge": "Açık platform",
-      "title": "Açık kaynak ve herkes için bir API",
-      "lead": "Modifold açık olarak geliştiriliyor. Araçlar, entegrasyonlar ve topluluk içeriğini keşfetmenin yeni yollarını oluşturmak için belgelenmiş API'mizi kullanın.",
+      "badge": "Geliştiriciler için",
+      "title": "Açık kaynak ve herkese açık API",
+      "lead": "Modifold'un kaynak koduna göz at veya kendi araçlarını ve entegrasyonlarını geliştirmek için API'yi kullan",
       "docsCta": "API belgelerini oku",
       "sourceCta": "Kaynak kodunu görüntüle",
       "apiLabel": "Herkese açık API",
@@ -518,8 +518,8 @@
     "forPlayersDescription": "Topluluğun ürettiği modları bulun ve indirin. En yeni blog yazılarını ve sürümleri takip edin.",
     "forCreatorsTitle": "Üreticiler için",
     "forCreatorsDescription": "Modlarınızı yükleyin, dünyayla paylaşın ve Hytale için tasarlanmış bir platformda kitlenizle büyüyün.",
-    "latestNewsTitle": "Modifold blogundan son yazılar",
-    "viewAllNews": "Tüm blog yazılarını görüntüle",
+    "latestNewsTitle": "Modifold'da neler yeni?",
+    "viewAllNews": "Blogu oku",
     "commentsTitle": "Yorumlarla destek",
     "commentsDescription": "Sürümleri tartışın, geri bildirim bırakın ve modları geliştirmeye yardımcı olun.",
     "localesDescription": "Arayüz İngilizce, İspanyolca, Portekizce, Rusça, Türkçe ve Ukraynaca dillerinde.",
@@ -532,17 +532,17 @@
     },
     "creatorSection": {
       "badge": "Üreticiler için",
-      "title": "Projelerinizi yayınlayın ve yönetin",
-      "lead": "Proje sayfası oluşturun, sürümler ekleyin, desteklenen oyun sürümlerini seçin, ekibinizle çalışın ve gerçek kullanımı takip edin. Ve çok daha fazlası!"
+      "title": "Projeni paylaş!",
+      "lead": "Bir proje sayfası aç ve ilk sürümünü yükle ki diğer oyuncular da deneyebilsin"
     },
     "creatorCards": {
       "team": {
-        "title": "Ekipler ve organizasyonlar",
-        "description": "Üreticileri tek bir ekipte toplayın, rolleri dağıtın ve projeleri organizasyon adına yayınlayın."
+        "title": "Birlikte mod yap",
+        "description": "Ekip arkadaşlarını davet et, rolleri dağıt ve projelerini birlikte yayınla"
       },
       "versions": {
-        "title": "Esnek sürümler",
-        "description": "Sürümleri kanallar ve oyun sürümü desteğiyle yayınlayın; oyuncular uyumlu modları hızla bulsun."
+        "title": "Kararlı, beta ve alfa",
+        "description": "Simgenin rengi yayın kanalını gösterir, alfa sürümler ise henüz kararlı olmayabilir"
       },
       "pages": {
         "title": "Zengin proje sayfaları",
@@ -563,9 +563,9 @@
     },
     "analyticsSection": {
       "badge": "Modifold Analytics",
-      "title": "Modunuzun gerçek kullanımını takip edin",
-      "lead": "Modunuzu kaç oyuncunun kullandığını ve kaç sunucunun aktif olduğunu zaman içinde takip edin. Modifold Analytics, üreticilere gerçek oyun içi kullanım için net ve gizliliğe saygılı bir sinyal sunar.",
-      "cta": "Projenizi yayınlayın",
+      "title": "Modunu kimler kullanıyor?",
+      "lead": "Modunu kaç oyuncunun ve sunucunun kullandığını görmek için Modifold Analytics'i bağla",
+      "cta": "Proje oluştur",
       "chartLabel": "Modifold Analytics çevrimiçi etkinlik grafiği önizlemesi",
       "chartTitle": "Modifold Analytics",
       "chartSubtitle": "Modunuzu kullanan çevrimiçi oyuncular ve aktif sunucular.",
