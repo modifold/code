@@ -11,7 +11,7 @@
     "save": "Зберегти проєкт",
     "unsave": "Вилучити зі збережених",
     "level": "Рівень {level}",
-    "authorLevel": "Рівень автора {level}",
+    "authorLevel": "Рівень автора",
     "progress": "{xp} / {next} XP",
     "ratingTitle": "Творчий досвід",
     "ratingIntro": "Як розраховується творчий досвід",

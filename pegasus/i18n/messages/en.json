@@ -11,7 +11,7 @@
     "save": "Save project",
     "unsave": "Remove from saved",
     "level": "Level {level}",
-    "authorLevel": "Creator level {level}",
+    "authorLevel": "Creator level",
     "progress": "{xp} / {next} XP",
     "ratingTitle": "Creative XP",
     "ratingIntro": "How Creative XP is calculated",

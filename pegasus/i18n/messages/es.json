@@ -11,7 +11,7 @@
     "save": "Guardar proyecto",
     "unsave": "Quitar de guardados",
     "level": "Nivel {level}",
-    "authorLevel": "Nivel de creador {level}",
+    "authorLevel": "Nivel de creador",
     "progress": "{xp} / {next} XP",
     "ratingTitle": "Experiencia creativa",
     "ratingIntro": "Cómo se calcula la experiencia creativa",

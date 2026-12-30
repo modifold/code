@@ -10,13 +10,12 @@ export function formatCompactXp(value, locale = "en") {
 	if(n < 10000) {
 		return new Intl.NumberFormat(locale).format(n);
 	}
-	const isCyrillic = typeof locale === "string" && (locale.startsWith("ru") || locale.startsWith("uk"));
 	if(n < 999950) {
 		const num = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(n / 1000);
-		return `${num}${isCyrillic ? "к" : "K"}`;
+		return `${num}K`;
 	}
 	const num = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(n / 1000000);
-	return `${num}${isCyrillic ? "м" : "M"}`;
+	return `${num}M`;
 }
 
 export default function ExperienceModal({ isOpen, onRequestClose, progress }) {

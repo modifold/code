@@ -21,12 +21,12 @@ export default function AuthorProgress({ progress }) {
 
 	return (
 		<>
-			<button type="button" className="author-progress" onClick={() => setIsOpen(true)} aria-label={`${t("ratingTitle")} · ${t("authorLevel", { level })} · ${t("progress", { xp: xpCompact, next: nextCompact })}`}>
+			<button type="button" className="author-progress" onClick={() => setIsOpen(true)} aria-label={`${t("ratingTitle")} · ${t("level", { level })} · ${t("progress", { xp: xpCompact, next: nextCompact })}`}>
 				<div className="author-progress__head">
 					<span className="author-progress__level">
 						<LevelBadge level={level} size={20} />
 						
-						<span className="author-progress__level-label">{t("authorLevel", { level })}</span>
+						<span className="author-progress__level-label">{t("authorLevel")}</span>
 					</span>
 
 					<span className="author-progress__xp">

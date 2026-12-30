@@ -11,7 +11,7 @@
     "save": "Projeyi kaydet",
     "unsave": "Kaydedilenlerden çıkar",
     "level": "Seviye {level}",
-    "authorLevel": "Üretici seviyesi {level}",
+    "authorLevel": "Üretici seviyesi",
     "progress": "{xp} / {next} XP",
     "ratingTitle": "Yaratıcı deneyim",
     "ratingIntro": "Yaratıcı deneyim nasıl hesaplanır?",

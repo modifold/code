@@ -11,7 +11,7 @@
     "save": "Salvar projeto",
     "unsave": "Remover dos salvos",
     "level": "Nível {level}",
-    "authorLevel": "Nível de criador {level}",
+    "authorLevel": "Nível de criador",
     "progress": "{xp} / {next} XP",
     "ratingTitle": "Experiência criativa",
     "ratingIntro": "Como a experiência criativa é calculada",
