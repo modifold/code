@@ -3,7 +3,7 @@
 import { useAuth } from "@/components/providers/AuthProvider";
 import PaginationPages from "@/components/ui/PaginationPages";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "skullet/react";
 import ProjectCard from "../project/ProjectCard";
@@ -16,6 +16,7 @@ import { useNow, useTranslations } from "next-intl";
 import { useSearchParams, usePathname } from "next/navigation";
 import { apiClient } from "@/utils/api/client";
 import { parseQueryString, buildQueryString, getBrowseApiParams, isLibraryTag } from "@/utils/projects/browse";
+import { getBrowseSnapshot, setBrowseSnapshot } from "@/utils/projects/browseSnapshot";
 import { getClientRecParams } from "@/utils/projects/tasteProfile";
 import { projectQueryKeys } from "@/utils/projects/queryKeys";
 import { getCategoryLabel } from "@/utils/categoryLabels";
@@ -27,22 +28,53 @@ const skeletonProject = {
     downloads: 1000, followers: 100, updated_at: "2026-01-01T00:00:00Z",
 };
 
-async function fetchBrowseProjects({ queryKey, signal }) {
-    const [, , apiParams] = queryKey;
-    const recParams = apiParams?.sort === "recommended" && !apiParams.search && !apiParams.snapshot
-        ? getClientRecParams()
-        : {};
-    const res = await apiClient.get("/projects", {
-        params: { ...apiParams, ...recParams },
-        signal,
-    });
+const subscribeToHydration = () => () => {};
 
-    return {
-        projects: res.data.projects || [],
-		snapshot: res.data.pagination?.snapshot,
-		totalPages: res.data.totalPages || 1,
-        timestamp: Date.now(),
-    };
+async function fetchBrowseProjects({ client, queryKey, signal }) {
+	const [, , filters, , page] = queryKey;
+	const scopeKey = queryKey.slice(0, -1);
+	const scope = JSON.stringify(scopeKey);
+	const ranked = filters.sort === "recommended";
+	/* The API scopes snapshots to the taste and skip signals that created them */
+	const previous = ranked ? getBrowseSnapshot(scope) ?? client.getQueriesData({ queryKey: scopeKey })
+		.find(([, data]) => data?.recommendation)?.[1].recommendation : null;
+	const getFreshRecParams = () => ranked && !filters.search ? getClientRecParams() : {};
+	let recParams = previous?.recParams ?? getFreshRecParams();
+	const fetchPage = (params, snapshot) => apiClient.get("/projects", {
+		params: { ...filters, page, ...params, snapshot },
+		signal,
+	});
+
+	let response;
+	try {
+		response = await fetchPage(recParams, previous?.snapshot);
+	} catch(error) {
+		if(!previous?.snapshot || error.response?.status !== 409) throw error;
+
+		recParams = getFreshRecParams();
+		response = await fetchPage(recParams);
+	}
+
+	signal.throwIfAborted();
+	const { data } = response;
+	const snapshot = data.pagination?.snapshot;
+	const recommendation = snapshot ? { snapshot, recParams } : null;
+	if(recommendation) {
+		setBrowseSnapshot(scope, recommendation);
+		if(previous?.snapshot && previous.snapshot !== snapshot) {
+			client.removeQueries({
+				queryKey: scopeKey,
+				predicate: (query) => query.queryKey.at(-1) !== page && !query.isActive(),
+			});
+		}
+	}
+
+	return {
+		projects: data.projects || [],
+		recommendation,
+		totalPages: data.totalPages || 1,
+		timestamp: Date.now(),
+	};
 }
 
 export default function BrowsePage({ projectType, initialData = null, initialCardView = "list", tags = [], gameVersions = [] }) {
@@ -53,10 +85,12 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
     const searchParams = useSearchParams();
     const pathname = usePathname();
     const resultsRef = useRef(null);
+	const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
 
     const urlQueryString = searchParams.toString();
+	const legacySnapshotQuery = hydrated && searchParams.has("snapshot") ? urlQueryString : null;
     const {
-        sort, snapshot, search, tags: selectedTags, excludedTags, useDefaultExcludeLibraries, gameVersions: selectedGameVersions,
+        sort, search, tags: selectedTags, excludedTags, useDefaultExcludeLibraries, gameVersions: selectedGameVersions,
         useDefaultGameVersions, dependencyProjectId, dependencyType, page: currentPage,
     } = useMemo(() => parseQueryString(urlQueryString, projectType), [urlQueryString, projectType]);
     const [searchDraft, setSearchDraft] = useState(null);
@@ -100,7 +134,17 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
         } catch {}
     }, [projectType, cardView]);
 
-    const updateBrowseState = useCallback((update) => {
+	useEffect(() => {
+		if(!legacySnapshotQuery) return;
+
+		const url = new URL(window.location.href);
+		if(url.pathname === pathname && url.searchParams.has("snapshot")) {
+			url.searchParams.delete("snapshot");
+			window.history.replaceState(null, "", url);
+		}
+	}, [pathname, legacySnapshotQuery]);
+
+    const updateBrowseState = useCallback((update, push = false) => {
         const url = new URL(window.location.href);
         if(url.pathname !== pathname) {
             return false;
@@ -119,7 +163,11 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
         }
 
         url.search = nextQueryString;
-        window.history.replaceState(null, "", url);
+        if(push) {
+            window.history.pushState(null, "", url);
+        } else {
+            window.history.replaceState(null, "", url);
+        }
         return true;
     }, [pathname, projectType]);
 
@@ -139,7 +187,7 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
         }
 
         const timer = setTimeout(() => {
-            if(updateBrowseState((state) => state.search === searchDraft.committed ? { ...state, search: searchDraft.value, page: 1, snapshot: "" } : state)) {
+            if(updateBrowseState((state) => state.search === searchDraft.committed ? { ...state, search: searchDraft.value, page: 1 } : state)) {
                 scrollToResults();
             }
         }, 350);
@@ -175,51 +223,60 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
     }, [search, searchDraft, scrollToResults, updateBrowseState]);
 
     const apiParams = useMemo(() => getBrowseApiParams({
-        sort, snapshot, search, tags: selectedTags, excludedTags, useDefaultExcludeLibraries, gameVersions: selectedGameVersions,
+        sort, search, tags: selectedTags, excludedTags, useDefaultExcludeLibraries, gameVersions: selectedGameVersions,
         useDefaultGameVersions, dependencyProjectId, dependencyType, page: currentPage,
-    }, projectType, gameVersions), [projectType, sort, snapshot, search, selectedTags, excludedTags, useDefaultExcludeLibraries, selectedGameVersions, useDefaultGameVersions, gameVersions, dependencyProjectId, dependencyType, currentPage]);
+    }, projectType, gameVersions), [projectType, sort, search, selectedTags, excludedTags, useDefaultExcludeLibraries, selectedGameVersions, useDefaultGameVersions, gameVersions, dependencyProjectId, dependencyType, currentPage]);
 
     const now = useNow();
     const apiKey = useMemo(() => JSON.stringify(apiParams), [apiParams]);
+	const { page, ...filters } = apiParams;
+	const scopeKey = projectQueryKeys.browse(filters, user?.id);
+	const snapshotScope = JSON.stringify(scopeKey);
+	const matchingInitialData = initialData?.apiKey === apiKey && initialData.viewerId === user?.id ? initialData : undefined;
     const projectsQuery = useQuery({
-        queryKey: [...projectQueryKeys.browse(apiParams), user?.id],
+        queryKey: [...scopeKey, page],
+		enabled: hydrated,
 		retry: (count, error) => error.response?.status !== 409 && count < 1,
         queryFn: fetchBrowseProjects,
-        staleTime: 30 * 1000,
+		staleTime: (query) => {
+			const stored = hydrated && sort === "recommended" ? getBrowseSnapshot(snapshotScope) : null;
+			return stored && stored.snapshot !== query.state.data?.recommendation?.snapshot ? 0 : 30 * 1000;
+		},
         placeholderData: (previousData, previousQuery) => {
-            const previousParams = previousQuery?.queryKey?.[2];
-            if(!previousParams) return undefined;
-            const { page: previousPage, ...previousFilters } = previousParams;
-            const { page, ...currentFilters } = apiParams;
-            return JSON.stringify(previousFilters) === JSON.stringify(currentFilters) ? previousData : undefined;
+            return previousQuery && JSON.stringify(previousQuery.queryKey.slice(0, -1)) === snapshotScope
+                ? previousData : undefined;
         },
-        initialData: initialData?.apiKey === apiKey ? {
-            projects: initialData.projects || [],
-			snapshot: initialData.snapshot,
-			totalPages: initialData.totalPages || 1,
-            timestamp: initialData.timestamp,
-        } : undefined,
-        initialDataUpdatedAt: initialData?.apiKey === apiKey ? initialData.timestamp : undefined,
+        initialData: matchingInitialData,
+        initialDataUpdatedAt: matchingInitialData?.timestamp,
     });
 
     useEffect(() => {
-		if(snapshot && projectsQuery.error?.response?.status === 409) {
-			updateBrowseState((state) => ({ ...state, snapshot: "", page: 1 }));
+		if(matchingInitialData?.recommendation && !getBrowseSnapshot(snapshotScope)) {
+			setBrowseSnapshot(snapshotScope, matchingInitialData.recommendation);
 		}
-	}, [snapshot, projectsQuery.error, updateBrowseState]);
+	}, [matchingInitialData, snapshotScope]);
 
 	const projectsData = projectsQuery.data;
     const projects = projectsData?.projects || [];
     const totalPages = projectsData?.totalPages || 1;
     const relativeTimeBase = projectsData?.timestamp ?? now;
     const loading = projectsQuery.isPending;
+	const canCorrectPage = hydrated && projectsQuery.isSuccess;
+
+	useEffect(() => {
+		if(canCorrectPage && !projectsQuery.isFetching && !projectsQuery.isPlaceholderData && currentPage > totalPages) {
+			if(new URLSearchParams(window.location.search).toString() !== urlQueryString) return;
+
+			updateBrowseState((state) => state.page === currentPage ? { ...state, page: totalPages } : state);
+		}
+	}, [currentPage, totalPages, canCorrectPage, projectsQuery.isFetching, projectsQuery.isPlaceholderData, updateBrowseState, urlQueryString]);
 
     const toggleCardView = () => {
         setCardView((prev) => (prev === "media" ? "list" : "media"));
     };
 
     const updateFilters = (getChanges, shouldScroll = true) => {
-        const changed = updateBrowseState((state) => ({ ...state, ...getChanges(state), page: 1, snapshot: "" }));
+        const changed = updateBrowseState((state) => ({ ...state, ...getChanges(state), page: 1 }));
         if(changed && shouldScroll) {
             scrollToResults();
         }
@@ -372,7 +429,7 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
 
     const handlePageChange = (nextPage, shouldScrollToResults = false) => {
         const normalizedPage = Math.min(totalPages, Math.max(1, nextPage));
-        const changed = updateBrowseState((state) => ({ ...state, page: normalizedPage, snapshot: projectsData?.snapshot }));
+        const changed = updateBrowseState((state) => state.page === normalizedPage ? state : { ...state, page: normalizedPage }, true);
         if(changed && shouldScrollToResults) {
             scrollToResults(true);
         }

@@ -1,5 +1,6 @@
 import "server-only";
 import { getRequestSessionToken } from "@/utils/auth/requestSession";
+import { getViewerForRequest } from "@/utils/auth/server";
 import { cookies } from "next/headers";
 import { getServerApiBase, serverApiFetch } from "@/utils/api/server";
 import { getBrowseApiParams, parseQueryString } from "./browse";
@@ -37,18 +38,20 @@ export async function getBrowsePageData(projectType, searchParams) {
 		: {};
 	const requestParams = { ...apiParams, ...recParams };
 	const isPersonalized = Boolean(token || recParams.taste || recParams.skipped);
-	const [data, tagData] = await Promise.all([
+	const [data, tagData, { user }] = await Promise.all([
 		fetchBrowseResource(`/projects?${new URLSearchParams(requestParams)}`, 60, token, isPersonalized),
 		tags,
+		getViewerForRequest(),
 	]);
 
 	return {
 		projectType,
 		initialData: data ? {
 			projects: Array.isArray(data.projects) ? data.projects : [],
-			snapshot: data.pagination?.snapshot,
+			recommendation: data.pagination?.snapshot ? { snapshot: data.pagination.snapshot, recParams } : null,
 			totalPages: data.totalPages || 1,
 			apiKey: JSON.stringify(apiParams),
+			viewerId: user?.id,
 			timestamp: Date.now(),
 		} : null,
 		initialCardView: cookieStore.get(`browse_card_view_${projectType}`)?.value === "media" ? "media" : "list",

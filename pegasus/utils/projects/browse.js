@@ -26,7 +26,6 @@ export function parseQueryString(queryString, projectType) {
         gameVersions,
 		useDefaultGameVersions: projectType !== "world" && projectType !== "prefab" && gameVersions.length === 0 && params.get("versions") !== "all",
         sort: ["downloads", "recent", "updated"].includes(rawSort) ? rawSort : "recommended",
-		snapshot: params.get("snapshot") || "",
         search: params.get("q") || "",
 		dependencyProjectId: params.get("dependency") || "",
 		dependencyType: ["required", "optional", "embedded"].includes(params.get("dependency_type")) ? params.get("dependency_type") : "required",
@@ -34,7 +33,7 @@ export function parseQueryString(queryString, projectType) {
     };
 }
 
-export function buildQueryString({ sort, search, tags = [], excludedTags = [], useDefaultExcludeLibraries, gameVersions = [], useDefaultGameVersions, dependencyProjectId, dependencyType, snapshot, page }, projectType) {
+export function buildQueryString({ sort, search, tags = [], excludedTags = [], useDefaultExcludeLibraries, gameVersions = [], useDefaultGameVersions, dependencyProjectId, dependencyType, page }, projectType) {
     const params = new URLSearchParams();
 
     if(search) {
@@ -45,8 +44,6 @@ export function buildQueryString({ sort, search, tags = [], excludedTags = [], u
         params.set("sort", sort);
     }
 
-	if(snapshot && sort === "recommended") params.set("snapshot", snapshot);
-	
     if(page > 1) {
         params.set("page", String(page));
     }
@@ -97,8 +94,6 @@ export function getBrowseApiParams(state, projectType, gameVersions) {
 		params.libraries = "include";
 	}
 
-	if(state.sort === "recommended" && state.snapshot) params.snapshot = state.snapshot;
-	
 	if(effectiveVersions.length) params.game_versions = [...effectiveVersions].sort().join(",");
 	
 	if(projectType === "mod" && state.dependencyProjectId) {
