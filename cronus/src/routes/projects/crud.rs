@@ -819,7 +819,7 @@ pub async fn update_project(
 	state: web::Data<AppState>,
 ) -> Result<HttpResponse, AppError> {
 	let id = path.into_inner();
-	let proj = sqlx::query("SELECT id, user_id, slug, icon_url, color FROM projects WHERE id = ? LIMIT 1")
+	let proj = sqlx::query("SELECT id, user_id, slug, icon_url, color, project_type FROM projects WHERE id = ? LIMIT 1")
 		.bind(&id)
 		.fetch_optional(&state.db)
 		.await?
@@ -933,6 +933,13 @@ pub async fn update_project(
 		icon_url = url;
 	}
 
+	let library = match fields.get("is_library").map(String::as_str) {
+		Some(_) if row_str(&proj, "project_type") != "mod" => return Err(AppError::bad_request("Expected a mod")),
+		Some("true" | "1") => Some(true),
+		Some("false" | "0") => Some(false),
+		Some(_) => return Err(AppError::bad_request("is_library must be a boolean")),
+		None => None,
+	};
 	let issues_enabled: Option<i64> = match fields.get("issues_enabled").map(String::as_str) {
 		Some("true") | Some("1") => Some(1),
 		Some("false") | Some("0") => Some(0),
@@ -946,6 +953,7 @@ pub async fn update_project(
 		None => None,
 	};
 
+	let mut tx = state.db.begin().await?;
 	sqlx::query(
 		"UPDATE projects SET title = ?, summary = ?, visibility = ?, icon_url = ?, color = ?, slug = ?, \
 		 issues_enabled = COALESCE(?, issues_enabled), show_players_last_14d = COALESCE(?, show_players_last_14d) WHERE id = ?",
@@ -959,8 +967,20 @@ pub async fn update_project(
 	.bind(issues_enabled)
 	.bind(show_players)
 	.bind(&pid)
-	.execute(&state.db)
+	.execute(&mut *tx)
 	.await?;
+	if let Some(enabled) = library {
+		let sql = if enabled {
+			"INSERT IGNORE INTO project_libraries(project_id) VALUES (?)"
+		} else {
+			"DELETE FROM project_libraries WHERE project_id=?"
+		};
+		sqlx::query(sql).bind(&pid).execute(&mut *tx).await?;
+	}
+	tx.commit().await?;
+	if library.is_some() {
+		crate::utils::cache::bump_cache_generation(&state.redis, "projects").await;
+	}
 
 	if let Some(old) = old_icon {
 		if old != icon_url {
@@ -1046,6 +1066,7 @@ pub async fn get_project_detail(
 
 	let p = sqlx::query(
 		"SELECT p.*, u.username, u.slug AS user_slug, u.avatar, u.isVerified, \
+		 EXISTS(SELECT 1 FROM project_libraries l WHERE l.project_id=p.id) AS is_library, \
 		 u.active_profile_badge AS activeProfileBadge, \
 		 o.id AS organization_id, o.slug AS organization_slug, o.name AS organization_name, \
 		 o.summary AS organization_summary, o.icon_url AS organization_icon_url \
@@ -1216,7 +1237,6 @@ pub async fn get_project_detail(
 			"SELECT \
 			 (SELECT COUNT(*) FROM subs WHERE userid = ?) AS subscribers, \
 			 (SELECT id FROM subs WHERE userid = ? AND author_id = ? LIMIT 1) AS subscriptionId, \
-			 (SELECT COUNT(*) FROM project_likes WHERE project_id = ?) AS followersCount, \
 			 (SELECT 1 FROM project_likes WHERE project_id = ? AND user_id = ? LIMIT 1) AS isLiked, \
 			 (SELECT COUNT(*) FROM project_issues WHERE project_id = ?) AS issuesCount, \
 			 (SELECT COUNT(*) FROM projects WHERE user_id = ? AND status = 'approved') AS totalProjects, \
@@ -1225,7 +1245,6 @@ pub async fn get_project_detail(
 		.bind(owner_id)
 		.bind(owner_id)
 		.bind(uid)
-		.bind(&pid)
 		.bind(&pid)
 		.bind(uid)
 		.bind(&pid)
@@ -1272,7 +1291,7 @@ pub async fn get_project_detail(
 		.collect();
 
 	let agg = agg_row?;
-	let followers_count = row_i64(&agg, "followersCount");
+	let followers_count = row_i64(&p, "followers").max(0);
 	let is_liked = row_opt_i64(&agg, "isLiked").is_some();
 	let issues_count = row_i64(&agg, "issuesCount");
 	let total_projects = row_i64(&agg, "totalProjects");
@@ -1348,6 +1367,7 @@ pub async fn get_project_detail(
 		"description": row_opt_str(&p, "description"),
 		"visibility": p_vis,
 		"issues_enabled": row_i64(&p, "issues_enabled") != 0,
+		"is_library": row_bool(&p, "is_library"),
 		"issues_count": issues_count,
 		"created_at": row_dt_iso(&p, "created_at"),
 		"updated_at": row_dt_iso(&p, "updated_at"),

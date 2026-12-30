@@ -6,6 +6,7 @@
 !.env.docker.example
 !**/.env.example
 DOCKER.md
+docker-compose.dev.yml
 
 # Docker runtime data and uploads.
 /data/

@@ -165,19 +165,19 @@ function ProjectCardContent({ project, tCategoryLabels, imageLoading = "lazy" })
 	);
 }
 
-function DiscoverProjectCard({ project, tCategoryLabels, onPreviewOpen }) {
+function DiscoverProjectCard({ project, tCategoryLabels, onPreviewOpen, onPreviewLeave }) {
 	const openPreview = (event) => {
 		onPreviewOpen(project, event.currentTarget);
 	};
 
 	return (
-		<article className="discover-project-card" onMouseEnter={openPreview} onFocus={openPreview}>
+		<article className="discover-project-card" onMouseEnter={openPreview} onMouseLeave={onPreviewLeave} onFocus={openPreview}>
 			<ProjectCardContent project={project} tCategoryLabels={tCategoryLabels} />
 		</article>
 	);
 }
 
-function DiscoverProjectCardPreview({ preview, tCategoryLabels }) {
+function DiscoverProjectCardPreview({ preview, tCategoryLabels, onPreviewLeave }) {
 	if(!preview) {
 		return null;
 	}
@@ -193,6 +193,7 @@ function DiscoverProjectCardPreview({ preview, tCategoryLabels }) {
 				top: `${preview.top}px`,
 				width: `${preview.width}px`,
 			}}
+			onMouseLeave={onPreviewLeave}
 		>
 			<ProjectCardContent project={preview.project} tCategoryLabels={tCategoryLabels} imageLoading="eager" />
 		</article>
@@ -318,6 +319,15 @@ export default function DiscoverProjectRail({ title, titleIcon = null, projects,
 		});
 	};
 
+	const handlePreviewMouseLeave = (event) => {
+		const nextTarget = event.relatedTarget;
+		if(nextTarget instanceof Element && shellRef.current?.contains(nextTarget) && nextTarget.closest(".discover-project-card")) {
+			return;
+		}
+
+		closePreview();
+	};
+
 	if(!projects?.length) {
 		return null;
 	}
@@ -382,11 +392,11 @@ export default function DiscoverProjectRail({ title, titleIcon = null, projects,
 
 				<div ref={scrollerRef} className="discover-project-rail">
 					{projects.map((project) => (
-						<DiscoverProjectCard key={project.id || project.slug} project={project} tCategoryLabels={tCategoryLabels} onPreviewOpen={openPreview} />
+						<DiscoverProjectCard key={project.id || project.slug} project={project} tCategoryLabels={tCategoryLabels} onPreviewOpen={openPreview} onPreviewLeave={handlePreviewMouseLeave} />
 					))}
 				</div>
 
-				<DiscoverProjectCardPreview key={preview?.project?.id || preview?.project?.slug || "empty"} preview={preview} tCategoryLabels={tCategoryLabels} />
+				<DiscoverProjectCardPreview key={preview?.project?.id || preview?.project?.slug || "empty"} preview={preview} tCategoryLabels={tCategoryLabels} onPreviewLeave={handlePreviewMouseLeave} />
 
 				<button type="button" className="discover-rail-arrow discover-rail-arrow--right" onClick={() => scroll(1)} aria-label={t("next")} disabled={!scrollState.canScrollNext} aria-disabled={!scrollState.canScrollNext}>
 					<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-chevron-right-icon lucide-chevron-right">

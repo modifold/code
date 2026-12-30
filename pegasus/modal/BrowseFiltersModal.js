@@ -3,16 +3,51 @@
 import { useEffect, useState } from "react";
 import Modal from "@/components/ui/AppModal";
 import BrowseFiltersSidebar from "@/components/pages/browse/BrowseFiltersSidebar";
+import { isLibraryTag } from "@/utils/projects/browse";
 
 function FilterSelection({ t, filters, sidebarProps, onApply, onClose }) {
 	const [draft, setDraft] = useState(filters);
-	const hasFilters = draft.selectedTags.length > 0 || draft.selectedGameVersions.length > 0 || draft.useDefaultGameVersions || Boolean(draft.dependencyProjectId);
+	const isMod = sidebarProps.projectType === "mod";
+	const hasFilters = draft.selectedTags.length > 0 || draft.excludedTags.length > 0 || (isMod && !draft.useDefaultExcludeLibraries) || draft.selectedGameVersions.length > 0 || draft.useDefaultGameVersions || Boolean(draft.dependencyProjectId);
 
 	const toggleTag = (tag) => {
-		setDraft((previous) => ({
-			...previous,
-			selectedTags: previous.selectedTags.includes(tag) ? previous.selectedTags.filter((item) => item !== tag) : [...previous.selectedTags, tag],
-		}));
+		setDraft((previous) => {
+			const nextSelected = previous.selectedTags.includes(tag)
+				? previous.selectedTags.filter((item) => item !== tag)
+				: [...previous.selectedTags, tag];
+
+			return {
+				...previous,
+				selectedTags: nextSelected,
+				excludedTags: previous.excludedTags.filter((item) => item !== tag),
+				useDefaultExcludeLibraries: isLibraryTag(tag) ? false : previous.useDefaultExcludeLibraries,
+			};
+		});
+	};
+
+	const toggleExcludeTag = (tag) => {
+		setDraft((previous) => {
+			const isLib = isLibraryTag(tag);
+			const isExcluded = previous.excludedTags.includes(tag) || (isLib && previous.useDefaultExcludeLibraries);
+			if(isExcluded) {
+				return {
+					...previous,
+					excludedTags: previous.excludedTags.filter((item) => item !== tag),
+					useDefaultExcludeLibraries: isLib ? false : previous.useDefaultExcludeLibraries,
+				};
+			}
+
+			const useDefaultLibrary = isLib && isMod && !previous.hasSearch && !previous.dependencyProjectId;
+			
+			return {
+				...previous,
+				selectedTags: previous.selectedTags.filter((item) => item !== tag),
+				excludedTags: useDefaultLibrary
+					? previous.excludedTags.filter((item) => item !== tag)
+					: [...previous.excludedTags.filter((item) => item !== tag), tag],
+				useDefaultExcludeLibraries: isLib ? useDefaultLibrary : previous.useDefaultExcludeLibraries,
+			};
+		});
 	};
 
 	const toggleGameVersion = (version) => {
@@ -42,7 +77,10 @@ function FilterSelection({ t, filters, sidebarProps, onApply, onClose }) {
 
 	const clearFilters = () => {
 		setDraft({
+			...draft,
 			selectedTags: [],
+			excludedTags: [],
+			useDefaultExcludeLibraries: isMod,
 			selectedGameVersions: [],
 			useDefaultGameVersions: false,
 			dependencyProjectId: "",
@@ -67,11 +105,14 @@ function FilterSelection({ t, filters, sidebarProps, onApply, onClose }) {
 					{...sidebarProps}
 					t={t}
 					selectedTags={draft.selectedTags}
+					excludedTags={draft.excludedTags}
+					useDefaultExcludeLibraries={draft.useDefaultExcludeLibraries}
 					selectedGameVersions={draft.selectedGameVersions}
 					useDefaultGameVersions={draft.useDefaultGameVersions}
 					selectedDependencyProjectId={draft.dependencyProjectId}
 					dependencyType={draft.dependencyType}
 					onToggleTag={toggleTag}
+					onToggleExcludeTag={toggleExcludeTag}
 					onToggleGameVersion={toggleGameVersion}
 					onSelectGameVersionGroup={selectGameVersionGroup}
 					onSelectDependencyProject={(projectId) => setDraft((previous) => ({ ...previous, dependencyProjectId: projectId, dependencyType: "required" }))}

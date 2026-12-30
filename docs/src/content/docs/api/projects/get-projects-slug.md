@@ -208,6 +208,7 @@ Status: `200`
 | gallery | Array<object> | Gallery images ordered by `ordering` |
 | owner | object | Project owner summary |
 | members | Array<object> | Project team members and roles |
+| is_library | boolean | Explicit technical library classification for mods |
 | is_liked | boolean | Whether the authenticated user liked the project |
 | permissions | object | Action permissions for the current user |
 

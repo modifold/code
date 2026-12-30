@@ -1,5 +1,62 @@
 {
-  "AppError": {"title": "Something went wrong", "retry": "Try again"},
+  "Discovery": {
+    "recommended": "Recommended",
+    "recommendedForYou": "Recommended for you",
+    "trending": "Trending now",
+    "similar": "Similar projects",
+    "excludeCategory": "Exclude {category}",
+    "includeCategory": "Stop excluding {category}",
+    "excludedChip": "Without {category}",
+    "technical": "Technical library for other mods",
+    "save": "Save project",
+    "unsave": "Remove from saved",
+    "level": "Level {level}",
+    "authorLevel": "Creator level",
+    "progress": "{xp} / {next} XP",
+    "ratingTitle": "Creative XP",
+    "ratingIntro": "How Creative XP is calculated",
+    "weeklyNotice": "XP updates once a week.",
+    "weeklyNoticeDate": "XP updates weekly. Next update on {date}.",
+    "pendingGain": "Pending next week: +{xp} XP",
+    "pendingLoss": "Pending next week: −{xp} XP",
+    "understood": "Understood",
+    "xpSources": {
+      "view": "Project view",
+      "viewDesc": "for each view of your public projects",
+      "download": "Project download",
+      "downloadDesc": "for each download of your public projects",
+      "like": "Project like",
+      "likeDesc": "for each like from another user",
+      "project": "New publication",
+      "projectDesc": "for each approved public project",
+      "subscriber": "Profile subscription",
+      "subscriberDesc": "for each user subscribed to your profile",
+      "deduction": "Removals and changes",
+      "minusBadge": "MINUS",
+      "deductionDesc": "Deleting, hiding or archiving a project, or losing likes and subscribers deducts the corresponding XP at the next weekly update."
+    },
+    "install": "How to install",
+    "versions": "Versions and downloads",
+    "wiki": "Project wiki",
+    "installGuide": {
+      "libraryNote": "This is a technical library — it adds no content on its own. Install it alongside the mod that requires it and enable its toggle in world settings too.",
+      "modStep1": "Download a compatible <c>.jar</c> or <c>.zip</c> release (do not extract the archive unless the author asks you to).",
+      "modStep2": "Close Hytale and put the file into <c>UserData/Mods</c>. The quickest way to open it is <b>Hytale Launcher → Settings → Open directory</b>.",
+      "modStep3": "Launch Hytale, go to <b>Worlds → Settings</b> on your world → <b>Mods</b>, turn on the toggle for this mod, and save.",
+      "worldStep1": "Download the world archive and <b>extract</b> it so you get the world folder.",
+      "worldStep2": "Open <c>UserData/Saves</c> via <b>Hytale Launcher → Settings → Open directory</b> and copy the extracted folder inside (back up your saves before overwriting).",
+      "worldStep3": "Launch Hytale — the world will appear in your <b>Worlds</b> list.",
+      "prefabStep1": "Download the <c>.prefab.json</c> file (if it is inside an archive, extract it first).",
+      "prefabStep2": "Open <c>UserData/Saves/[your world]/prefabs/</c> (create the lowercase <c>prefabs</c> folder if needed) and drop the file inside.",
+      "prefabStep3": "Load into that world in Creative mode, open Creative Tools (<c>B</c>) → <b>Prefab List</b> → switch from <b>Assets</b> to <b>Server</b>, and pick the prefab.",
+      "otherStep1": "Choose a compatible release, check dependencies, and download the file.",
+      "otherStep2": "Follow the author’s instructions for this format."
+    }
+  },
+  "AppError": {
+    "title": "Something went wrong",
+    "retry": "Try again"
+  },
   "pageTitle": {
     "discover": "Discover content — Modifold",
     "mods": "Mods — Modifold",
@@ -24,8 +81,12 @@
       }
     },
     "close": "Close",
-    "discardDraft": {"title": "Discard changes?", "continue": "Keep editing", "discard": "Discard changes"},
-	"nameEmoji": "Names cannot contain emoji.",
+    "discardDraft": {
+      "title": "Discard changes?",
+      "continue": "Keep editing",
+      "discard": "Discard changes"
+    },
+    "nameEmoji": "Names cannot contain emoji.",
     "downloadsTooltip": "{count, plural, one {# download} other {# downloads}}"
   },
   "Header": {
@@ -355,14 +416,18 @@
     }
   },
   "CookieBanner": {
+    "title": "Cookies",
+    "settingsTitle": "Cookie settings",
     "essentialOnly": "Essential only",
-    "message": "Essential cookies keep the site working. Analytics cookies help us improve it.",
+    "message": "Essential cookies keep the site working, and analytics are optional.",
     "learnMore": "Learn more",
     "acceptAll": "Accept all",
     "customize": "Customize",
-    "essentialCookies": "Essential cookies (required)",
+    "essentialCookies": "Essential cookies",
     "analyticsCookies": "Analytics cookies",
-    "savePreferences": "Save preferences"
+    "savePreferences": "Save preferences",
+    "alwaysEnabled": "Always on",
+    "back": "Back"
   },
   "Footer": {
     "copyright": "© 2026 modifold.com",
@@ -401,48 +466,48 @@
     "message": "The link is missing, moved, or deleted."
   },
   "HomePage": {
-    "title": "Modifold — Hytale mods start here",
-    "description": "Find mods, discover community projects, and share your own creations.",
-    "heroTitle": "{hytale} mods start here",
-    "heroDescription": "Find mods, discover community projects, and share your own creations.",
-    "exploreMods": "Discover mods",
-    "dashboardCta": "Dashboard",
+    "title": "Modifold — Hytale mods",
+    "description": "Find Hytale mods or share your own project with other players",
+    "heroTitle": "Mods for {hytale}",
+    "heroDescription": "Download mods and share your own with other players",
+    "exploreMods": "Explore mods",
+    "dashboardCta": "My projects",
     "loginCta": "Sign in",
     "discovery": {
       "badge": "Discover",
-      "title": "See what the community is playing",
-      "lead": "Start with popular projects, recently updated releases, or a category that matches your playstyle.",
+      "title": "What to try next",
+      "lead": "From new mobs to little quality-of-life tweaks",
       "popularTitle": "Popular this week",
       "updatedTitle": "Recently updated"
     },
     "playerTools": {
-      "badge": "Built for players",
-      "title": "Find compatible projects faster",
-      "lead": "Projects can be filtered by game version and category, then followed for release updates.",
-      "versionsTitle": "Choose your Hytale version",
-      "versionsText": "Only projects that support your game version are shown.",
-      "filtersTitle": "Useful filters and categories",
-      "filtersText": "Results can be narrowed by category, popularity, publication date, or latest update.",
-      "updatesTitle": "Follow new releases",
-      "updatesText": "Following projects and creators notifies you when a new version is published.",
+      "badge": "For players",
+      "title": "Find mods that fit your game",
+      "lead": "For your world, your server, or your next game with friends",
+      "versionsTitle": "Hytale version",
+      "versionsText": "Pick your game version to see mods that work with it",
+      "filtersTitle": "Categories and sorting",
+      "filtersText": "Pick a category and sort by downloads, release date, or last update",
+      "updatesTitle": "New versions",
+      "updatesText": "Save a project to get notified when it’s updated",
       "notificationTitle": "A new version is available",
       "notificationText": "Your followed project was updated"
     },
     "safety": {
-      "badge": "Keeping you safe",
-      "title": "Safety comes first",
-      "lead": "Every uploaded file goes through a review before it reaches players.",
-      "scanTitle": "Automated analysis",
-      "scanText": "Files are scanned for suspicious content and potential risks.",
-      "reviewTitle": "Human review",
-      "reviewText": "A moderator examines the results and reviews the version.",
-      "decisionTitle": "A considered decision",
-      "decisionText": "The moderator decides whether to publish or block the version."
+      "badge": "Moderation",
+      "title": "How we check files",
+      "lead": "Files are reviewed before players can download them",
+      "scanTitle": "Automatic scan",
+      "scanText": "We scan files for suspicious content",
+      "reviewTitle": "Moderator review",
+      "reviewText": "A moderator looks at the version and the scan results",
+      "decisionTitle": "Ready to publish",
+      "decisionText": "If the version passes review, players can download it"
     },
     "openSource": {
-      "badge": "Open platform",
-      "title": "Open source, with an API for everyone",
-      "lead": "Modifold is developed in the open. Use our documented API to build tools, integrations, and new ways to explore community content.",
+      "badge": "For developers",
+      "title": "Open source and a public API",
+      "lead": "Explore the Modifold source or use the API to build your own tools and integrations",
       "docsCta": "Read the API docs",
       "sourceCta": "View source code",
       "apiLabel": "Public API",
@@ -458,8 +523,8 @@
     "forPlayersDescription": "Find and download mods created by the community. Stay updated with the latest blog posts and releases.",
     "forCreatorsTitle": "For Creators",
     "forCreatorsDescription": "Upload your mods, share them with the world, and grow your audience on a platform built for Hytale.",
-    "latestNewsTitle": "Latest from the Modifold blog",
-    "viewAllNews": "View all blog posts",
+    "latestNewsTitle": "What’s new on Modifold",
+    "viewAllNews": "Read the blog",
     "commentsTitle": "Comments that help creators",
     "commentsDescription": "Discuss releases, leave feedback, and help mod authors improve their projects.",
     "localesDescription": "Interface available in English, Spanish, Portuguese, Russian, Turkish, and Ukrainian.",
@@ -472,17 +537,17 @@
     },
     "creatorSection": {
       "badge": "For creators",
-      "title": "Publish and manage your projects",
-      "lead": "Create a project page, add releases, choose supported game versions, work with a team, and follow real usage. There’s a lot you can do!"
+      "title": "Share your project!",
+      "lead": "Set up a page and upload your first version so other players can try it"
     },
     "creatorCards": {
       "team": {
-        "title": "Teams and organizations",
-        "description": "Bring creators into one team, assign roles, and publish projects under organization ownership."
+        "title": "Make mods together",
+        "description": "Invite collaborators, assign roles, and publish as a team"
       },
       "versions": {
-        "title": "Flexible versions",
-        "description": "Publish releases with channels and game version support so players can quickly find compatible mods."
+        "title": "Release, beta, and alpha",
+        "description": "The icon color shows the release channel, and alpha versions can still be unstable"
       },
       "pages": {
         "title": "Rich project pages",
@@ -503,9 +568,9 @@
     },
     "analyticsSection": {
       "badge": "Modifold Analytics",
-      "title": "Track real mod usage",
-      "lead": "Track how many players are running your mod and how many servers are active over time. Modifold Analytics gives authors a clear, privacy-respecting signal of real in-game usage.",
-      "cta": "Publish your project",
+      "title": "Who’s playing with your mod",
+      "lead": "Connect Modifold Analytics to see how many players and servers are using your mod",
+      "cta": "Create a project",
       "chartLabel": "Preview of Modifold Analytics online activity chart",
       "chartTitle": "Modifold Analytics",
       "chartSubtitle": "Players online and active servers using your mod.",
@@ -560,7 +625,10 @@
     "title": "Move from CurseForge",
     "close": "Close",
     "methodLabel": "Transfer method",
-    "methods": { "profile": "Profile", "links": "By link" },
+    "methods": {
+      "profile": "Profile",
+      "links": "By link"
+    },
     "validation": {
       "validProfile": "Link looks good",
       "invalidProfile": "Paste a link to your CurseForge profile",
@@ -595,8 +663,8 @@
       "copy": "Copy code",
       "copied": "Code copied",
       "copyError": "Could not copy the code",
-	  "expiresIn": "Valid for {minutes, plural, one {# more minute} other {# more minutes}}",
-	  "expired": "The code has expired",
+      "expiresIn": "Valid for {minutes, plural, one {# more minute} other {# more minutes}}",
+      "expired": "The code has expired",
       "status": {
         "pending": "Code has not been checked yet",
         "verified": "Code found in the description",
@@ -614,22 +682,31 @@
       "firstTen": "Select 10",
       "limitReached": "You can move up to {limit} projects at a time.",
       "rejected": "Some links could not be opened: {count}.",
-	  "alreadyImported": "Already moved",
-	  "nameConflict": "A project with this name already exists.",
+      "alreadyImported": "Already moved",
+      "nameConflict": "A project with this name already exists.",
       "import": "{count, plural, one {Move # project} other {Move # projects}}"
     },
     "starting": "Getting started…",
     "progress": {
       "title": "Moving projects",
       "hint": "{progress}% moved. You can close this window and we'll keep working in the background.",
-	  "reconnecting": "Connection interrupted. Reconnecting…",
-	  "retry": "Retry",
-	  "retrying": "Retrying…"
+      "reconnecting": "Connection interrupted. Reconnecting…",
+      "retry": "Retry",
+      "retrying": "Retrying…"
     },
     "result": {
-      "completed": { "title": "All done", "hint": "Your projects were moved and saved as drafts." },
-      "partial": { "title": "Some projects weren't moved", "hint": "You can retry them below." },
-      "failed": { "title": "Projects couldn't be moved", "hint": "Try moving them again." }
+      "completed": {
+        "title": "All done",
+        "hint": "Your projects were moved and saved as drafts."
+      },
+      "partial": {
+        "title": "Some projects weren't moved",
+        "hint": "You can retry them below."
+      },
+      "failed": {
+        "title": "Projects couldn't be moved",
+        "hint": "Try moving them again."
+      }
     },
     "stages": {
       "ready": "Ready to move",
@@ -654,7 +731,7 @@
       "prepare": "Couldn't find projects on CurseForge",
       "verify": "Couldn't confirm these projects are yours",
       "start": "Couldn't start moving projects",
-	  "retry": "Couldn't retry moving this project",
+      "retry": "Couldn't retry moving this project",
       "progress": "Couldn't refresh the information. We'll try again automatically."
     },
     "done": "Done",
@@ -784,14 +861,14 @@
       "dependenciesTitle": "Required dependencies"
     },
     "changesTitle": "Changes",
-		"changelogEditor": {
-			"edit": "Edit changelog",
-			"placeholder": "Describe the changes in this version…",
-			"discardTitle": "Discard changelog changes?",
-			"discardDescription": "Your changelog changes have not been saved. Save them before leaving the editor, or discard them.",
-			"discard": "Discard changes",
-			"keepEditing": "Keep editing"
-		},
+    "changelogEditor": {
+      "edit": "Edit changelog",
+      "placeholder": "Describe the changes in this version…",
+      "discardTitle": "Discard changelog changes?",
+      "discardDescription": "Your changelog changes have not been saved. Save them before leaving the editor, or discard them.",
+      "discard": "Discard changes",
+      "keepEditing": "Keep editing"
+    },
     "noChanges": "No changes",
     "filesTitle": "Files",
     "noFiles": "No files",
@@ -1180,27 +1257,27 @@
     "clearFilters": "Clear Filters",
     "clearAllFilters": "Clear all filters",
     "clearSearch": "Clear search",
-	"mobileFilters": {
-		"title": "Filters",
-		"reset": "Reset",
-		"apply": "Apply",
-		"close": "Close filters",
-		"selected": "Selected filters",
-		"remove": "Remove filter: {label}"
-	},
-	"dependencies": {
-		"title": "Depends on",
-		"placeholder": "Search for a project...",
-		"searching": "Searching projects...",
-		"empty": "No projects found",
-		"error": "Unable to load projects",
-		"clear": "Clear dependency filter",
-		"types": {
-			"required": "Required",
-			"optional": "Optional",
-			"embedded": "Embedded"
-		}
-	},
+    "mobileFilters": {
+      "title": "Filters",
+      "reset": "Reset",
+      "apply": "Apply",
+      "close": "Close filters",
+      "selected": "Selected filters",
+      "remove": "Remove filter: {label}"
+    },
+    "dependencies": {
+      "title": "Depends on",
+      "placeholder": "Search for a project...",
+      "searching": "Searching projects...",
+      "empty": "No projects found",
+      "error": "Unable to load projects",
+      "clear": "Clear dependency filter",
+      "types": {
+        "required": "Required",
+        "optional": "Optional",
+        "embedded": "Embedded"
+      }
+    },
     "placeholders": {
       "search": "Search projects...",
       "versionSearch": "Search..."
@@ -1248,19 +1325,19 @@
     "next": "Next"
   },
   "CategoryLabels": {
-	"buildings": "Buildings",
-	"towns_villages": "Towns & Villages",
-	"castles_forts": "Castles & Forts",
-	"dungeons": "Dungeons",
-	"ruins": "Ruins",
-	"rooms_interiors": "Rooms & Interiors",
-	"roads_bridges": "Roads & Bridges",
-	"landscapes": "Landscapes",
-	"plants_trees": "Plants & Trees",
-	"caves_rocks": "Caves & Rocks",
-	"mechanisms": "Mechanisms",
-	"npcs_encounters": "NPCs & Encounters",
-	"building_kits": "Building Kits",
+    "buildings": "Buildings",
+    "towns_villages": "Towns & Villages",
+    "castles_forts": "Castles & Forts",
+    "dungeons": "Dungeons",
+    "ruins": "Ruins",
+    "rooms_interiors": "Rooms & Interiors",
+    "roads_bridges": "Roads & Bridges",
+    "landscapes": "Landscapes",
+    "plants_trees": "Plants & Trees",
+    "caves_rocks": "Caves & Rocks",
+    "mechanisms": "Mechanisms",
+    "npcs_encounters": "NPCs & Encounters",
+    "building_kits": "Building Kits",
     "adventure": "Adventure",
     "challenging": "Challenging",
     "combat": "Combat",
@@ -1344,14 +1421,14 @@
     "achievements": {
       "title": "Achievements",
       "receivedAt": "Earned on: {date}",
-			"visitWebsite": "Visit {site}",
-			"opensInNewTab": "Opens in a new tab",
+      "visitWebsite": "Visit {site}",
+      "opensInNewTab": "Opens in a new tab",
       "customTitle": "Unique achievement",
       "customDescription": "A unique creator achievement.",
       "items": {
         "creator_badge": {
           "title": "Creator",
-					"description": "For publishing 3 projects and reaching 500 total downloads across your published projects."
+          "description": "For publishing 3 projects and reaching 500 total downloads across your published projects."
         },
         "staff": {
           "title": "Modifold Staff",
@@ -2180,9 +2257,9 @@
       "project_edit_version": "Edit versions",
       "project_delete_version": "Delete versions",
       "project_view_analytics": "View analytics",
-	  "project_manage_invites": "Manage invitations",
-	  "project_edit_members": "Edit collaborators",
-	  "project_remove_members": "Remove collaborators",
+      "project_manage_invites": "Manage invitations",
+      "project_edit_members": "Edit collaborators",
+      "project_remove_members": "Remove collaborators",
       "project_delete": "Delete project"
     },
     "organization": {
@@ -2231,7 +2308,7 @@
     "actions": {
       "invite": "Invite",
       "inviting": "Inviting...",
-	  "save": "Save changes",
+      "save": "Save changes",
       "remove": "Remove collaborator",
       "removing": "Removing...",
       "cancelInvitation": "Cancel invitation",
@@ -2248,7 +2325,7 @@
     "success": {
       "invited": "Invitation sent to {username}",
       "invitedMany": "{count, plural, one {# invitation sent} other {# invitations sent}}",
-	  "permissionsSaved": "Collaborator settings saved",
+      "permissionsSaved": "Collaborator settings saved",
       "removed": "{username} no longer has access",
       "invitationCancelled": "Invitation for {username} cancelled",
       "ownershipTransferred": "Ownership transferred to {username}"
@@ -2257,7 +2334,7 @@
       "search": "Could not search users",
       "invite": "Could not send the invitation",
       "inviteMany": "{count, plural, one {Could not invite # user} other {Could not invite # users}}",
-	  "save": "Could not save collaborator settings",
+      "save": "Could not save collaborator settings",
       "remove": "Could not remove the collaborator",
       "transfer": "Could not transfer project ownership",
       "transferConfirmation": "The confirmation does not match the selected collaborator",
@@ -2269,7 +2346,7 @@
   },
   "NewsPage": {
     "title": "Blog",
-		"rssFeed": "RSS feed",
+    "rssFeed": "RSS feed",
     "featuredArticle": {
       "label": "Featured article"
     },
@@ -2433,47 +2510,47 @@
     "playersLast14dTooltip": "{count} players used this mod in the last 14 days",
     "projectIconAlt": "Project icon {title}"
   },
-	"ModerationProjectAnalytics": {
-		"title": "About project",
-		"backToProject": "Back to project",
-		"compare": "Compare with previous period",
-		"newVersions": "New versions",
-		"updated": "Last updated",
-		"uploaded": "Upload date",
-		"selectProject": "Open a project's menu and choose “About project”.",
-		"invalidDates": "Choose a valid period of up to 366 days.",
-		"downloads": "Downloads",
-		"views": "Views",
-		"countries": "Download countries",
-		"empty": "Nothing found.",
-		"unavailable": "Statistics are temporarily unavailable.",
-		"version": "Version",
-		"versions": "Versions",
-		"unknownCountry": "Unknown country",
-		"loading": "Loading…",
-		"forbidden": "Only administrators and moderators can access this report.",
-		"projectMissing": "This project no longer exists.",
-		"loadError": "Could not load data. Try again.",
-		"retry": "Try again",
-		"previous": "Previous period",
-		"states": {
-			"draft": "Draft",
-			"queued": "In moderation",
-			"approved": "Published",
-			"rejected": "Rejected",
-			"public": "Public",
-			"unlisted": "Unlisted",
-			"private": "Private"
-		}
-	},
+  "ModerationProjectAnalytics": {
+    "title": "About project",
+    "backToProject": "Back to project",
+    "compare": "Compare with previous period",
+    "newVersions": "New versions",
+    "updated": "Last updated",
+    "uploaded": "Upload date",
+    "selectProject": "Open a project's menu and choose “About project”.",
+    "invalidDates": "Choose a valid period of up to 366 days.",
+    "downloads": "Downloads",
+    "views": "Views",
+    "countries": "Download countries",
+    "empty": "Nothing found.",
+    "unavailable": "Statistics are temporarily unavailable.",
+    "version": "Version",
+    "versions": "Versions",
+    "unknownCountry": "Unknown country",
+    "loading": "Loading…",
+    "forbidden": "Only administrators and moderators can access this report.",
+    "projectMissing": "This project no longer exists.",
+    "loadError": "Could not load data. Try again.",
+    "retry": "Try again",
+    "previous": "Previous period",
+    "states": {
+      "draft": "Draft",
+      "queued": "In moderation",
+      "approved": "Published",
+      "rejected": "Rejected",
+      "public": "Public",
+      "unlisted": "Unlisted",
+      "private": "Private"
+    }
+  },
   "ModerationPage": {
-		"downloads": {
-			"countries": "Countries",
-			"projects": "Projects",
-			"unknownCountry": "Unknown country",
-			"unknownProject": "Unknown project",
-			"tooltip": "{count, plural, one {# download} other {# downloads}}"
-		},
+    "downloads": {
+      "countries": "Countries",
+      "projects": "Projects",
+      "unknownCountry": "Unknown country",
+      "unknownProject": "Unknown project",
+      "tooltip": "{count, plural, one {# download} other {# downloads}}"
+    },
     "metadata": {
       "title": "Moderation — Modifold"
     },
@@ -2486,25 +2563,25 @@
       "reports": "Reports",
       "technicalReview": "Technical review"
     },
-		"statistics": {
-			"activity": "Activity for the period",
-			"period": "Period",
-			"days": "{count} days",
-			"users": "New users",
-			"projects": "New published projects",
-			"versions": "Published versions",
-			"downloads": "Downloads",
-			"change": "{count} vs. previous period",
-			"total": "All time: {count}",
-			"loading": "Loading statistics…",
-			"unavailable": "Data unavailable",
-			"empty": "No data for this period",
-			"error": "Could not load statistics.",
-			"retry": "Retry"
-		},
-		"charts": {
-			"approvedProjects": "New published projects",
-			"userRegistrations": "New users",
+    "statistics": {
+      "activity": "Activity for the period",
+      "period": "Period",
+      "days": "{count} days",
+      "users": "New users",
+      "projects": "New published projects",
+      "versions": "Published versions",
+      "downloads": "Downloads",
+      "change": "{count} vs. previous period",
+      "total": "All time: {count}",
+      "loading": "Loading statistics…",
+      "unavailable": "Data unavailable",
+      "empty": "No data for this period",
+      "error": "Could not load statistics.",
+      "retry": "Retry"
+    },
+    "charts": {
+      "approvedProjects": "New published projects",
+      "userRegistrations": "New users",
       "projects": "Projects",
       "registrations": "Registrations",
       "date": "Date: {date}"
@@ -2643,106 +2720,106 @@
     },
     "empty": "No versions in this technical review queue."
   },
-	"UsersModerationPage": {
-		"metadata": {
-			"title": "User Moderation — Modifold"
-		},
-		"tabs": {
-			"projects": "Projects",
-			"users": "Users",
-			"verification": "Verification",
-			"statistics": "Statistics",
-			"reports": "Reports"
-		},
-		"errors": {
-			"fetch": "Error fetching users",
-			"updateRole": "Error updating role",
-			"fileTooLarge": "File too large. Maximum size is 20 MB",
-			"updateUser": "Error updating user",
-			"invalidUsername": "Enter a name of up to 100 characters.",
-			"invalidEmail": "Enter a valid email address.",
-			"invalidSlug": "Use a valid slug with letters, numbers and hyphens.",
-			"slugShort": "The slug must have at least 4 characters.",
-			"slugTaken": "This slug is already taken.",
-			"invalidDescription": "The description must not exceed 5,000 characters.",
-			"invalidRole": "Choose a valid role.",
-			"ownRole": "You cannot change your own administrator role.",
-			"forbidden": "You do not have permission for this action.",
-			"userNotFound": "This user no longer exists.",
-			"achievement": "Failed to update the achievement. Try again.",
-			"achievementsFetch": "Failed to load achievements."
-		},
-		"success": {
-			"roleUpdated": "User role updated",
-			"userUpdated": "User updated",
-			"achievementGranted": "Achievement granted",
-			"achievementRevoked": "Achievement revoked"
-		},
-		"roles": {
-			"admin": "Administrator",
-			"moderator": "Moderator",
-			"user": "User"
-		},
-		"actions": {
-			"editAria": "Change role or edit user",
-			"edit": "Edit",
-			"save": "Save",
-			"cancel": "Cancel",
-			"close": "Close",
-			"manageNamed": "Manage {username}",
-			"achievements": "Achievements",
-			"changeAvatar": "Change avatar",
-			"saving": "Saving…"
-		},
-		"pagination": {
-			"previous": "Previous",
-			"next": "Next",
-			"pageOf": "Page {page} of {totalPages}"
-		},
-		"empty": "No users to display.",
-		"modal": {
-			"title": "Edit user {username}"
-		},
-		"fields": {
-			"avatar": "Avatar",
-			"avatarAlt": "Avatar preview",
-			"username": "Username",
-			"email": "Email",
-			"slug": "URL",
-			"description": "Description",
-			"role": "Role"
-		},
-		"placeholders": {
-			"username": "Enter username",
-			"email": "Enter email",
-			"slug": "Enter slug",
-			"description": "Enter description"
-		},
-		"listLabel": "User management",
-		"loading": "Loading…",
-		"retry": "Try again",
-		"count": "Users found: {count}",
-		"emailHint": "Contact email only. Changing it does not change the sign-in email.",
-		"search": {
-			"label": "Search users by name or slug",
-			"placeholder": "Search by name or slug",
-			"empty": "No users match your search.",
-			"clear": "Clear search"
-		},
-		"achievements": {
-			"title": "Achievements for {username}",
-			"note": "Manual awards do not require meeting the conditions. Roles and linked accounts are not changed.",
-			"empty": "No achievements are available.",
-			"earned": "Earned",
-			"grant": "Grant",
-			"revoke": "Revoke",
-			"grantNamed": "Grant {name}",
-			"revokeNamed": "Revoke {name}",
-			"confirmTitle": "Revoke “{name}”?",
-			"confirmDescription": "This achievement will be removed from {username}. If it is selected as their nickname badge, the badge will also be removed.",
-			"reearn": "Automatic achievements can be earned again when their conditions are met."
-		}
-	},
+  "UsersModerationPage": {
+    "metadata": {
+      "title": "User Moderation — Modifold"
+    },
+    "tabs": {
+      "projects": "Projects",
+      "users": "Users",
+      "verification": "Verification",
+      "statistics": "Statistics",
+      "reports": "Reports"
+    },
+    "errors": {
+      "fetch": "Error fetching users",
+      "updateRole": "Error updating role",
+      "fileTooLarge": "File too large. Maximum size is 20 MB",
+      "updateUser": "Error updating user",
+      "invalidUsername": "Enter a name of up to 100 characters.",
+      "invalidEmail": "Enter a valid email address.",
+      "invalidSlug": "Use a valid slug with letters, numbers and hyphens.",
+      "slugShort": "The slug must have at least 4 characters.",
+      "slugTaken": "This slug is already taken.",
+      "invalidDescription": "The description must not exceed 5,000 characters.",
+      "invalidRole": "Choose a valid role.",
+      "ownRole": "You cannot change your own administrator role.",
+      "forbidden": "You do not have permission for this action.",
+      "userNotFound": "This user no longer exists.",
+      "achievement": "Failed to update the achievement. Try again.",
+      "achievementsFetch": "Failed to load achievements."
+    },
+    "success": {
+      "roleUpdated": "User role updated",
+      "userUpdated": "User updated",
+      "achievementGranted": "Achievement granted",
+      "achievementRevoked": "Achievement revoked"
+    },
+    "roles": {
+      "admin": "Administrator",
+      "moderator": "Moderator",
+      "user": "User"
+    },
+    "actions": {
+      "editAria": "Change role or edit user",
+      "edit": "Edit",
+      "save": "Save",
+      "cancel": "Cancel",
+      "close": "Close",
+      "manageNamed": "Manage {username}",
+      "achievements": "Achievements",
+      "changeAvatar": "Change avatar",
+      "saving": "Saving…"
+    },
+    "pagination": {
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {totalPages}"
+    },
+    "empty": "No users to display.",
+    "modal": {
+      "title": "Edit user {username}"
+    },
+    "fields": {
+      "avatar": "Avatar",
+      "avatarAlt": "Avatar preview",
+      "username": "Username",
+      "email": "Email",
+      "slug": "URL",
+      "description": "Description",
+      "role": "Role"
+    },
+    "placeholders": {
+      "username": "Enter username",
+      "email": "Enter email",
+      "slug": "Enter slug",
+      "description": "Enter description"
+    },
+    "listLabel": "User management",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "count": "Users found: {count}",
+    "emailHint": "Contact email only. Changing it does not change the sign-in email.",
+    "search": {
+      "label": "Search users by name or slug",
+      "placeholder": "Search by name or slug",
+      "empty": "No users match your search.",
+      "clear": "Clear search"
+    },
+    "achievements": {
+      "title": "Achievements for {username}",
+      "note": "Manual awards do not require meeting the conditions. Roles and linked accounts are not changed.",
+      "empty": "No achievements are available.",
+      "earned": "Earned",
+      "grant": "Grant",
+      "revoke": "Revoke",
+      "grantNamed": "Grant {name}",
+      "revokeNamed": "Revoke {name}",
+      "confirmTitle": "Revoke “{name}”?",
+      "confirmDescription": "This achievement will be removed from {username}. If it is selected as their nickname badge, the badge will also be removed.",
+      "reearn": "Automatic achievements can be earned again when their conditions are met."
+    }
+  },
   "NotificationsPage": {
     "title": "Notifications",
     "loading": "Loading notifications...",
@@ -2892,10 +2969,10 @@
       "list2": "Higher chance to be featured in picks and homepage blocks.",
       "list3": "Priority for creator support initiatives and campaigns."
     },
-		"requirementsTitle": "To get the badge, you must meet both requirements",
+    "requirementsTitle": "To get the badge, you must meet both requirements",
     "requirementsList": {
-			"projects": "Publish at least {required} projects",
-			"downloads": "Reach at least {required} total downloads across all your published projects"
+      "projects": "Publish at least {required} projects",
+      "downloads": "Reach at least {required} total downloads across all your published projects"
     },
     "claim": "Get Creator Badge",
     "claiming": "Applying...",
@@ -3012,11 +3089,11 @@
       "create": "Create organization",
       "empty": "You are not a member of any organization yet.",
       "noSummary": "No summary",
-	  "members": "{count, plural, one {# member} other {# members}}",
-	  "projects": "{count, plural, one {# project} other {# projects}}",
-	  "settings": "Settings",
-	  "open": "Open {organization}",
-	  "iconAlt": "{organization} organization icon"
+      "members": "{count, plural, one {# member} other {# members}}",
+      "projects": "{count, plural, one {# project} other {# projects}}",
+      "settings": "Settings",
+      "open": "Open {organization}",
+      "iconAlt": "{organization} organization icon"
     },
     "create": {
       "title": "Creating an organization",
@@ -3133,7 +3210,7 @@
       "actions": {
         "uploadIcon": "Upload icon",
         "uploading": "Uploading...",
-      "save": "Save",
+        "save": "Save",
         "saving": "Saving...",
         "invite": "Invite",
         "inviting": "Inviting...",
@@ -3281,7 +3358,7 @@
       "prev": "Previous",
       "next": "Next"
     },
-		"empty": "No issues yet — probably a good thing.",
+    "empty": "No issues yet — probably a good thing.",
     "newIssue": {
       "button": "New issue",
       "loginRequired": "Please log in to create an issue.",
@@ -3444,25 +3521,25 @@
       "generic": "Failed to verify code."
     }
   },
-	"PasswordRecovery": {
-		"title": "Reset password",
-		"description": "Enter the email you use to sign in to Modifold.",
-		"requestButton": "Send reset link",
-		"sentTitle": "Check your email",
-		"sentDescription": "If this email has a Modifold password, we’ll send a reset link. It expires in 30 minutes. Check your spam folder too.",
-		"sendAgain": "Send another link",
-		"resetTitle": "Create a new password",
-		"resetDescription": "Use at least 8 characters. Enter your new password twice.",
-		"newPassword": "New password",
-		"confirmPassword": "Confirm new password",
-		"saveButton": "Save password",
-		"success": "Your password has been changed. Sign in with your new password.",
-		"invalid_link": "This link has expired or has already been used. Request a new one.",
-		"invalid_email": "Enter a valid email address.",
-		"invalid_password": "Use at least 8 characters.",
-		"password_too_long": "This password is too long. Try a shorter one.",
-		"password_mismatch": "Passwords do not match.",
-		"rate_limited": "Too many requests. Please try again in a minute.",
-		"generic": "Something went wrong. Please try again."
-	}
+  "PasswordRecovery": {
+    "title": "Reset password",
+    "description": "Enter the email you use to sign in to Modifold.",
+    "requestButton": "Send reset link",
+    "sentTitle": "Check your email",
+    "sentDescription": "If this email has a Modifold password, we’ll send a reset link. It expires in 30 minutes. Check your spam folder too.",
+    "sendAgain": "Send another link",
+    "resetTitle": "Create a new password",
+    "resetDescription": "Use at least 8 characters. Enter your new password twice.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "saveButton": "Save password",
+    "success": "Your password has been changed. Sign in with your new password.",
+    "invalid_link": "This link has expired or has already been used. Request a new one.",
+    "invalid_email": "Enter a valid email address.",
+    "invalid_password": "Use at least 8 characters.",
+    "password_too_long": "This password is too long. Try a shorter one.",
+    "password_mismatch": "Passwords do not match.",
+    "rate_limited": "Too many requests. Please try again in a minute.",
+    "generic": "Something went wrong. Please try again."
+  }
 }

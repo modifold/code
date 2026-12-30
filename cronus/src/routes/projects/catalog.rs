@@ -1,7 +1,7 @@
 use crate::{
 	clients::db::{row_bool, row_dt_iso, row_i64, row_opt_i64, row_opt_str, row_str},
 	error::AppError,
-	middleware::auth::AuthUser,
+	middleware::auth::{AuthUser, OptionalAuthUser},
 	state::AppState,
 	utils::{
 		cache::{get_cache_generation, get_cache_json, set_cache_json},
@@ -32,10 +32,15 @@ pub struct CatalogQuery {
 	pub order: Option<String>,
 	pub search: Option<String>,
 	pub tags: Option<String>,
+	pub exclude_tags: Option<String>,
 	pub game_versions: Option<String>,
 	pub dependency_project: Option<String>,
 	pub dependency_type: Option<String>,
 	pub cursor: Option<String>,
+	pub snapshot: Option<String>,
+	pub libraries: Option<String>,
+	pub taste: Option<String>,
+	pub skipped: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -47,6 +52,7 @@ pub struct UserProjectsQuery {
 #[get("")]
 pub async fn list_projects(
 	query: web::Query<CatalogQuery>,
+	auth: OptionalAuthUser,
 	state: web::Data<AppState>,
 ) -> Result<HttpResponse, AppError> {
 	let pag = parse_pagination(
@@ -62,16 +68,17 @@ pub async fn list_projects(
 		Some(t) => Some(normalize_project_type(t).ok_or_else(|| AppError::bad_request("Invalid project type"))?),
 		None => None,
 	};
-	let sort = normalize_enum(
+	let mut sort = normalize_enum(
 		query.sort.as_deref(),
-		&["downloads", "recent", "updated"],
-		"downloads",
+		&["recommended", "downloads", "recent", "updated"],
+		"recommended",
 		"sort",
 		false,
 	)?;
 	let order = normalize_enum(query.order.as_deref(), &["asc", "desc"], "desc", "order", false)?;
 	let search = normalize_search(query.search.as_deref(), 80);
 	let tags = normalize_csv_filter(query.tags.as_deref(), 8, 64, "tags")?;
+	let exclude_tags = normalize_csv_filter(query.exclude_tags.as_deref(), 16, 64, "exclude_tags")?;
 	let raw_gvs = normalize_csv_filter(query.game_versions.as_deref(), 128, 64, "game_versions")?;
 	let game_versions = normalize_game_version_branches(&raw_gvs);
 	let dep_project = normalize_search(query.dependency_project.as_deref(), 120);
@@ -83,7 +90,17 @@ pub async fn list_projects(
 		query.dependency_type.is_some(),
 	)?;
 
-	let filters_json = json!({
+	let uid = auth.0.map(|u| u.id).unwrap_or(0);
+	let viewer_ctx = crate::utils::recommendations::ViewerContext::from_params(
+		uid,
+		query.taste.as_deref(),
+		query.skipped.as_deref(),
+	);
+	let libraries_only = query.libraries.as_deref() == Some("only");
+	let libraries_include = query.libraries.as_deref() == Some("include");
+	let has_library_tag = tags.iter().any(|s| s.eq_ignore_ascii_case("library"));
+	let excludes_library_tag = exclude_tags.iter().any(|s| s.eq_ignore_ascii_case("library"));
+	let mut filters_json = json!({
 		"type": normalized_type,
 		"search": search,
 		"tags": tags,
@@ -91,14 +108,35 @@ pub async fn list_projects(
 		"dependency_project": dep_project,
 		"dependency_type": if dep_project.is_empty() { Value::Null } else { json!(dep_type) },
 	});
+	if !exclude_tags.is_empty() {
+		filters_json["exclude_tags"] = json!(exclude_tags);
+	}
+	if libraries_only {
+		filters_json["libraries"] = json!(true);
+	} else if libraries_include {
+		filters_json["libraries"] = json!("include");
+	}
+	let secret = secrecy::ExposeSecret::expose_secret(&state.config.jwt_secret);
+	// Older clients omitted sort when following the default downloads cursor.
+	if query.sort.is_none()
+		&& query.cursor.is_some()
+		&& decode_cursor(
+			query.cursor.as_deref(),
+			secret,
+			&format!("downloads:{order}"),
+			&get_cursor_context(&filters_json),
+		)
+		.is_ok_and(|c| c.is_some())
+	{
+		sort = "downloads".into();
+	}
+	let ranked = sort == "recommended";
+	if ranked {
+		filters_json["viewer"] = json!(viewer_ctx.scope_key());
+	}
 	let context = get_cursor_context(&filters_json);
 	let sort_key = format!("{sort}:{order}");
-	let cursor = decode_cursor(
-		query.cursor.as_deref(),
-		secrecy::ExposeSecret::expose_secret(&state.config.jwt_secret),
-		&sort_key,
-		&context,
-	)?;
+	let cursor = decode_cursor(query.cursor.as_deref(), secret, &sort_key, &context)?;
 
 	let (sort_expr, sort_col) = match sort.as_str() {
 		"recent" => ("p.created_at", "created_at"),
@@ -108,7 +146,15 @@ pub async fn list_projects(
 	let dir = order.to_uppercase();
 	let op = if order == "asc" { ">" } else { "<" };
 
-	let cacheable = search.is_empty() && tags.is_empty() && game_versions.is_empty() && dep_project.is_empty();
+	let cacheable = !ranked
+		&& uid == 0
+		&& !libraries_only
+		&& !libraries_include
+		&& search.is_empty()
+		&& tags.is_empty()
+		&& exclude_tags.is_empty()
+		&& game_versions.is_empty()
+		&& dep_project.is_empty();
 	let cache_key = if cacheable {
 		let gen = get_cache_generation(&state.redis, "projects").await;
 		let canonical = json!({
@@ -124,7 +170,7 @@ pub async fn list_projects(
 			"page": if cursor.is_some() { Value::Null } else { json!(pag.page) },
 			"cursor": query.cursor,
 		});
-		Some(create_canonical_cache_key(&format!("modifold_projects_{gen}"), &canonical))
+		Some(create_canonical_cache_key(&format!("modifold_projects_v2_{gen}"), &canonical))
 	} else {
 		None
 	};
@@ -145,29 +191,60 @@ pub async fn list_projects(
 		bind_vals.push(pt.to_string());
 	}
 
-	if !search.is_empty() {
+	if libraries_only {
+		where_clause.push_str(" AND EXISTS (SELECT 1 FROM project_libraries l WHERE l.project_id=p.id)");
+	} else if excludes_library_tag
+		|| (!libraries_include && search.is_empty() && dep_project.is_empty() && !has_library_tag)
+	{
+		where_clause.push_str(" AND NOT EXISTS (SELECT 1 FROM project_libraries l WHERE l.project_id=p.id)");
+	}
+	let mut matches = Vec::new();
+	if !search.is_empty() && !(ranked && (cursor.is_some() || query.snapshot.is_some())) {
+		where_clause.push_str(" AND (p.slug=? OR p.title=? OR ");
+		bind_vals.extend([search.clone(), search.clone()]);
 		if let Some(ids) = search_project_ids(&state.typesense, &search, normalized_type).await {
 			if ids.is_empty() {
-				where_clause.push_str(" AND 1 = 0");
+				where_clause.push_str("1=0");
 			} else {
-				let ph = ids.iter().map(|_| "?").collect::<Vec<_>>().join(", ");
-				where_clause.push_str(&format!(" AND p.id IN ({ph})"));
-				bind_vals.extend(ids);
+				let ph = vec!["?"; ids.len()].join(",");
+				where_clause.push_str(&format!("p.id IN ({ph})"));
+				bind_vals.extend(ids.iter().cloned());
+				matches = ids;
 			}
 		} else if let Some(ft) = build_boolean_fulltext_search(Some(&search)) {
-			where_clause.push_str(" AND MATCH(p.title, p.summary) AGAINST (? IN BOOLEAN MODE)");
-			bind_vals.push(ft);
+			where_clause.push_str("MATCH(p.title, p.summary) AGAINST (? IN BOOLEAN MODE) OR LOCATE(?,p.title)>0");
+			bind_vals.extend([ft, search.clone()]);
 		} else {
-			let escaped = search.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
-			where_clause.push_str(" AND p.title LIKE ?");
-			bind_vals.push(format!("{escaped}%"));
+			where_clause.push_str("LOCATE(?,p.title)>0");
+			bind_vals.push(search.clone());
 		}
+		where_clause.push(')');
 	}
 
 	if !tags.is_empty() {
-		let conds = tags.iter().map(|_| "FIND_IN_SET(?, p.tags)").collect::<Vec<_>>().join(" OR ");
+		let conds = tags
+			.iter()
+			.map(|tag| {
+				if tag.eq_ignore_ascii_case("library") {
+					"(FIND_IN_SET(?, p.tags) OR EXISTS (SELECT 1 FROM project_libraries l WHERE l.project_id=p.id))"
+				} else {
+					"FIND_IN_SET(?, p.tags)"
+				}
+			})
+			.collect::<Vec<_>>()
+			.join(" OR ");
 		where_clause.push_str(&format!(" AND ({conds})"));
 		bind_vals.extend(tags.clone());
+	}
+
+	if !exclude_tags.is_empty() {
+		let conds = exclude_tags
+			.iter()
+			.map(|_| "(p.tags IS NULL OR NOT FIND_IN_SET(?, p.tags))")
+			.collect::<Vec<_>>()
+			.join(" AND ");
+		where_clause.push_str(&format!(" AND {conds}"));
+		bind_vals.extend(exclude_tags.clone());
 	}
 
 	if !game_versions.is_empty() {
@@ -213,6 +290,24 @@ pub async fn list_projects(
 		bind_vals.push(dep_type);
 	}
 
+	let snapshot = if ranked {
+		let key = cursor.as_ref().map(|c| c.id.as_str()).or(query.snapshot.as_deref());
+		Some(
+			crate::utils::recommendations::build_or_load_snapshot(
+				&state,
+				&context,
+				key,
+				&where_clause,
+				&bind_vals,
+				&viewer_ctx,
+				&search,
+				&matches,
+			)
+			.await?,
+		)
+	} else {
+		None
+	};
 	let count_sql = format!("SELECT COUNT(*) AS total FROM projects p{where_clause}");
 	let mut list_sql = format!(
 		"SELECT p.id, p.slug, p.title, p.summary, p.icon_url, p.color, COALESCE(p.downloads, 0) AS downloads, \
@@ -229,59 +324,80 @@ pub async fn list_projects(
 		 {where_clause}"
 	);
 
-	if cursor.is_some() {
-		list_sql.push_str(&format!(
-			" AND ({sort_expr} {op} ? OR ({sort_expr} = ? AND p.id {op} ?))"
-		));
-	}
-	list_sql.push_str(&format!(" ORDER BY {sort_expr} {dir}, p.id {dir} LIMIT ?"));
-	if cursor.is_none() {
-		list_sql.push_str(" OFFSET ?");
-	}
-
-	let mut cq = sqlx::query(&count_sql);
-	let mut lq = sqlx::query(&list_sql);
-	for v in &bind_vals {
-		cq = cq.bind(v);
-		lq = lq.bind(v);
-	}
-	if let Some(ref c) = cursor {
-		let v_str = c
-			.value
-			.as_str()
-			.map(str::to_string)
-			.unwrap_or_else(|| c.value.to_string());
-		lq = lq.bind(v_str.clone()).bind(v_str).bind(&c.id);
-	}
-	lq = lq.bind(pag.limit + 1);
-	if cursor.is_none() {
-		lq = lq.bind(pag.offset);
-	}
-
-	let (rows, count_row) = tokio::try_join!(lq.fetch_all(&state.db), cq.fetch_one(&state.db))?;
-	let total = row_i64(&count_row, "total");
-	let has_more = rows.len() > pag.limit as usize;
-	let items = if has_more { &rows[..pag.limit as usize] } else { &rows[..] };
-
-	let next_cursor = if has_more {
-		items.last().and_then(|last| {
-			let val = if sort_col == "downloads" {
-				json!(row_i64(last, "downloads"))
-			} else {
-				json!(row_dt_iso(last, sort_col).unwrap_or_default())
-			};
-			encode_cursor(
-				&sort_key,
-				val,
-				&row_str(last, "id"),
-				&context,
-				secrecy::ExposeSecret::expose_secret(&state.config.jwt_secret),
-			)
-			.ok()
-		})
+	let (rows, total, has_more, next_cursor) = if let Some(ref snap) = snapshot {
+		let start = cursor
+			.as_ref()
+			.and_then(|c| c.value.as_u64())
+			.unwrap_or(pag.offset as u64) as usize;
+		let (ids, end) = snap.page(start, pag.limit as usize);
+		let mut rows = Vec::new();
+		if !ids.is_empty() {
+			let ph = vec!["?"; ids.len()].join(",");
+			list_sql.push_str(&format!(" AND p.id IN ({ph}) ORDER BY FIELD(p.id,{ph})"));
+			let mut q = sqlx::query(&list_sql);
+			for v in bind_vals.iter().chain(ids).chain(ids) {
+				q = q.bind(v);
+			}
+			rows = q.fetch_all(&state.db).await?;
+		}
+		let more = end < snap.ids.len();
+		let next = if more {
+			Some(encode_cursor(&sort_key, json!(end), &snap.key, &context, secret)?)
+		} else {
+			None
+		};
+		(rows, snap.ids.len() as i64, more, next)
 	} else {
-		None
+		if cursor.is_some() {
+			list_sql.push_str(&format!(
+				" AND ({sort_expr} {op} ? OR ({sort_expr} = ? AND p.id {op} ?))"
+			));
+		}
+		list_sql.push_str(&format!(" ORDER BY {sort_expr} {dir}, p.id {dir} LIMIT ?"));
+		if cursor.is_none() {
+			list_sql.push_str(" OFFSET ?");
+		}
+
+		let mut cq = sqlx::query(&count_sql);
+		let mut lq = sqlx::query(&list_sql);
+		for v in &bind_vals {
+			cq = cq.bind(v);
+			lq = lq.bind(v);
+		}
+		if let Some(ref c) = cursor {
+			let v_str = c
+				.value
+				.as_str()
+				.map(str::to_string)
+				.unwrap_or_else(|| c.value.to_string());
+			lq = lq.bind(v_str.clone()).bind(v_str).bind(&c.id);
+		}
+		lq = lq.bind(pag.limit + 1);
+		if cursor.is_none() {
+			lq = lq.bind(pag.offset);
+		}
+
+		let (rows, count_row) = tokio::try_join!(lq.fetch_all(&state.db), cq.fetch_one(&state.db))?;
+		let total = row_i64(&count_row, "total");
+		let has_more = rows.len() > pag.limit as usize;
+		let items = &rows[..rows.len().min(pag.limit as usize)];
+
+		let next_cursor = if has_more {
+			items.last().and_then(|last| {
+				let val = if sort_col == "downloads" {
+					json!(row_i64(last, "downloads"))
+				} else {
+					json!(row_dt_iso(last, sort_col).unwrap_or_default())
+				};
+				encode_cursor(&sort_key, val, &row_str(last, "id"), &context, secret).ok()
+			})
+		} else {
+			None
+		};
+
+		(rows, total, has_more, next_cursor)
 	};
+	let items = &rows[..rows.len().min(pag.limit as usize)];
 
 	let slugs_14d: Vec<String> = items
 		.iter()
@@ -289,17 +405,38 @@ pub async fn list_projects(
 		.map(|r| row_str(r, "slug"))
 		.filter(|s| !s.is_empty())
 		.collect();
-	let players_map = get_project_players_in_last_days_by_slug(
-		state.clickhouse.as_ref(),
-		&state.redis,
-		&slugs_14d,
-		14,
-	)
-	.await;
+	let item_ids: Vec<String> = items.iter().map(|r| row_str(r, "id")).collect();
+	let liked_fut = async {
+		let mut liked = HashSet::new();
+		if uid > 0 && !item_ids.is_empty() {
+			let ph = vec!["?"; item_ids.len()].join(",");
+			let sql = format!("SELECT project_id FROM project_likes WHERE user_id = ? AND project_id IN ({ph})");
+			let mut q = sqlx::query(&sql).bind(uid);
+			for id in &item_ids {
+				q = q.bind(id);
+			}
+			if let Ok(rows) = q.fetch_all(&state.db).await {
+				for r in rows {
+					liked.insert(row_str(&r, "project_id"));
+				}
+			}
+		}
+		liked
+	};
+	let (players_map, liked_set) = tokio::join!(
+		get_project_players_in_last_days_by_slug(
+			state.clickhouse.as_ref(),
+			&state.redis,
+			&slugs_14d,
+			14,
+		),
+		liked_fut,
+	);
 
 	let projects: Vec<Value> = items
 		.iter()
 		.map(|r| {
+			let id = row_str(r, "id");
 			let slug = row_str(r, "slug");
 			let org_slug = row_opt_str(r, "organization_slug");
 			let owner = if let Some(oslug) = org_slug {
@@ -340,7 +477,10 @@ pub async fn list_projects(
 			};
 
 			json!({
-				"id": row_str(r, "id"),
+				"id": id,
+				"recommendation": if ranked && search.is_empty() {
+					encode_cursor("impression", json!(chrono::Utc::now().timestamp() + 7200), &id, "catalog", secret).ok()
+				} else { None },
 				"slug": slug,
 				"title": row_str(r, "title"),
 				"summary": row_opt_str(r, "summary"),
@@ -350,6 +490,7 @@ pub async fn list_projects(
 				"show_players_last_14d": row_i64(r, "show_players_last_14d") == 1,
 				"players_last_14d": players_map.get(&slug).copied().unwrap_or(0),
 				"followers": row_i64(r, "followers"),
+				"is_liked": liked_set.contains(&id),
 				"user_id": row_i64(r, "user_id"),
 				"created_at": row_dt_iso(r, "created_at"),
 				"updated_at": row_dt_iso(r, "updated_at"),
@@ -375,6 +516,7 @@ pub async fn list_projects(
 			"limit": pag.limit,
 			"hasMore": has_more,
 			"nextCursor": next_cursor,
+			"snapshot": snapshot.map(|s| s.key),
 		},
 	});
 
@@ -383,7 +525,7 @@ pub async fn list_projects(
 	}
 
 	Ok(HttpResponse::Ok()
-		.insert_header((header::CACHE_CONTROL, "public, max-age=60, s-maxage=60, stale-while-revalidate=30"))
+		.insert_header((header::CACHE_CONTROL, if ranked || uid > 0 { "private, no-store" } else { "public, max-age=60, s-maxage=60, stale-while-revalidate=30" }))
 		.json(resp))
 }
 

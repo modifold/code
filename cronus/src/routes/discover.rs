@@ -1,14 +1,22 @@
 use crate::{
 	clients::db::{row_dt_iso, row_i64, row_opt_str, row_str},
 	error::AppError,
+	middleware::auth::OptionalAuthUser,
 	state::AppState,
 	utils::{
 		cache::{get_cache_generation, get_cache_json, set_cache_json},
 		project_details::normalize_project_type,
+		project_search::PUBLIC_PROJECT_CONDITION,
+		recommendations::{
+			rerank::order_candidates,
+			scoring::trending_score,
+			signals::{load_candidates, ViewerContext},
+		},
 	},
 };
 use actix_web::{get, http::header, web, HttpResponse};
 use chrono::Utc;
+use serde::Deserialize;
 use serde_json::{json, Value};
 use sha1::{Digest, Sha1};
 use sqlx::mysql::MySqlRow;
@@ -19,6 +27,12 @@ use std::time::Duration;
 const DISCOVER_CACHE_TTL_SECS: u64 = 60 * 5;
 const DISCOVER_CACHE_STALE_SECS: u64 = 60 * 30;
 const NEW_PROJECT_WINDOW_DAYS: i64 = 7;
+
+#[derive(Deserialize)]
+pub struct DiscoverQuery {
+	pub taste: Option<String>,
+	pub skipped: Option<String>,
+}
 
 static HAS_POSITION_COL: AtomicBool = AtomicBool::new(false);
 static HAS_ID_COL: AtomicBool = AtomicBool::new(false);
@@ -136,17 +150,18 @@ fn format_project_row(r: &MySqlRow, weekly_downloads: &HashMap<String, i64>) -> 
 	})
 }
 
-async fn get_weekly_download_counts(state: &AppState) -> Vec<(String, i64)> {
+pub(crate) async fn get_weekly_download_counts(state: &AppState, limit: Option<usize>) -> Vec<(String, i64)> {
 	let Some(ref ch) = state.clickhouse else {
 		return Vec::new();
 	};
-	let sql = "SELECT project_slug, \
+	let order = limit.map(|n| format!(" ORDER BY count DESC, project_slug ASC LIMIT {n}")).unwrap_or_default();
+	let sql = format!("SELECT project_slug, \
 	           countIf(event_id IS NULL) + uniqExactIf(event_id, event_id IS NOT NULL) AS count \
 	           FROM project_events \
 	           WHERE event_type = 'download' AND created_at >= now() - toIntervalDay(7) \
-	           GROUP BY project_slug ORDER BY count DESC, project_slug ASC LIMIT 120 FORMAT JSON";
+	           GROUP BY project_slug{order} FORMAT JSON");
 
-	match ch.query_json(sql).await {
+	match ch.query_json(&sql).await {
 		Ok(rows) => rows
 			.into_iter()
 			.filter_map(|r| {
@@ -192,7 +207,8 @@ async fn build_discover_data(
 
 	let rec_sql = format!(
 		"{} INNER JOIN recommended r ON p.slug COLLATE utf8mb4_unicode_ci = r.slug COLLATE utf8mb4_unicode_ci \
-		 WHERE p.status = 'approved' AND p.is_archived = 0 AND p.visibility = 'public' AND p.project_type = ? \
+		 WHERE p.status = 'approved' AND p.is_archived = 0 AND p.visibility = 'public' \
+		 AND NOT EXISTS (SELECT 1 FROM project_libraries l WHERE l.project_id = p.id) AND p.project_type = ? \
 		 ORDER BY {order_clause} LIMIT 8",
 		project_select_sql(custom_img_col, "p.updated_at")
 	);
@@ -202,7 +218,8 @@ async fn build_discover_data(
 		.await?;
 
 	let latest_sql = format!(
-		"{} WHERE p.status = 'approved' AND p.is_archived = 0 AND p.visibility = 'public' AND p.project_type = ? \
+		"{} WHERE p.status = 'approved' AND p.is_archived = 0 AND p.visibility = 'public' \
+		 AND NOT EXISTS (SELECT 1 FROM project_libraries l WHERE l.project_id = p.id) AND p.project_type = ? \
 		 ORDER BY p.created_at DESC, p.id DESC LIMIT 12",
 		project_select_sql("", "p.updated_at")
 	);
@@ -217,7 +234,8 @@ async fn build_discover_data(
 		   FROM project_versions WHERE moderation_status = 'approved' \
 		   GROUP BY project_id HAVING COUNT(*) > 1 \
 		 ) latest_approved_version ON latest_approved_version.project_id = p.id \
-		 WHERE p.status = 'approved' AND p.is_archived = 0 AND p.visibility = 'public' AND p.project_type = ? \
+		 WHERE p.status = 'approved' AND p.is_archived = 0 AND p.visibility = 'public' \
+		 AND NOT EXISTS (SELECT 1 FROM project_libraries l WHERE l.project_id = p.id) AND p.project_type = ? \
 		 ORDER BY latest_approved_version.updated_at DESC, p.id DESC LIMIT 10",
 		project_select_sql("", "latest_approved_version.updated_at")
 	);
@@ -229,6 +247,7 @@ async fn build_discover_data(
 	let tag_rows = sqlx::query(
 		"SELECT p.tags FROM projects p \
 		 WHERE p.status = 'approved' AND p.is_archived = 0 AND p.visibility = 'public' \
+		 AND NOT EXISTS (SELECT 1 FROM project_libraries l WHERE l.project_id = p.id) \
 		 AND p.project_type = ? AND p.tags IS NOT NULL AND p.tags != ''",
 	)
 	.bind(project_type)
@@ -262,6 +281,7 @@ async fn build_discover_data(
 		);
 		let sql = format!(
 			"{} WHERE p.status = 'approved' AND p.is_archived = 0 AND p.visibility = 'public' \
+			 AND NOT EXISTS (SELECT 1 FROM project_libraries l WHERE l.project_id = p.id) \
 			 AND p.project_type = ? AND p.slug IN ({ph})",
 			project_select_sql(&extra, "p.updated_at")
 		);
@@ -294,6 +314,7 @@ async fn build_discover_data(
 	if weekly_popular.is_empty() {
 		let fb_sql = format!(
 			"{} WHERE p.status = 'approved' AND p.is_archived = 0 AND p.visibility = 'public' \
+			 AND NOT EXISTS (SELECT 1 FROM project_libraries l WHERE l.project_id = p.id) \
 			 AND p.project_type = ? ORDER BY p.downloads DESC, p.updated_at DESC LIMIT 10",
 			project_select_sql("", "p.updated_at")
 		);
@@ -306,6 +327,7 @@ async fn build_discover_data(
 		let needed = (10 - weekly_new.len()) as i64;
 		let fb_sql = format!(
 			"{} WHERE p.status = 'approved' AND p.is_archived = 0 AND p.visibility = 'public' \
+			 AND NOT EXISTS (SELECT 1 FROM project_libraries l WHERE l.project_id = p.id) \
 			 AND p.project_type = ? AND p.created_at >= DATE_SUB(NOW(), INTERVAL {NEW_PROJECT_WINDOW_DAYS} DAY) \
 			 ORDER BY p.downloads DESC, p.created_at DESC, p.id DESC LIMIT ?",
 			project_select_sql("", "p.updated_at")
@@ -335,6 +357,7 @@ async fn build_discover_data(
 		for &tag in tags {
 			let cat_sql = format!(
 				"{} WHERE p.status = 'approved' AND p.is_archived = 0 AND p.visibility = 'public' \
+				 AND NOT EXISTS (SELECT 1 FROM project_libraries l WHERE l.project_id = p.id) \
 				 AND p.project_type = ? AND FIND_IN_SET(?, p.tags) \
 				 ORDER BY p.downloads DESC, p.updated_at DESC, p.id DESC LIMIT 10",
 				project_select_sql("", "p.updated_at")
@@ -442,132 +465,338 @@ fn merge_unique(groups: &[Vec<Value>], sort_by: &str, limit: usize) -> Vec<Value
 	list
 }
 
+async fn fetch_formatted_by_ids(
+	state: &AppState,
+	ids: &[String],
+	weekly_map: &HashMap<String, i64>,
+) -> Result<Vec<Value>, AppError> {
+	if ids.is_empty() {
+		return Ok(Vec::new());
+	}
+	let ph = vec!["?"; ids.len()].join(",");
+	let sql = format!(
+		"{} WHERE p.id IN ({ph}) ORDER BY FIELD(p.id, {ph})",
+		project_select_sql("", "p.updated_at")
+	);
+	let mut q = sqlx::query(&sql);
+	for id in ids.iter().chain(ids.iter()) {
+		q = q.bind(id);
+	}
+	let rows = q.fetch_all(&state.db).await?;
+	Ok(rows.iter().map(|r| format_project_row(r, weekly_map)).collect())
+}
+
+/*
+	builds recommended and trending rails using the new recommendation engine
+*/
+async fn build_engine_rails(
+	state: &AppState,
+	project_type: Option<&str>,
+	viewer_ctx: &ViewerContext,
+	limit: usize,
+	include_trending: bool,
+	weekly_map: &HashMap<String, i64>,
+) -> Result<(Vec<Value>, Vec<Value>), AppError> {
+	let mut filters = format!(
+		" WHERE {PUBLIC_PROJECT_CONDITION} AND NOT EXISTS (SELECT 1 FROM project_libraries l WHERE l.project_id = p.id)"
+	);
+	let mut binds = Vec::new();
+	if let Some(pt) = project_type {
+		filters.push_str(" AND p.project_type = ?");
+		binds.push(pt.to_string());
+	} else {
+		filters.push_str(" AND p.project_type IN ('mod', 'world', 'prefab')");
+	}
+
+	let candidates = load_candidates(state, &filters, &binds, viewer_ctx, "", &[]).await?;
+
+	let trending_ids: Vec<String> = if include_trending {
+		let mut scored: Vec<(String, f64)> = candidates
+			.iter()
+			.map(|c| (c.id.clone(), trending_score(&c.signals)))
+			.collect();
+		scored.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+		scored.into_iter().take(limit).map(|(id, _)| id).collect()
+	} else {
+		Vec::new()
+	};
+
+	let recommended_ids: Vec<String> = order_candidates(candidates, false)
+		.into_iter()
+		.take(limit)
+		.collect();
+
+	let (recommended, trending) = tokio::try_join!(
+		fetch_formatted_by_ids(state, &recommended_ids, weekly_map),
+		fetch_formatted_by_ids(state, &trending_ids, weekly_map),
+	)?;
+
+	Ok((recommended, trending))
+}
+
+/*
+	attaches is_liked to every project in discover rails for signed-in viewers
+*/
+async fn attach_liked_flags(state: &AppState, viewer_id: i64, resp: &mut Value) {
+	if viewer_id <= 0 {
+		return;
+	}
+	let mut ids: HashSet<String> = HashSet::new();
+	fn collect_ids(node: &Value, ids: &mut HashSet<String>) {
+		match node {
+			Value::Array(arr) => {
+				for item in arr {
+					collect_ids(item, ids);
+				}
+			}
+			Value::Object(map) => {
+				if map.contains_key("slug") && map.contains_key("project_type") {
+					if let Some(id) = map.get("id").and_then(|v| v.as_str()) {
+						if !id.is_empty() {
+							ids.insert(id.to_owned());
+						}
+					}
+				} else {
+					for v in map.values() {
+						collect_ids(v, ids);
+					}
+				}
+			}
+			_ => {}
+		}
+	}
+	collect_ids(resp, &mut ids);
+	if ids.is_empty() {
+		return;
+	}
+
+	let id_list: Vec<String> = ids.into_iter().collect();
+	let ph = vec!["?"; id_list.len()].join(",");
+	let sql = format!("SELECT project_id FROM project_likes WHERE user_id = ? AND project_id IN ({ph})");
+	let mut q = sqlx::query(&sql).bind(viewer_id);
+	for id in &id_list {
+		q = q.bind(id);
+	}
+	let mut liked = HashSet::new();
+	if let Ok(rows) = q.fetch_all(&state.db).await {
+		for r in rows {
+			liked.insert(row_str(&r, "project_id"));
+		}
+	}
+
+	fn apply_flags(node: &mut Value, liked: &HashSet<String>) {
+		match node {
+			Value::Array(arr) => {
+				for item in arr {
+					apply_flags(item, liked);
+				}
+			}
+			Value::Object(map) => {
+				if map.contains_key("slug") && map.contains_key("project_type") {
+					if let Some(id) = map.get("id").and_then(|v| v.as_str()) {
+						let is_liked = liked.contains(id);
+						map.insert("is_liked".to_string(), json!(is_liked));
+					}
+				} else {
+					for v in map.values_mut() {
+						apply_flags(v, liked);
+					}
+				}
+			}
+			_ => {}
+		}
+	}
+	apply_flags(resp, &liked);
+}
+
 #[get("")]
-pub async fn get_unified_discover(state: web::Data<AppState>) -> Result<HttpResponse, AppError> {
+pub async fn get_unified_discover(
+	query: web::Query<DiscoverQuery>,
+	auth: OptionalAuthUser,
+	state: web::Data<AppState>,
+) -> Result<HttpResponse, AppError> {
+	let viewer_id = auth.0.map(|u| u.id).unwrap_or(0);
+	let viewer_ctx = ViewerContext::from_params(
+		viewer_id,
+		query.taste.as_deref(),
+		query.skipped.as_deref(),
+	);
+	let anon_ctx = ViewerContext::default();
 	let cache_key = get_discover_cache_key(
 		&state,
-		&json!({ "types": ["mod", "world", "prefab"], "version": 6 }),
+		&json!({ "types": ["mod", "world", "prefab"], "version": 8 }),
 	)
 	.await;
 
-	if let Some(cached) = state.single_flight.get_cached(&cache_key) {
-		return Ok(HttpResponse::Ok()
-			.insert_header((header::CACHE_CONTROL, cache_header_value()))
-			.insert_header(("X-Discover-Cache", "HIT"))
-			.json(cached));
-	}
-	if let Some(cached) = get_cache_json(&state.redis, &cache_key).await {
+	let mut base_resp = if let Some(cached) = state.single_flight.get_cached(&cache_key) {
+		Some((cached, "HIT"))
+	} else if let Some(cached) = get_cache_json(&state.redis, &cache_key).await {
 		state
 			.single_flight
 			.set_cached(&cache_key, cached.clone(), Duration::from_secs(DISCOVER_CACHE_TTL_SECS));
-		return Ok(HttpResponse::Ok()
-			.insert_header((header::CACHE_CONTROL, cache_header_value()))
-			.insert_header(("X-Discover-Cache", "HIT"))
-			.json(cached));
-	}
-
-	let ranked = get_weekly_download_counts(&state).await;
-	let (mods, worlds, prefabs) = tokio::try_join!(
-		build_discover_data(&state, "mod", false, &ranked),
-		build_discover_data(&state, "world", false, &ranked),
-		build_discover_data(&state, "prefab", false, &ranked),
-	)?;
-
-	let arr = |v: &Value, k: &str| -> Vec<Value> {
-		v.get(k).and_then(|x| x.as_array()).cloned().unwrap_or_default()
+		Some((cached, "HIT"))
+	} else {
+		None
 	};
 
-	let mut pop_cats_map: HashMap<String, Value> = HashMap::new();
-	for (src, pt) in [(&mods, "mod"), (&worlds, "world"), (&prefabs, "prefab")] {
-		for cat in arr(src, "popularCategories") {
-			if let Some(name) = cat.get("name").and_then(|v| v.as_str()) {
-				let c = cat.get("count").and_then(|v| v.as_i64()).unwrap_or(0);
-				let prev_c = pop_cats_map
-					.get(name)
-					.and_then(|v| v.get("count"))
-					.and_then(|v| v.as_i64())
-					.unwrap_or(-1);
-				if c > prev_c {
-					pop_cats_map.insert(
-						name.to_string(),
-						json!({ "name": name, "count": c, "project_type": pt }),
-					);
+	if base_resp.is_none() {
+		let ranked = get_weekly_download_counts(&state, Some(120)).await;
+		let weekly_map: HashMap<String, i64> = ranked.iter().cloned().collect();
+		let (mods, worlds, prefabs, engine_rails) = tokio::try_join!(
+			build_discover_data(&state, "mod", false, &ranked),
+			build_discover_data(&state, "world", false, &ranked),
+			build_discover_data(&state, "prefab", false, &ranked),
+			build_engine_rails(&state, None, &anon_ctx, 10, true, &weekly_map),
+		)?;
+		let (recommended_rail, trending_rail) = engine_rails;
+
+		let arr = |v: &Value, k: &str| -> Vec<Value> {
+			v.get(k).and_then(|x| x.as_array()).cloned().unwrap_or_default()
+		};
+
+		let mut pop_cats_map: HashMap<String, Value> = HashMap::new();
+		for (src, pt) in [(&mods, "mod"), (&worlds, "world"), (&prefabs, "prefab")] {
+			for cat in arr(src, "popularCategories") {
+				if let Some(name) = cat.get("name").and_then(|v| v.as_str()) {
+					let c = cat.get("count").and_then(|v| v.as_i64()).unwrap_or(0);
+					let prev_c = pop_cats_map
+						.get(name)
+						.and_then(|v| v.get("count"))
+						.and_then(|v| v.as_i64())
+						.unwrap_or(-1);
+					if c > prev_c {
+						pop_cats_map.insert(
+							name.to_string(),
+							json!({ "name": name, "count": c, "project_type": pt }),
+						);
+					}
 				}
 			}
 		}
+		let mut pop_cats: Vec<Value> = pop_cats_map.into_values().collect();
+		pop_cats.sort_by(|a, b| {
+			let ca = a.get("count").and_then(|v| v.as_i64()).unwrap_or(0);
+			let cb = b.get("count").and_then(|v| v.as_i64()).unwrap_or(0);
+			cb.cmp(&ca)
+		});
+		pop_cats.truncate(6);
+
+		let resp = json!({
+			"types": ["mod", "world", "prefab"],
+			"featured": combine_projects(&[arr(&mods, "featured"), arr(&worlds, "featured"), arr(&prefabs, "featured")], 5),
+			"recommended": recommended_rail,
+			"trending": trending_rail,
+			"weeklyPopular": merge_unique(&[arr(&mods, "weeklyPopular"), arr(&worlds, "weeklyPopular"), arr(&prefabs, "weeklyPopular")], "weekly", 10),
+			"weeklyNewPopular": merge_unique(&[arr(&mods, "weeklyNewPopular"), arr(&worlds, "weeklyNewPopular"), arr(&prefabs, "weeklyNewPopular")], "weekly", 10),
+			"recentlyUpdated": merge_unique(&[arr(&mods, "recentlyUpdated"), arr(&worlds, "recentlyUpdated"), arr(&prefabs, "recentlyUpdated")], "updated", 10),
+			"popularCategories": pop_cats,
+			"latest": merge_unique(&[arr(&mods, "latest"), arr(&worlds, "latest"), arr(&prefabs, "latest")], "created", 6),
+			"generatedAt": Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+		});
+
+		set_cache_json(&state.redis, &cache_key, &resp, DISCOVER_CACHE_TTL_SECS).await;
+		state
+			.single_flight
+			.set_cached(&cache_key, resp.clone(), Duration::from_secs(DISCOVER_CACHE_TTL_SECS));
+		base_resp = Some((resp, "MISS"));
 	}
-	let mut pop_cats: Vec<Value> = pop_cats_map.into_values().collect();
-	pop_cats.sort_by(|a, b| {
-		let ca = a.get("count").and_then(|v| v.as_i64()).unwrap_or(0);
-		let cb = b.get("count").and_then(|v| v.as_i64()).unwrap_or(0);
-		cb.cmp(&ca)
-	});
-	pop_cats.truncate(6);
 
-	let resp = json!({
-		"types": ["mod", "world", "prefab"],
-		"featured": combine_projects(&[arr(&mods, "featured"), arr(&worlds, "featured"), arr(&prefabs, "featured")], 5),
-		"weeklyPopular": merge_unique(&[arr(&mods, "weeklyPopular"), arr(&worlds, "weeklyPopular"), arr(&prefabs, "weeklyPopular")], "weekly", 10),
-		"weeklyNewPopular": merge_unique(&[arr(&mods, "weeklyNewPopular"), arr(&worlds, "weeklyNewPopular"), arr(&prefabs, "weeklyNewPopular")], "weekly", 10),
-		"recentlyUpdated": merge_unique(&[arr(&mods, "recentlyUpdated"), arr(&worlds, "recentlyUpdated"), arr(&prefabs, "recentlyUpdated")], "updated", 10),
-		"popularCategories": pop_cats,
-		"latest": merge_unique(&[arr(&mods, "latest"), arr(&worlds, "latest"), arr(&prefabs, "latest")], "created", 6),
-		"generatedAt": Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
-	});
-
-	set_cache_json(&state.redis, &cache_key, &resp, DISCOVER_CACHE_TTL_SECS).await;
-	state
-		.single_flight
-		.set_cached(&cache_key, resp.clone(), Duration::from_secs(DISCOVER_CACHE_TTL_SECS));
+	let (mut resp, cache_status) = base_resp.unwrap();
+	if viewer_ctx.has_personal_signals() {
+		let empty_weekly = HashMap::new();
+		if let Ok((personal_rec, _)) = build_engine_rails(&state, None, &viewer_ctx, 10, false, &empty_weekly).await {
+			if let Some(obj) = resp.as_object_mut() {
+				obj.insert("recommended".to_string(), json!(personal_rec));
+			}
+		}
+		attach_liked_flags(&state, viewer_id, &mut resp).await;
+		return Ok(HttpResponse::Ok()
+			.insert_header((header::CACHE_CONTROL, "private, no-store"))
+			.insert_header(("X-Discover-Cache", cache_status))
+			.json(resp));
+	}
 
 	Ok(HttpResponse::Ok()
 		.insert_header((header::CACHE_CONTROL, cache_header_value()))
-		.insert_header(("X-Discover-Cache", "MISS"))
+		.insert_header(("X-Discover-Cache", cache_status))
 		.json(resp))
 }
 
 #[get("/{type}")]
 pub async fn get_typed_discover(
 	path: web::Path<String>,
+	query: web::Query<DiscoverQuery>,
+	auth: OptionalAuthUser,
 	state: web::Data<AppState>,
 ) -> Result<HttpResponse, AppError> {
 	let raw_type = path.into_inner();
 	let project_type = normalize_project_type(&raw_type)
 		.ok_or_else(|| AppError::bad_request("Invalid project type"))?;
+	let viewer_id = auth.0.map(|u| u.id).unwrap_or(0);
+	let viewer_ctx = ViewerContext::from_params(
+		viewer_id,
+		query.taste.as_deref(),
+		query.skipped.as_deref(),
+	);
+	let anon_ctx = ViewerContext::default();
 
 	let cache_key = get_discover_cache_key(
 		&state,
-		&json!({ "type": project_type, "version": 7 }),
+		&json!({ "type": project_type, "version": 8 }),
 	)
 	.await;
 
-	if let Some(cached) = state.single_flight.get_cached(&cache_key) {
-		return Ok(HttpResponse::Ok()
-			.insert_header((header::CACHE_CONTROL, cache_header_value()))
-			.insert_header(("X-Discover-Cache", "HIT"))
-			.json(cached));
-	}
-	if let Some(cached) = get_cache_json(&state.redis, &cache_key).await {
+	let mut base_resp = if let Some(cached) = state.single_flight.get_cached(&cache_key) {
+		Some((cached, "HIT"))
+	} else if let Some(cached) = get_cache_json(&state.redis, &cache_key).await {
 		state
 			.single_flight
 			.set_cached(&cache_key, cached.clone(), Duration::from_secs(DISCOVER_CACHE_TTL_SECS));
-		return Ok(HttpResponse::Ok()
-			.insert_header((header::CACHE_CONTROL, cache_header_value()))
-			.insert_header(("X-Discover-Cache", "HIT"))
-			.json(cached));
+		Some((cached, "HIT"))
+	} else {
+		None
+	};
+
+	if base_resp.is_none() {
+		let ranked = get_weekly_download_counts(&state, Some(120)).await;
+		let weekly_map: HashMap<String, i64> = ranked.iter().cloned().collect();
+		let (mut resp, engine_rails) = tokio::try_join!(
+			build_discover_data(&state, project_type, true, &ranked),
+			build_engine_rails(&state, Some(project_type), &anon_ctx, 10, true, &weekly_map),
+		)?;
+		let (recommended_rail, trending_rail) = engine_rails;
+		if let Some(obj) = resp.as_object_mut() {
+			obj.insert("recommended".to_string(), json!(recommended_rail));
+			obj.insert("trending".to_string(), json!(trending_rail));
+		}
+
+		set_cache_json(&state.redis, &cache_key, &resp, DISCOVER_CACHE_TTL_SECS).await;
+		state
+			.single_flight
+			.set_cached(&cache_key, resp.clone(), Duration::from_secs(DISCOVER_CACHE_TTL_SECS));
+		base_resp = Some((resp, "MISS"));
 	}
 
-	let ranked = get_weekly_download_counts(&state).await;
-	let resp = build_discover_data(&state, project_type, true, &ranked).await?;
-
-	set_cache_json(&state.redis, &cache_key, &resp, DISCOVER_CACHE_TTL_SECS).await;
-	state
-		.single_flight
-		.set_cached(&cache_key, resp.clone(), Duration::from_secs(DISCOVER_CACHE_TTL_SECS));
+	let (mut resp, cache_status) = base_resp.unwrap();
+	if viewer_ctx.has_personal_signals() {
+		let empty_weekly = HashMap::new();
+		if let Ok((personal_rec, _)) =
+			build_engine_rails(&state, Some(project_type), &viewer_ctx, 10, false, &empty_weekly).await
+		{
+			if let Some(obj) = resp.as_object_mut() {
+				obj.insert("recommended".to_string(), json!(personal_rec));
+			}
+		}
+		attach_liked_flags(&state, viewer_id, &mut resp).await;
+		return Ok(HttpResponse::Ok()
+			.insert_header((header::CACHE_CONTROL, "private, no-store"))
+			.insert_header(("X-Discover-Cache", cache_status))
+			.json(resp));
+	}
 
 	Ok(HttpResponse::Ok()
 		.insert_header((header::CACHE_CONTROL, cache_header_value()))
-		.insert_header(("X-Discover-Cache", "MISS"))
+		.insert_header(("X-Discover-Cache", cache_status))
 		.json(resp))
 }
 

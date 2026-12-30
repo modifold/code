@@ -712,6 +712,16 @@
         width: 100% !important;
         max-width: none !important;
     }
+    .profile-project-feed__controls:not(.profile-project-feed__controls--bottom) .profile-project-feed__pagination {
+        display: none;
+    }
+    .profile-project-feed__controls .sort-controls__actions {
+        display: flex;
+    }
+    .profile-project-feed__controls .sort-wrapper {
+        width: fit-content;
+        max-width: 100%;
+    }
 }
 @media (max-width: 1040px) {
     .profile-page {
@@ -744,6 +754,16 @@
     }
     .profile-project-feed__controls {
         padding: 0;
+    }
+    .profile-project-feed__controls:not(.profile-project-feed__controls--bottom) .profile-project-feed__pagination {
+        display: none;
+    }
+    .profile-project-feed__controls .sort-controls__actions {
+        display: flex;
+    }
+    .profile-project-feed__controls .sort-wrapper {
+        width: fit-content;
+        max-width: 100%;
     }
     .profile-hero__avatar {
         --size: 90px !important;

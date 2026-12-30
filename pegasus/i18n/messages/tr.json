@@ -1,5 +1,62 @@
 {
-  "AppError": {"title": "Sayfa yüklenemedi", "retry": "Tekrar dene"},
+  "Discovery": {
+    "recommended": "Önerilenler",
+    "recommendedForYou": "Senin için önerilenler",
+    "trending": "Yükselişte",
+    "similar": "Benzer projeler",
+    "excludeCategory": "{category} kategorisini hariç tut",
+    "includeCategory": "{category} hariç tutmayı kaldır",
+    "excludedChip": "{category} hariç",
+    "technical": "Diğer modlar için teknik kütüphane",
+    "save": "Projeyi kaydet",
+    "unsave": "Kaydedilenlerden çıkar",
+    "level": "Seviye {level}",
+    "authorLevel": "Üretici seviyesi",
+    "progress": "{xp} / {next} XP",
+    "ratingTitle": "Yaratıcı deneyim",
+    "ratingIntro": "Yaratıcı deneyim nasıl hesaplanır?",
+    "weeklyNotice": "Deneyim haftada bir güncellenir.",
+    "weeklyNoticeDate": "Deneyim her hafta güncellenir. Sonraki güncelleme: {date}.",
+    "pendingGain": "Gelecek hafta eklenecek: +{xp} XP",
+    "pendingLoss": "Gelecek hafta düşecek: −{xp} XP",
+    "understood": "Anladım",
+    "xpSources": {
+      "view": "Proje görüntülemesi",
+      "viewDesc": "herkese açık projelerinizin her görüntülemesi için",
+      "download": "Proje indirmesi",
+      "downloadDesc": "herkese açık projelerinizin her indirmesi için",
+      "like": "Beğeni",
+      "likeDesc": "başka bir kullanıcının her beğenisi için",
+      "project": "Yeni proje yayını",
+      "projectDesc": "onaylanan her herkese açık proje için",
+      "subscriber": "Profil aboneliği",
+      "subscriberDesc": "profilinize abone olan her kullanıcı için",
+      "deduction": "Silme ve geri almalar",
+      "minusBadge": "EKSİ",
+      "deductionDesc": "Proje silme, gizleme, arşivleme veya beğeni/abonelik kaybı bir sonraki haftalık güncellemede ilgili XP’yi düşürür."
+    },
+    "install": "Kurulum",
+    "versions": "Sürümler ve indirmeler",
+    "wiki": "Proje vikisi",
+    "installGuide": {
+      "libraryNote": "Bu teknik bir kütüphanedir — tek başına içerik eklemez. Gerektiren modla birlikte kurun ve dünya ayarlarından da etkinleştirin.",
+      "modStep1": "Uyumlu bir <c>.jar</c> veya <c>.zip</c> sürümü indirin (yazar özellikle belirtmediyse arşivi çıkarmayın).",
+      "modStep2": "Hytale’ı kapatın ve dosyayı <c>UserData/Mods</c> klasörüne atın. En hızlı yol: <b>Hytale Launcher → Settings → Open directory</b>.",
+      "modStep3": "Hytale’ı açın, dünyanızda <b>Worlds → Settings → Mods</b> yolunu izleyin, bu modun anahtarını açın ve kaydedin.",
+      "worldStep1": "Dünya arşivini indirin ve dünya klasörünü elde etmek için <b>çıkartın</b>.",
+      "worldStep2": "<b>Hytale Launcher → Settings → Open directory</b> ile <c>UserData/Saves</c> klasörünü açın ve çıkan klasörü içine kopyalayın (üzerine yazmadan önce yedek alın).",
+      "worldStep3": "Hytale’ı başlatın — yeni dünya <b>Worlds</b> listesinde görünecektir.",
+      "prefabStep1": "<c>.prefab.json</c> dosyasını indirin (arşiv içindeyse önce çıkarın).",
+      "prefabStep2": "<c>UserData/Saves/[dünyanız]/prefabs/</c> klasörünü açın (<c>prefabs</c> yoksa küçük harfle oluşturun) ve dosyayı içine bırakın.",
+      "prefabStep3": "Dünyaya Yaratıcı modda girin, araçları (<c>B</c>) açın → <b>Prefab List</b> → <b>Assets</b> yerine <b>Server</b> seçin ve prefabı seçin.",
+      "otherStep1": "Uyumlu bir sürüm seçin, bağımlılıkları kontrol edin ve dosyayı indirin.",
+      "otherStep2": "Bu biçim için yazarın talimatlarını izleyin."
+    }
+  },
+  "AppError": {
+    "title": "Sayfa yüklenemedi",
+    "retry": "Tekrar dene"
+  },
   "pageTitle": {
     "discover": "İçeriği keşfet - Modifold",
     "mods": "Modlar - Modifold",
@@ -24,8 +81,12 @@
       }
     },
     "close": "Kapat",
-    "discardDraft": {"title": "Değişiklikler silinsin mi?", "continue": "Düzenlemeye devam et", "discard": "Değişiklikleri sil"},
-	"nameEmoji": "Adlarda emoji kullanılamaz.",
+    "discardDraft": {
+      "title": "Değişiklikler silinsin mi?",
+      "continue": "Düzenlemeye devam et",
+      "discard": "Değişiklikleri sil"
+    },
+    "nameEmoji": "Adlarda emoji kullanılamaz.",
     "downloadsTooltip": "{count, plural, one {# indirme} other {# indirme}}"
   },
   "Header": {
@@ -355,14 +416,18 @@
     }
   },
   "CookieBanner": {
+    "title": "Çerezler",
+    "settingsTitle": "Çerez ayarları",
     "essentialOnly": "Yalnızca gerekli",
-    "message": "Gerekli çerezler sitenin çalışmasını sağlar. Analiz çerezleri siteyi geliştirmemize yardımcı olur.",
+    "message": "Gerekli çerezler sitenin çalışmasını sağlar. Analiz çerezleri isteğe bağlıdır.",
     "learnMore": "Daha fazla bilgi",
     "acceptAll": "Hepsini kabul et",
     "customize": "Özelleştir",
-    "essentialCookies": "Gerekli çerezler (zorunlu)",
+    "essentialCookies": "Gerekli çerezler",
     "analyticsCookies": "Analiz çerezleri",
-    "savePreferences": "Tercihleri kaydet"
+    "savePreferences": "Tercihleri kaydet",
+    "alwaysEnabled": "Her zaman açık",
+    "back": "Geri"
   },
   "Footer": {
     "copyright": "© 2026 modifold.com",
@@ -401,48 +466,48 @@
     "message": "Bağlantı yok, taşınmış ya da silinmiş."
   },
   "HomePage": {
-    "title": "Modifold — Hytale modları burada başlıyor",
-    "description": "Modları bulun, topluluk projelerini keşfedin ve kendi eserlerinizi paylaşın.",
-    "heroTitle": "{hytale} modları burada başlıyor",
-    "heroDescription": "Modları bulun, topluluk projelerini keşfedin ve kendi eserlerinizi paylaşın.",
+    "title": "Modifold — Hytale modları",
+    "description": "Hytale modlarını keşfet ya da kendi projeni diğer oyuncularla paylaş",
+    "heroTitle": "{hytale} modları",
+    "heroDescription": "Modları indir, kendi modlarını diğer oyuncularla paylaş",
     "exploreMods": "Modları keşfet",
-    "dashboardCta": "Kontrol paneline git",
+    "dashboardCta": "Projelerim",
     "loginCta": "Giriş yap",
     "discovery": {
       "badge": "Keşfet",
-      "title": "Topluluğun neler oynadığını görün",
-      "lead": "Popüler projelerden, yakın zamanda güncellenen sürümlerden veya oyun tarzınıza uygun bir kategoriden başlayın.",
+      "title": "Sırada ne var?",
+      "lead": "Yeni yaratıklardan oyunu kolaylaştıran küçük değişikliklere",
       "popularTitle": "Bu hafta popüler",
       "updatedTitle": "Yakın zamanda güncellendi"
     },
     "playerTools": {
-      "badge": "Oyuncular için tasarlandı",
-      "title": "Uyumlu projeleri daha hızlı bulun",
-      "lead": "Projeler oyun sürümüne ve kategoriye göre filtrelenebilir ve sürüm güncellemeleri için takip edilebilir.",
-      "versionsTitle": "Hytale sürümünüzü seçin",
-      "versionsText": "Yalnızca oyun sürümünüzü destekleyen projeler gösterilir.",
-      "filtersTitle": "Kullanışlı filtreler ve kategoriler",
-      "filtersText": "Sonuçlar kategoriye, popülerliğe, yayın tarihine veya son güncellemeye göre daraltılabilir.",
-      "updatesTitle": "Yeni sürümleri takip edin",
-      "updatesText": "Projeleri ve üreticileri takip ettiğinizde yeni bir sürüm yayınlanınca bildirim alırsınız.",
+      "badge": "Oyuncular için",
+      "title": "Oyununa uygun modları bul",
+      "lead": "Kendi dünyan, sunucun ya da arkadaşlarınla oynayacağın bir sonraki oyun için",
+      "versionsTitle": "Hytale sürümü",
+      "versionsText": "Uyumlu modları görmek için oyun sürümünü seç",
+      "filtersTitle": "Kategoriler ve sıralama",
+      "filtersText": "Bir kategori seç ve projeleri indirme sayısına, çıkış tarihine veya son güncellemeye göre sırala",
+      "updatesTitle": "Yeni sürümler",
+      "updatesText": "Güncellendiğinde bildirim almak için projeyi kaydet",
       "notificationTitle": "Yeni bir sürüm hazır",
       "notificationText": "Takip ettiğiniz proje güncellendi"
     },
     "safety": {
-      "badge": "Güvenliğinizi koruyoruz",
-      "title": "Önce güvenlik",
-      "lead": "Yüklenen her dosya oyunculara ulaşmadan önce incelemeden geçer.",
-      "scanTitle": "Otomatik analiz",
-      "scanText": "Dosyalar şüpheli içerik ve olası riskler için taranır.",
+      "badge": "Moderasyon",
+      "title": "Dosyaları nasıl inceliyoruz?",
+      "lead": "Oyuncular indirmeden önce dosyaları inceliyoruz",
+      "scanTitle": "Otomatik tarama",
+      "scanText": "Dosyaları şüpheli içerik için tarıyoruz",
       "reviewTitle": "Moderatör incelemesi",
-      "reviewText": "Bir moderatör analiz sonuçlarını ve sürümü inceler.",
-      "decisionTitle": "Dikkatli bir karar",
-      "decisionText": "Moderatör, sürümü yayınlamaya veya engellemeye karar verir."
+      "reviewText": "Bir moderatör sürümü ve tarama sonuçlarını inceler",
+      "decisionTitle": "Yayına hazır",
+      "decisionText": "Sürüm incelemeden geçerse oyuncular onu indirebilir"
     },
     "openSource": {
-      "badge": "Açık platform",
-      "title": "Açık kaynak ve herkes için bir API",
-      "lead": "Modifold açık olarak geliştiriliyor. Araçlar, entegrasyonlar ve topluluk içeriğini keşfetmenin yeni yollarını oluşturmak için belgelenmiş API'mizi kullanın.",
+      "badge": "Geliştiriciler için",
+      "title": "Açık kaynak ve herkese açık API",
+      "lead": "Modifold'un kaynak koduna göz at veya kendi araçlarını ve entegrasyonlarını geliştirmek için API'yi kullan",
       "docsCta": "API belgelerini oku",
       "sourceCta": "Kaynak kodunu görüntüle",
       "apiLabel": "Herkese açık API",
@@ -458,8 +523,8 @@
     "forPlayersDescription": "Topluluğun ürettiği modları bulun ve indirin. En yeni blog yazılarını ve sürümleri takip edin.",
     "forCreatorsTitle": "Üreticiler için",
     "forCreatorsDescription": "Modlarınızı yükleyin, dünyayla paylaşın ve Hytale için tasarlanmış bir platformda kitlenizle büyüyün.",
-    "latestNewsTitle": "Modifold blogundan son yazılar",
-    "viewAllNews": "Tüm blog yazılarını görüntüle",
+    "latestNewsTitle": "Modifold'da neler yeni?",
+    "viewAllNews": "Blogu oku",
     "commentsTitle": "Yorumlarla destek",
     "commentsDescription": "Sürümleri tartışın, geri bildirim bırakın ve modları geliştirmeye yardımcı olun.",
     "localesDescription": "Arayüz İngilizce, İspanyolca, Portekizce, Rusça, Türkçe ve Ukraynaca dillerinde.",
@@ -472,17 +537,17 @@
     },
     "creatorSection": {
       "badge": "Üreticiler için",
-      "title": "Projelerinizi yayınlayın ve yönetin",
-      "lead": "Proje sayfası oluşturun, sürümler ekleyin, desteklenen oyun sürümlerini seçin, ekibinizle çalışın ve gerçek kullanımı takip edin. Ve çok daha fazlası!"
+      "title": "Projeni paylaş!",
+      "lead": "Bir proje sayfası aç ve ilk sürümünü yükle ki diğer oyuncular da deneyebilsin"
     },
     "creatorCards": {
       "team": {
-        "title": "Ekipler ve organizasyonlar",
-        "description": "Üreticileri tek bir ekipte toplayın, rolleri dağıtın ve projeleri organizasyon adına yayınlayın."
+        "title": "Birlikte mod yap",
+        "description": "Ekip arkadaşlarını davet et, rolleri dağıt ve projelerini birlikte yayınla"
       },
       "versions": {
-        "title": "Esnek sürümler",
-        "description": "Sürümleri kanallar ve oyun sürümü desteğiyle yayınlayın; oyuncular uyumlu modları hızla bulsun."
+        "title": "Kararlı, beta ve alfa",
+        "description": "Simgenin rengi yayın kanalını gösterir, alfa sürümler ise henüz kararlı olmayabilir"
       },
       "pages": {
         "title": "Zengin proje sayfaları",
@@ -503,9 +568,9 @@
     },
     "analyticsSection": {
       "badge": "Modifold Analytics",
-      "title": "Modunuzun gerçek kullanımını takip edin",
-      "lead": "Modunuzu kaç oyuncunun kullandığını ve kaç sunucunun aktif olduğunu zaman içinde takip edin. Modifold Analytics, üreticilere gerçek oyun içi kullanım için net ve gizliliğe saygılı bir sinyal sunar.",
-      "cta": "Projenizi yayınlayın",
+      "title": "Modunu kimler kullanıyor?",
+      "lead": "Modunu kaç oyuncunun ve sunucunun kullandığını görmek için Modifold Analytics'i bağla",
+      "cta": "Proje oluştur",
       "chartLabel": "Modifold Analytics çevrimiçi etkinlik grafiği önizlemesi",
       "chartTitle": "Modifold Analytics",
       "chartSubtitle": "Modunuzu kullanan çevrimiçi oyuncular ve aktif sunucular.",
@@ -557,21 +622,120 @@
     "importFromCurseForge": "Başka bir platformdan proje aktar"
   },
   "CurseForgeImportModal": {
-    "title": "CurseForge'dan taşı", "close": "Kapat", "methodLabel": "Taşıma yöntemi",
-    "methods": { "profile": "Profil", "links": "Bağlantıyla" },
-    "validation": { "validProfile": "Bağlantı uygun", "invalidProfile": "CurseForge profilinizin bağlantısını yapıştırın", "validProject": "Bağlantı uygun", "invalidProject": "CurseForge'daki bir Hytale projesinin bağlantısını yapıştırın" },
-    "profile": { "title": "Projeleri profilinizden taşıyın", "hint": "Profil bağlantınızı yapıştırın, projelerinizi bulalım.", "placeholder": "https://www.curseforge.com/members/kullanici-adiniz" },
-    "links": { "title": "Belirli projeleri taşıyın", "hint": "Taşımak istediğiniz projelerin bağlantılarını yapıştırın. Tek seferde en fazla {limit} proje taşıyabilirsiniz.", "placeholder": "https://www.curseforge.com/hytale/mods/project-name", "remove": "Bağlantıyı kaldır", "add": "Başka bağlantı ekle" },
-    "checking": "Kontrol ediliyor…", "continue": "Devam",
-    "verification": { "title": "Projelerin size ait olduğunu doğrulayın", "hint": "Profilinizi doğrulamak için kodu bir projenin açıklamasına ekleyin. Kontrol için bir proje seçtik. Diğer projeler doğrulamadan sonra görünecek.", "linksHint": "Kodu seçtiğiniz her projenin açıklamasına ekleyin.", "codeLabel": "Doğrulama kodu", "stepOne": "CurseForge'daki “<link>{project}</link>” projesini açıp açıklamasını düzenleyin.", "linksStepOne": "Her projeyi CurseForge'da açıp açıklamasını düzenleyin.", "stepTwo": "Açıklamanın herhangi bir yerine {code} yapıştırıp değişiklikleri kaydedin.", "linksStepTwo": "Her proje açıklamasına {code} yapıştırıp değişiklikleri kaydedin.", "stepThree": "Buraya dönüp “Kodu ekledim” düğmesine basın. Doğrulamadan sonra kodu kaldırabilirsiniz.", "alternative": "Yalnızca herkese açık CurseForge verilerini kullanıyoruz. Şifrenizi girmeniz gerekmez.", "copy": "Kodu kopyala", "copied": "Kod kopyalandı", "copyError": "Kod kopyalanamadı", "expiresIn": "{minutes} dakika daha geçerli", "expired": "Kodun süresi doldu", "status": { "pending": "Kod henüz kontrol edilmedi", "verified": "Kod açıklamada bulundu", "missing": "Kod açıklamada bulunamadı" }, "checking": "Kontrol ediliyor…", "check": "Kodu ekledim" },
+    "title": "CurseForge'dan taşı",
+    "close": "Kapat",
+    "methodLabel": "Taşıma yöntemi",
+    "methods": {
+      "profile": "Profil",
+      "links": "Bağlantıyla"
+    },
+    "validation": {
+      "validProfile": "Bağlantı uygun",
+      "invalidProfile": "CurseForge profilinizin bağlantısını yapıştırın",
+      "validProject": "Bağlantı uygun",
+      "invalidProject": "CurseForge'daki bir Hytale projesinin bağlantısını yapıştırın"
+    },
+    "profile": {
+      "title": "Projeleri profilinizden taşıyın",
+      "hint": "Profil bağlantınızı yapıştırın, projelerinizi bulalım.",
+      "placeholder": "https://www.curseforge.com/members/kullanici-adiniz"
+    },
+    "links": {
+      "title": "Belirli projeleri taşıyın",
+      "hint": "Taşımak istediğiniz projelerin bağlantılarını yapıştırın. Tek seferde en fazla {limit} proje taşıyabilirsiniz.",
+      "placeholder": "https://www.curseforge.com/hytale/mods/project-name",
+      "remove": "Bağlantıyı kaldır",
+      "add": "Başka bağlantı ekle"
+    },
+    "checking": "Kontrol ediliyor…",
+    "continue": "Devam",
+    "verification": {
+      "title": "Projelerin size ait olduğunu doğrulayın",
+      "hint": "Profilinizi doğrulamak için kodu bir projenin açıklamasına ekleyin. Kontrol için bir proje seçtik. Diğer projeler doğrulamadan sonra görünecek.",
+      "linksHint": "Kodu seçtiğiniz her projenin açıklamasına ekleyin.",
+      "codeLabel": "Doğrulama kodu",
+      "stepOne": "CurseForge'daki “<link>{project}</link>” projesini açıp açıklamasını düzenleyin.",
+      "linksStepOne": "Her projeyi CurseForge'da açıp açıklamasını düzenleyin.",
+      "stepTwo": "Açıklamanın herhangi bir yerine {code} yapıştırıp değişiklikleri kaydedin.",
+      "linksStepTwo": "Her proje açıklamasına {code} yapıştırıp değişiklikleri kaydedin.",
+      "stepThree": "Buraya dönüp “Kodu ekledim” düğmesine basın. Doğrulamadan sonra kodu kaldırabilirsiniz.",
+      "alternative": "Yalnızca herkese açık CurseForge verilerini kullanıyoruz. Şifrenizi girmeniz gerekmez.",
+      "copy": "Kodu kopyala",
+      "copied": "Kod kopyalandı",
+      "copyError": "Kod kopyalanamadı",
+      "expiresIn": "{minutes} dakika daha geçerli",
+      "expired": "Kodun süresi doldu",
+      "status": {
+        "pending": "Kod henüz kontrol edilmedi",
+        "verified": "Kod açıklamada bulundu",
+        "missing": "Kod açıklamada bulunamadı"
+      },
+      "checking": "Kontrol ediliyor…",
+      "check": "Kodu ekledim"
+    },
     "back": "Geri",
-    "selection": { "title": "Projeleri seçin", "hint": "Tek seferde en fazla {limit} proje taşıyabilirsiniz.", "clear": "Tümünü kaldır", "all": "Tümünü seç", "firstTen": "10 proje seç", "limitReached": "Tek seferde en fazla {limit} proje taşıyabilirsiniz.", "rejected": "Bazı bağlantılar açılamadı: {count}.", "alreadyImported": "Zaten taşındı", "nameConflict": "Bu ada sahip bir proje zaten var.", "import": "{count} projeyi taşı" },
-    "starting": "Hazırlanıyor…", "progress": { "title": "Projeler taşınıyor", "hint": "%{progress} taşındı. Bu pencereyi kapatabilirsiniz; arka planda devam edeceğiz.", "reconnecting": "Bağlantı kesildi. Yeniden bağlanılıyor…", "retry": "Yeniden dene", "retrying": "Yeniden deneniyor…" },
-    "result": { "completed": { "title": "Her şey hazır", "hint": "Projeler taşındı ve taslak olarak kaydedildi." }, "partial": { "title": "Bazı projeler taşınamadı", "hint": "Aşağıdan yeniden deneyebilirsiniz." }, "failed": { "title": "Projeler taşınamadı", "hint": "Projeleri yeniden taşımayı deneyin." } },
-    "stages": { "ready": "Taşımaya hazır", "queued": "Yakında başlayacak", "metadata": "Proje bilgileri taşınıyor", "icon": "Simge yükleniyor", "gallery": "Görseller yükleniyor", "versions": "Sürümler yükleniyor", "completed": "Taşıma tamamlandı", "failed": "Taşınamadı", "skipped": "Seçilmedi" },
-    "status": { "pending": "Yakında başlayacak", "queued": "Yakında başlayacak", "processing": "Taşınıyor", "completed": "Taşındı", "warning": "Uyarıyla taşındı", "failed": "Taşınamadı" },
-    "errors": { "prepare": "CurseForge'da proje bulunamadı", "verify": "Projelerin size ait olduğu doğrulanamadı", "start": "Taşıma başlatılamadı", "retry": "Proje yeniden taşınamadı", "progress": "Bilgiler güncellenemedi. Otomatik olarak yeniden deneyeceğiz." },
-    "done": "Bitti", "closeAndContinue": "Kapat"
+    "selection": {
+      "title": "Projeleri seçin",
+      "hint": "Tek seferde en fazla {limit} proje taşıyabilirsiniz.",
+      "clear": "Tümünü kaldır",
+      "all": "Tümünü seç",
+      "firstTen": "10 proje seç",
+      "limitReached": "Tek seferde en fazla {limit} proje taşıyabilirsiniz.",
+      "rejected": "Bazı bağlantılar açılamadı: {count}.",
+      "alreadyImported": "Zaten taşındı",
+      "nameConflict": "Bu ada sahip bir proje zaten var.",
+      "import": "{count} projeyi taşı"
+    },
+    "starting": "Hazırlanıyor…",
+    "progress": {
+      "title": "Projeler taşınıyor",
+      "hint": "%{progress} taşındı. Bu pencereyi kapatabilirsiniz; arka planda devam edeceğiz.",
+      "reconnecting": "Bağlantı kesildi. Yeniden bağlanılıyor…",
+      "retry": "Yeniden dene",
+      "retrying": "Yeniden deneniyor…"
+    },
+    "result": {
+      "completed": {
+        "title": "Her şey hazır",
+        "hint": "Projeler taşındı ve taslak olarak kaydedildi."
+      },
+      "partial": {
+        "title": "Bazı projeler taşınamadı",
+        "hint": "Aşağıdan yeniden deneyebilirsiniz."
+      },
+      "failed": {
+        "title": "Projeler taşınamadı",
+        "hint": "Projeleri yeniden taşımayı deneyin."
+      }
+    },
+    "stages": {
+      "ready": "Taşımaya hazır",
+      "queued": "Yakında başlayacak",
+      "metadata": "Proje bilgileri taşınıyor",
+      "icon": "Simge yükleniyor",
+      "gallery": "Görseller yükleniyor",
+      "versions": "Sürümler yükleniyor",
+      "completed": "Taşıma tamamlandı",
+      "failed": "Taşınamadı",
+      "skipped": "Seçilmedi"
+    },
+    "status": {
+      "pending": "Yakında başlayacak",
+      "queued": "Yakında başlayacak",
+      "processing": "Taşınıyor",
+      "completed": "Taşındı",
+      "warning": "Uyarıyla taşındı",
+      "failed": "Taşınamadı"
+    },
+    "errors": {
+      "prepare": "CurseForge'da proje bulunamadı",
+      "verify": "Projelerin size ait olduğu doğrulanamadı",
+      "start": "Taşıma başlatılamadı",
+      "retry": "Proje yeniden taşınamadı",
+      "progress": "Bilgiler güncellenemedi. Otomatik olarak yeniden deneyeceğiz."
+    },
+    "done": "Bitti",
+    "closeAndContinue": "Kapat"
   },
   "ProjectPage": {
     "previous": "Önceki",
@@ -697,14 +861,14 @@
       "dependenciesTitle": "Gerekli bağımlılıklar"
     },
     "changesTitle": "Değişiklikler",
-		"changelogEditor": {
-			"edit": "Değişiklik günlüğünü düzenle",
-			"placeholder": "Bu sürümdeki değişiklikleri açıklayın…",
-			"discardTitle": "Değişiklikler silinsin mi?",
-			"discardDescription": "Değişiklikleriniz kaydedilmedi. Düzenleyiciden çıkmadan önce kaydedin veya değişiklikleri silin.",
-			"discard": "Değişiklikleri sil",
-			"keepEditing": "Düzenlemeye devam et"
-		},
+    "changelogEditor": {
+      "edit": "Değişiklik günlüğünü düzenle",
+      "placeholder": "Bu sürümdeki değişiklikleri açıklayın…",
+      "discardTitle": "Değişiklikler silinsin mi?",
+      "discardDescription": "Değişiklikleriniz kaydedilmedi. Düzenleyiciden çıkmadan önce kaydedin veya değişiklikleri silin.",
+      "discard": "Değişiklikleri sil",
+      "keepEditing": "Düzenlemeye devam et"
+    },
     "noChanges": "Değişiklik yok",
     "filesTitle": "Dosyalar",
     "noFiles": "Dosya yok",
@@ -1093,27 +1257,27 @@
     "clearFilters": "Filtreleri temizle",
     "clearAllFilters": "Tüm filtreleri temizle",
     "clearSearch": "Aramayı temizle",
-	"mobileFilters": {
-		"title": "Filtreler",
-		"reset": "Sıfırla",
-		"apply": "Uygula",
-		"close": "Filtreleri kapat",
-		"selected": "Seçili filtreler",
-		"remove": "Filtreyi kaldır: {label}"
-	},
-	"dependencies": {
-		"title": "Bağımlı olduğu proje",
-		"placeholder": "Proje ara...",
-		"searching": "Projeler aranıyor...",
-		"empty": "Proje bulunamadı",
-		"error": "Projeler yüklenemedi",
-		"clear": "Bağımlılık filtresini temizle",
-		"types": {
-			"required": "Gerekli",
-			"optional": "İsteğe bağlı",
-			"embedded": "Gömülü"
-		}
-	},
+    "mobileFilters": {
+      "title": "Filtreler",
+      "reset": "Sıfırla",
+      "apply": "Uygula",
+      "close": "Filtreleri kapat",
+      "selected": "Seçili filtreler",
+      "remove": "Filtreyi kaldır: {label}"
+    },
+    "dependencies": {
+      "title": "Bağımlı olduğu proje",
+      "placeholder": "Proje ara...",
+      "searching": "Projeler aranıyor...",
+      "empty": "Proje bulunamadı",
+      "error": "Projeler yüklenemedi",
+      "clear": "Bağımlılık filtresini temizle",
+      "types": {
+        "required": "Gerekli",
+        "optional": "İsteğe bağlı",
+        "embedded": "Gömülü"
+      }
+    },
     "placeholders": {
       "search": "Projeleri ara...",
       "versionSearch": "Ara..."
@@ -1161,19 +1325,19 @@
     "next": "Sonraki"
   },
   "CategoryLabels": {
-	"buildings": "Binalar",
-	"towns_villages": "Kasabalar ve köyler",
-	"castles_forts": "Kaleler ve hisarlar",
-	"dungeons": "Zindanlar",
-	"ruins": "Harabeler",
-	"rooms_interiors": "Odalar ve iç mekânlar",
-	"roads_bridges": "Yollar ve köprüler",
-	"landscapes": "Manzaralar",
-	"plants_trees": "Bitkiler ve ağaçlar",
-	"caves_rocks": "Mağaralar ve kayalar",
-	"mechanisms": "Mekanizmalar",
-	"npcs_encounters": "NPC'ler ve karşılaşmalar",
-	"building_kits": "Yapı kitleri",
+    "buildings": "Binalar",
+    "towns_villages": "Kasabalar ve köyler",
+    "castles_forts": "Kaleler ve hisarlar",
+    "dungeons": "Zindanlar",
+    "ruins": "Harabeler",
+    "rooms_interiors": "Odalar ve iç mekânlar",
+    "roads_bridges": "Yollar ve köprüler",
+    "landscapes": "Manzaralar",
+    "plants_trees": "Bitkiler ve ağaçlar",
+    "caves_rocks": "Mağaralar ve kayalar",
+    "mechanisms": "Mekanizmalar",
+    "npcs_encounters": "NPC'ler ve karşılaşmalar",
+    "building_kits": "Yapı kitleri",
     "adventure": "Macera",
     "challenging": "Zorlu",
     "combat": "Savaş",
@@ -1257,14 +1421,14 @@
     "achievements": {
       "title": "Başarımlar",
       "receivedAt": "Kazanıldı: {date}",
-			"visitWebsite": "{site} sitesini ziyaret et",
-			"opensInNewTab": "Yeni sekmede açılır",
+      "visitWebsite": "{site} sitesini ziyaret et",
+      "opensInNewTab": "Yeni sekmede açılır",
       "customTitle": "Benzersiz başarım",
       "customDescription": "Yaratıcıya özel bir başarım.",
       "items": {
         "creator_badge": {
           "title": "Creator",
-					"description": "3 proje yayımlamak ve yayımlanan projelerde toplam 500 indirmeye ulaşmak için."
+          "description": "3 proje yayımlamak ve yayımlanan projelerde toplam 500 indirmeye ulaşmak için."
         },
         "staff": {
           "title": "Modifold Ekibi",
@@ -1974,7 +2138,11 @@
     "list": {
       "title": "Katılımcı listesi"
     },
-    "status": { "pending": "Bekliyor", "accepted": "Aktif", "owner": "Proje yazarı" },
+    "status": {
+      "pending": "Bekliyor",
+      "accepted": "Aktif",
+      "owner": "Proje yazarı"
+    },
     "role": {
       "title": "Proje rolü",
       "description": "Rol, ayarlarda ve proje yazarları listesinde katılımcının yanında gösterilir.",
@@ -1998,9 +2166,9 @@
       "project_edit_version": "Sürümleri düzenle",
       "project_delete_version": "Sürümleri sil",
       "project_view_analytics": "Analizleri görüntüle",
-	  "project_manage_invites": "Davetleri yönet",
-	  "project_edit_members": "Katılımcıları düzenle",
-	  "project_remove_members": "Katılımcıları kaldır",
+      "project_manage_invites": "Davetleri yönet",
+      "project_edit_members": "Katılımcıları düzenle",
+      "project_remove_members": "Katılımcıları kaldır",
       "project_delete": "Projeyi sil"
     },
     "organization": {
@@ -2049,7 +2217,7 @@
     "actions": {
       "invite": "Davet et",
       "inviting": "Davet ediliyor...",
-	  "save": "Değişiklikleri kaydet",
+      "save": "Değişiklikleri kaydet",
       "remove": "Remove collaborator",
       "removing": "Removing...",
       "cancelInvitation": "Cancel invitation",
@@ -2066,7 +2234,7 @@
     "success": {
       "invited": "Invitation sent to {username}",
       "invitedMany": "{count} davet gönderildi",
-	  "permissionsSaved": "Katılımcı ayarları kaydedildi",
+      "permissionsSaved": "Katılımcı ayarları kaydedildi",
       "removed": "{username} no longer has access",
       "invitationCancelled": "Invitation for {username} cancelled",
       "ownershipTransferred": "Proje sahipliği {username} kullanıcısına devredildi"
@@ -2075,7 +2243,7 @@
       "search": "Could not search users",
       "invite": "Could not send the invitation",
       "inviteMany": "{count} kullanıcı davet edilemedi",
-	  "save": "Katılımcı ayarları kaydedilemedi",
+      "save": "Katılımcı ayarları kaydedilemedi",
       "remove": "Could not remove the collaborator",
       "transfer": "Proje sahipliği devredilemedi",
       "transferConfirmation": "Onay, seçilen katılımcıyla eşleşmiyor",
@@ -2087,7 +2255,7 @@
   },
   "NewsPage": {
     "title": "Blog",
-		"rssFeed": "RSS akışı",
+    "rssFeed": "RSS akışı",
     "featuredArticle": {
       "label": "Öne çıkan makale"
     },
@@ -2251,47 +2419,47 @@
     "playersLast14dTooltip": "Son 14 gunde bu modu {count} oyuncu kullandi",
     "projectIconAlt": "{title} proje simgesi"
   },
-	"ModerationProjectAnalytics": {
-		"title": "Proje hakkında",
-		"backToProject": "Projeye dön",
-		"compare": "Önceki dönemle karşılaştır",
-		"newVersions": "Yeni sürümler",
-		"updated": "Son güncelleme",
-		"uploaded": "Yükleme tarihi",
-		"selectProject": "Bir projenin menüsünü açıp «Proje hakkında» seçeneğini seçin.",
-		"invalidDates": "En fazla 366 günlük geçerli bir dönem seçin.",
-		"downloads": "İndirmeler",
-		"views": "Görüntülemeler",
-		"countries": "İndirme ülkeleri",
-		"empty": "Sonuç bulunamadı.",
-		"unavailable": "İstatistikler geçici olarak kullanılamıyor.",
-		"version": "Sürüm",
-		"versions": "Sürümler",
-		"unknownCountry": "Bilinmeyen ülke",
-		"loading": "Yükleniyor…",
-		"forbidden": "Bu rapora yalnızca yöneticiler ve moderatörler erişebilir.",
-		"projectMissing": "Bu proje artık mevcut değil.",
-		"loadError": "Veriler yüklenemedi. Tekrar deneyin.",
-		"retry": "Tekrar dene",
-		"previous": "Önceki dönem",
-		"states": {
-			"draft": "Taslak",
-			"queued": "Moderasyonda",
-			"approved": "Yayımlandı",
-			"rejected": "Reddedildi",
-			"public": "Herkese açık",
-			"unlisted": "Listelenmemiş",
-			"private": "Özel"
-		}
-	},
+  "ModerationProjectAnalytics": {
+    "title": "Proje hakkında",
+    "backToProject": "Projeye dön",
+    "compare": "Önceki dönemle karşılaştır",
+    "newVersions": "Yeni sürümler",
+    "updated": "Son güncelleme",
+    "uploaded": "Yükleme tarihi",
+    "selectProject": "Bir projenin menüsünü açıp «Proje hakkında» seçeneğini seçin.",
+    "invalidDates": "En fazla 366 günlük geçerli bir dönem seçin.",
+    "downloads": "İndirmeler",
+    "views": "Görüntülemeler",
+    "countries": "İndirme ülkeleri",
+    "empty": "Sonuç bulunamadı.",
+    "unavailable": "İstatistikler geçici olarak kullanılamıyor.",
+    "version": "Sürüm",
+    "versions": "Sürümler",
+    "unknownCountry": "Bilinmeyen ülke",
+    "loading": "Yükleniyor…",
+    "forbidden": "Bu rapora yalnızca yöneticiler ve moderatörler erişebilir.",
+    "projectMissing": "Bu proje artık mevcut değil.",
+    "loadError": "Veriler yüklenemedi. Tekrar deneyin.",
+    "retry": "Tekrar dene",
+    "previous": "Önceki dönem",
+    "states": {
+      "draft": "Taslak",
+      "queued": "Moderasyonda",
+      "approved": "Yayımlandı",
+      "rejected": "Reddedildi",
+      "public": "Herkese açık",
+      "unlisted": "Listelenmemiş",
+      "private": "Özel"
+    }
+  },
   "ModerationPage": {
-		"downloads": {
-			"countries": "Ülkeler",
-			"projects": "Projeler",
-			"unknownCountry": "Bilinmeyen ülke",
-			"unknownProject": "Bilinmeyen proje",
-			"tooltip": "{count} indirme"
-		},
+    "downloads": {
+      "countries": "Ülkeler",
+      "projects": "Projeler",
+      "unknownCountry": "Bilinmeyen ülke",
+      "unknownProject": "Bilinmeyen proje",
+      "tooltip": "{count} indirme"
+    },
     "metadata": {
       "title": "Moderasyon - Modifold"
     },
@@ -2304,25 +2472,25 @@
       "reports": "Reports",
       "technicalReview": "Technical review"
     },
-		"statistics": {
-			"activity": "Dönem etkinliği",
-			"period": "Dönem",
-			"days": "{count} gün",
-			"users": "Yeni kullanıcılar",
-			"projects": "Yeni yayımlanan projeler",
-			"versions": "Yayımlanan sürümler",
-			"downloads": "İndirmeler",
-			"change": "Önceki döneme göre {count}",
-			"total": "Tüm zamanlar: {count}",
-			"loading": "İstatistikler yükleniyor…",
-			"unavailable": "Veriler kullanılamıyor",
-			"empty": "Bu dönem için veri yok",
-			"error": "İstatistikler yüklenemedi.",
-			"retry": "Yeniden dene"
-		},
-		"charts": {
-			"approvedProjects": "Yeni yayımlanan projeler",
-			"userRegistrations": "Yeni kullanıcılar",
+    "statistics": {
+      "activity": "Dönem etkinliği",
+      "period": "Dönem",
+      "days": "{count} gün",
+      "users": "Yeni kullanıcılar",
+      "projects": "Yeni yayımlanan projeler",
+      "versions": "Yayımlanan sürümler",
+      "downloads": "İndirmeler",
+      "change": "Önceki döneme göre {count}",
+      "total": "Tüm zamanlar: {count}",
+      "loading": "İstatistikler yükleniyor…",
+      "unavailable": "Veriler kullanılamıyor",
+      "empty": "Bu dönem için veri yok",
+      "error": "İstatistikler yüklenemedi.",
+      "retry": "Yeniden dene"
+    },
+    "charts": {
+      "approvedProjects": "Yeni yayımlanan projeler",
+      "userRegistrations": "Yeni kullanıcılar",
       "projects": "Projeler",
       "registrations": "Kayıtlar",
       "date": "Tarih: {date}"
@@ -2461,106 +2629,106 @@
     },
     "empty": "No versions in this technical review queue."
   },
-	"UsersModerationPage": {
-		"metadata": {
-			"title": "Kullanıcı moderasyonu - Modifold"
-		},
-		"tabs": {
-			"projects": "Projeler",
-			"users": "Kullanıcılar",
-			"verification": "Doğrulama",
-			"statistics": "Istatistikler",
-			"reports": "Reports"
-		},
-		"errors": {
-			"fetch": "Kullanıcılar alınamadı",
-			"updateRole": "Rol güncellenemedi",
-			"fileTooLarge": "Dosya çok büyük. Maksimum boyut 20 MB",
-			"updateUser": "Kullanıcı güncellenemedi",
-			"invalidUsername": "En fazla 100 karakterlik bir ad gir.",
-			"invalidEmail": "Geçerli bir e-posta adresi gir.",
-			"invalidSlug": "Harf, rakam ve tire içeren geçerli bir slug kullan.",
-			"slugShort": "Slug en az 4 karakter olmalıdır.",
-			"slugTaken": "Bu slug zaten kullanılıyor.",
-			"invalidDescription": "Açıklama 5000 karakteri aşmamalıdır.",
-			"invalidRole": "Geçerli bir rol seç.",
-			"ownRole": "Kendi yönetici rolünü değiştiremezsin.",
-			"forbidden": "Bu işlem için yetkin yok.",
-			"userNotFound": "Bu kullanıcı artık mevcut değil.",
-			"achievement": "Başarım güncellenemedi. Tekrar dene.",
-			"achievementsFetch": "Başarımlar yüklenemedi."
-		},
-		"success": {
-			"roleUpdated": "Kullanıcı rolü güncellendi",
-			"userUpdated": "Kullanıcı güncellendi",
-			"achievementGranted": "Başarım verildi",
-			"achievementRevoked": "Başarım geri alındı"
-		},
-		"roles": {
-			"admin": "Yönetici",
-			"moderator": "Moderatör",
-			"user": "Kullanıcı"
-		},
-		"actions": {
-			"editAria": "Rolü değiştir veya kullanıcıyı düzenle",
-			"edit": "Düzenle",
-			"save": "Kaydet",
-			"cancel": "İptal",
-			"close": "Kapat",
-			"manageNamed": "{username} kullanıcısını yönet",
-			"achievements": "Başarımlar",
-			"changeAvatar": "Avatarı değiştir",
-			"saving": "Kaydediliyor…"
-		},
-		"pagination": {
-			"previous": "Önceki",
-			"next": "Sonraki",
-			"pageOf": "{totalPages} içinde {page}. sayfa"
-		},
-		"empty": "Gösterilecek kullanıcı yok.",
-		"modal": {
-			"title": "{username} kullanıcısını düzenle"
-		},
-		"fields": {
-			"avatar": "Avatar",
-			"avatarAlt": "Avatar önizlemesi",
-			"username": "Kullanıcı adı",
-			"email": "E-posta",
-			"slug": "URL",
-			"description": "Açıklama",
-			"role": "Rol"
-		},
-		"placeholders": {
-			"username": "Kullanıcı adını girin",
-			"email": "E-posta girin",
-			"slug": "Slug girin",
-			"description": "Açıklama girin"
-		},
-		"listLabel": "Kullanıcı yönetimi",
-		"loading": "Yükleniyor…",
-		"retry": "Tekrar dene",
-		"count": "Bulunan kullanıcılar: {count}",
-		"emailHint": "Yalnızca iletişim e-postasıdır. Değiştirmek giriş e-postasını değiştirmez.",
-		"search": {
-			"label": "Kullanıcıları ada veya slug'a göre ara",
-			"placeholder": "Ada veya slug'a göre ara",
-			"empty": "Kullanıcı bulunamadı.",
-			"clear": "Aramayı temizle"
-		},
-		"achievements": {
-			"title": "{username} kullanıcısının başarımları",
-			"note": "Elle verilen başarımlar koşulların karşılanmasını gerektirmez. Roller ve bağlı hesaplar değiştirilmez.",
-			"empty": "Kullanılabilir başarım yok.",
-			"earned": "Kazanıldı",
-			"grant": "Ver",
-			"revoke": "Geri al",
-			"grantNamed": "{name} başarımını ver",
-			"revokeNamed": "{name} başarımını geri al",
-			"confirmTitle": "“{name}” geri alınsın mı?",
-			"confirmDescription": "Bu başarım {username} kullanıcısından kaldırılacak. Adının yanındaki rozet olarak seçilmişse rozet de kaldırılacak.",
-			"reearn": "Otomatik başarımlar, koşulları karşılandığında yeniden kazanılabilir."
-		}
-	},
+  "UsersModerationPage": {
+    "metadata": {
+      "title": "Kullanıcı moderasyonu - Modifold"
+    },
+    "tabs": {
+      "projects": "Projeler",
+      "users": "Kullanıcılar",
+      "verification": "Doğrulama",
+      "statistics": "Istatistikler",
+      "reports": "Reports"
+    },
+    "errors": {
+      "fetch": "Kullanıcılar alınamadı",
+      "updateRole": "Rol güncellenemedi",
+      "fileTooLarge": "Dosya çok büyük. Maksimum boyut 20 MB",
+      "updateUser": "Kullanıcı güncellenemedi",
+      "invalidUsername": "En fazla 100 karakterlik bir ad gir.",
+      "invalidEmail": "Geçerli bir e-posta adresi gir.",
+      "invalidSlug": "Harf, rakam ve tire içeren geçerli bir slug kullan.",
+      "slugShort": "Slug en az 4 karakter olmalıdır.",
+      "slugTaken": "Bu slug zaten kullanılıyor.",
+      "invalidDescription": "Açıklama 5000 karakteri aşmamalıdır.",
+      "invalidRole": "Geçerli bir rol seç.",
+      "ownRole": "Kendi yönetici rolünü değiştiremezsin.",
+      "forbidden": "Bu işlem için yetkin yok.",
+      "userNotFound": "Bu kullanıcı artık mevcut değil.",
+      "achievement": "Başarım güncellenemedi. Tekrar dene.",
+      "achievementsFetch": "Başarımlar yüklenemedi."
+    },
+    "success": {
+      "roleUpdated": "Kullanıcı rolü güncellendi",
+      "userUpdated": "Kullanıcı güncellendi",
+      "achievementGranted": "Başarım verildi",
+      "achievementRevoked": "Başarım geri alındı"
+    },
+    "roles": {
+      "admin": "Yönetici",
+      "moderator": "Moderatör",
+      "user": "Kullanıcı"
+    },
+    "actions": {
+      "editAria": "Rolü değiştir veya kullanıcıyı düzenle",
+      "edit": "Düzenle",
+      "save": "Kaydet",
+      "cancel": "İptal",
+      "close": "Kapat",
+      "manageNamed": "{username} kullanıcısını yönet",
+      "achievements": "Başarımlar",
+      "changeAvatar": "Avatarı değiştir",
+      "saving": "Kaydediliyor…"
+    },
+    "pagination": {
+      "previous": "Önceki",
+      "next": "Sonraki",
+      "pageOf": "{totalPages} içinde {page}. sayfa"
+    },
+    "empty": "Gösterilecek kullanıcı yok.",
+    "modal": {
+      "title": "{username} kullanıcısını düzenle"
+    },
+    "fields": {
+      "avatar": "Avatar",
+      "avatarAlt": "Avatar önizlemesi",
+      "username": "Kullanıcı adı",
+      "email": "E-posta",
+      "slug": "URL",
+      "description": "Açıklama",
+      "role": "Rol"
+    },
+    "placeholders": {
+      "username": "Kullanıcı adını girin",
+      "email": "E-posta girin",
+      "slug": "Slug girin",
+      "description": "Açıklama girin"
+    },
+    "listLabel": "Kullanıcı yönetimi",
+    "loading": "Yükleniyor…",
+    "retry": "Tekrar dene",
+    "count": "Bulunan kullanıcılar: {count}",
+    "emailHint": "Yalnızca iletişim e-postasıdır. Değiştirmek giriş e-postasını değiştirmez.",
+    "search": {
+      "label": "Kullanıcıları ada veya slug'a göre ara",
+      "placeholder": "Ada veya slug'a göre ara",
+      "empty": "Kullanıcı bulunamadı.",
+      "clear": "Aramayı temizle"
+    },
+    "achievements": {
+      "title": "{username} kullanıcısının başarımları",
+      "note": "Elle verilen başarımlar koşulların karşılanmasını gerektirmez. Roller ve bağlı hesaplar değiştirilmez.",
+      "empty": "Kullanılabilir başarım yok.",
+      "earned": "Kazanıldı",
+      "grant": "Ver",
+      "revoke": "Geri al",
+      "grantNamed": "{name} başarımını ver",
+      "revokeNamed": "{name} başarımını geri al",
+      "confirmTitle": "“{name}” geri alınsın mı?",
+      "confirmDescription": "Bu başarım {username} kullanıcısından kaldırılacak. Adının yanındaki rozet olarak seçilmişse rozet de kaldırılacak.",
+      "reearn": "Otomatik başarımlar, koşulları karşılandığında yeniden kazanılabilir."
+    }
+  },
   "NotificationsPage": {
     "title": "Bildirimler",
     "loading": "Bildirimler yükleniyor...",
@@ -2710,10 +2878,10 @@
       "list2": "Öne çıkanlar ve ana sayfa bloklarında görünme şansının artması.",
       "list3": "Üretici destek kampanyalarında ve programlarında öncelik."
     },
-		"requirementsTitle": "Rozeti almak için her iki koşulu da tamamlamalısın",
+    "requirementsTitle": "Rozeti almak için her iki koşulu da tamamlamalısın",
     "requirementsList": {
-			"projects": "En az {required} proje yayımla",
-			"downloads": "Yayımlanan tüm projelerinde toplam en az {required} indirmeye ulaş"
+      "projects": "En az {required} proje yayımla",
+      "downloads": "Yayımlanan tüm projelerinde toplam en az {required} indirmeye ulaş"
     },
     "claim": "Creator Rozetini Al",
     "claiming": "Uygulanıyor...",
@@ -2830,11 +2998,11 @@
       "create": "Organizasyon oluştur",
       "empty": "Henüz hiçbir organizasyona üye değilsin.",
       "noSummary": "Özet yok",
-	  "members": "{count, plural, one {# üye} other {# üye}}",
-	  "projects": "{count, plural, one {# proje} other {# proje}}",
-	  "settings": "Ayarlar",
-	  "open": "{organization} organizasyonunu aç",
-	  "iconAlt": "{organization} organizasyonunun simgesi"
+      "members": "{count, plural, one {# üye} other {# üye}}",
+      "projects": "{count, plural, one {# proje} other {# proje}}",
+      "settings": "Ayarlar",
+      "open": "{organization} organizasyonunu aç",
+      "iconAlt": "{organization} organizasyonunun simgesi"
     },
     "create": {
       "title": "Organizasyon oluşturma",
@@ -3099,7 +3267,7 @@
       "prev": "Önceki",
       "next": "Sonraki"
     },
-		"empty": "Henüz sorun yok — muhtemelen böylesi daha iyi.",
+    "empty": "Henüz sorun yok — muhtemelen böylesi daha iyi.",
     "newIssue": {
       "button": "Yeni sorun",
       "loginRequired": "Sorun oluşturmak için giriş yapın.",
@@ -3262,25 +3430,25 @@
       "generic": "Kod doğrulanamadı."
     }
   },
-	"PasswordRecovery": {
-		"title": "Şifreyi sıfırla",
-		"description": "Modifold’a giriş yapmak için kullandığınız e-posta adresini girin.",
-		"requestButton": "Sıfırlama bağlantısı gönder",
-		"sentTitle": "E-postanızı kontrol edin",
-		"sentDescription": "Bu e-posta için bir Modifold şifresi varsa sıfırlama bağlantısı göndereceğiz. Bağlantı 30 dakika geçerlidir. Spam klasörünü de kontrol edin.",
-		"sendAgain": "Başka bir bağlantı gönder",
-		"resetTitle": "Yeni bir şifre oluşturun",
-		"resetDescription": "En az 8 karakter kullanın. Yeni şifrenizi iki kez girin.",
-		"newPassword": "Yeni şifre",
-		"confirmPassword": "Yeni şifreyi onaylayın",
-		"saveButton": "Şifreyi kaydet",
-		"success": "Şifreniz değiştirildi. Yeni şifrenizle giriş yapın.",
-		"invalid_link": "Bu bağlantının süresi dolmuş veya bağlantı zaten kullanılmış. Yeni bir bağlantı isteyin.",
-		"invalid_email": "Geçerli bir e-posta adresi girin.",
-		"invalid_password": "En az 8 karakter kullanın.",
-		"password_too_long": "Bu şifre çok uzun. Daha kısa bir şifre deneyin.",
-		"password_mismatch": "Şifreler eşleşmiyor.",
-		"rate_limited": "Çok fazla istek. Bir dakika sonra tekrar deneyin.",
-		"generic": "Bir şeyler ters gitti. Lütfen tekrar deneyin."
-	}
+  "PasswordRecovery": {
+    "title": "Şifreyi sıfırla",
+    "description": "Modifold’a giriş yapmak için kullandığınız e-posta adresini girin.",
+    "requestButton": "Sıfırlama bağlantısı gönder",
+    "sentTitle": "E-postanızı kontrol edin",
+    "sentDescription": "Bu e-posta için bir Modifold şifresi varsa sıfırlama bağlantısı göndereceğiz. Bağlantı 30 dakika geçerlidir. Spam klasörünü de kontrol edin.",
+    "sendAgain": "Başka bir bağlantı gönder",
+    "resetTitle": "Yeni bir şifre oluşturun",
+    "resetDescription": "En az 8 karakter kullanın. Yeni şifrenizi iki kez girin.",
+    "newPassword": "Yeni şifre",
+    "confirmPassword": "Yeni şifreyi onaylayın",
+    "saveButton": "Şifreyi kaydet",
+    "success": "Şifreniz değiştirildi. Yeni şifrenizle giriş yapın.",
+    "invalid_link": "Bu bağlantının süresi dolmuş veya bağlantı zaten kullanılmış. Yeni bir bağlantı isteyin.",
+    "invalid_email": "Geçerli bir e-posta adresi girin.",
+    "invalid_password": "En az 8 karakter kullanın.",
+    "password_too_long": "Bu şifre çok uzun. Daha kısa bir şifre deneyin.",
+    "password_mismatch": "Şifreler eşleşmiyor.",
+    "rate_limited": "Çok fazla istek. Bir dakika sonra tekrar deneyin.",
+    "generic": "Bir şeyler ters gitti. Lütfen tekrar deneyin."
+  }
 }

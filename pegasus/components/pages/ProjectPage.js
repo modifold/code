@@ -5,6 +5,8 @@ import Markdown from "@/components/markdown/Markdown";
 import remarkGfm from "remark-gfm";
 import { userMarkdownPlugins } from "@/utils/markdown/userContent";
 import { useAuth } from "../providers/AuthProvider";
+import Installation from "../project/Installation";
+import SimilarProjects from "../project/SimilarProjects";
 import ProjectSidebar from "../project/ProjectSidebar";
 import ProjectInlineGallerySlider from "../project/ProjectInlineGallerySlider";
 import ProjectStatusBanner from "../ui/ProjectStatusBanner";
@@ -73,10 +75,13 @@ export default function ProjectPage({ project, authToken, showInlineGallery = fa
                             </div>
                         )}
                     </div>
+					{project.project_type !== "prefab" && <Installation project={project} />}
                 </div>
 
                 <ProjectSidebar project={project} authToken={authToken} />
             </div>
+
+            <SimilarProjects project={project} />
         </>
     );
 }

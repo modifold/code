@@ -1,9 +1,10 @@
 "use client";
 
+import { useAuth } from "@/components/providers/AuthProvider";
 import PaginationPages from "@/components/ui/PaginationPages";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "skullet/react";
 import ProjectCard from "../project/ProjectCard";
 import ProjectCardMedia from "../project/ProjectCardMedia";
@@ -14,43 +15,90 @@ import "@/styles/Browse.css";
 import { useNow, useTranslations } from "next-intl";
 import { useSearchParams, usePathname } from "next/navigation";
 import { apiClient } from "@/utils/api/client";
-import { parseQueryString, buildQueryString, getBrowseApiParams } from "@/utils/projects/browse";
+import { parseQueryString, buildQueryString, getBrowseApiParams, getDefaultBrowseSort, isLibraryTag, RECOMMENDED_SORT_DEFAULT_ENABLED } from "@/utils/projects/browse";
+import { getBrowseSnapshot, setBrowseSnapshot } from "@/utils/projects/browseSnapshot";
+import { getClientRecParams } from "@/utils/projects/tasteProfile";
 import { projectQueryKeys } from "@/utils/projects/queryKeys";
 import { getCategoryLabel } from "@/utils/categoryLabels";
 import { getBrowseGameVersionGroups, getEffectiveBrowseGameVersions, normalizeGameVersionBranches } from "@/utils/gameVersions";
 
 const skeletonProject = {
-    slug: "loading", title: "Project name", summary: "A short description of this project and its features.",
+    isSkeleton: true, slug: "loading", title: "Project name", summary: "A short description of this project and its features.",
     owner: { username: "Creator", slug: "creator" }, tags: ["adventure", "magic"],
     downloads: 1000, followers: 100, updated_at: "2026-01-01T00:00:00Z",
 };
 
-async function fetchBrowseProjects({ queryKey, signal }) {
-    const [, , apiParams] = queryKey;
-    const res = await apiClient.get("/projects", {
-        params: apiParams,
-        signal,
-    });
+const subscribeToHydration = () => () => {};
 
-    return {
-        projects: res.data.projects || [],
-        totalPages: res.data.totalPages || 1,
-        timestamp: Date.now(),
-    };
+function getBrowseRecommendation(client, scopeKey, scope) {
+	return getBrowseSnapshot(scope) ?? client.getQueriesData({ queryKey: scopeKey })
+		.find(([, data]) => data?.recommendation)?.[1].recommendation;
 }
 
-export default function BrowsePage({ projectType, initialData = null, initialCardView = "list", tags = [], gameVersions = [] }) {
+async function fetchBrowseProjects({ client, queryKey, signal }) {
+	const [, , filters, , page] = queryKey;
+	const scopeKey = queryKey.slice(0, -1);
+	const scope = JSON.stringify(scopeKey);
+	const ranked = filters.sort === "recommended";
+	/* The API scopes snapshots to the taste and skip signals that created them */
+	const previous = ranked ? getBrowseRecommendation(client, scopeKey, scope) : null;
+	const getFreshRecParams = () => ranked && !filters.search ? getClientRecParams() : {};
+	let recParams = previous?.recParams ?? getFreshRecParams();
+	const fetchPage = (params, snapshot) => apiClient.get("/projects", {
+		params: { ...filters, page, ...params, snapshot },
+		signal,
+	});
+
+	let response;
+	try {
+		response = await fetchPage(recParams, previous?.snapshot);
+	} catch(error) {
+		if(!previous?.snapshot || error.response?.status !== 409) throw error;
+
+		recParams = getFreshRecParams();
+		response = await fetchPage(recParams);
+	}
+
+	signal.throwIfAborted();
+	const { data } = response;
+	const snapshot = data.pagination?.snapshot;
+	const recommendation = snapshot ? { snapshot, recParams } : null;
+	if(recommendation) {
+		setBrowseSnapshot(scope, recommendation);
+		if(previous?.snapshot && previous.snapshot !== snapshot) {
+			client.removeQueries({
+				queryKey: scopeKey,
+				predicate: (query) => query.queryKey.at(-1) !== page && !query.isActive(),
+			});
+		}
+	}
+
+	return {
+		projects: data.projects || [],
+		recommendation,
+		totalPages: data.totalPages || 1,
+		timestamp: Date.now(),
+	};
+}
+
+export default function BrowsePage({ projectType, initialData = null, initialCardView = "list", recommendedSortEnabled = RECOMMENDED_SORT_DEFAULT_ENABLED, tags = [], gameVersions = [] }) {
     const t = useTranslations("BrowsePage");
-    const tLabels = useTranslations("CategoryLabels");
+    const discovery = useTranslations("Discovery");
+	const { user } = useAuth();
+	const queryClient = useQueryClient();
+	const tLabels = useTranslations("CategoryLabels");
     const searchParams = useSearchParams();
     const pathname = usePathname();
     const resultsRef = useRef(null);
+	const appliedInitialData = useRef(null);
+	const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
 
     const urlQueryString = searchParams.toString();
+	const legacySnapshotQuery = hydrated && searchParams.has("snapshot") ? urlQueryString : null;
     const {
-        sort, search, tags: selectedTags, gameVersions: selectedGameVersions,
+        sort, search, tags: selectedTags, excludedTags, useDefaultExcludeLibraries, gameVersions: selectedGameVersions,
         useDefaultGameVersions, dependencyProjectId, dependencyType, page: currentPage,
-    } = useMemo(() => parseQueryString(urlQueryString, projectType), [urlQueryString, projectType]);
+    } = useMemo(() => parseQueryString(urlQueryString, projectType, { recommendedSortEnabled }), [urlQueryString, projectType, recommendedSortEnabled]);
     const [searchDraft, setSearchDraft] = useState(null);
     const searchInput = searchDraft && searchDraft.pathname === pathname && searchDraft.committed === search ? searchDraft.value : search;
     const [cardView, setCardView] = useState(initialCardView === "media" ? "media" : "list");
@@ -92,28 +140,42 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
         } catch {}
     }, [projectType, cardView]);
 
-    const updateBrowseState = useCallback((update) => {
+	useEffect(() => {
+		if(!legacySnapshotQuery) return;
+
+		const url = new URL(window.location.href);
+		if(url.pathname === pathname && url.searchParams.has("snapshot")) {
+			url.searchParams.delete("snapshot");
+			window.history.replaceState(null, "", url);
+		}
+	}, [pathname, legacySnapshotQuery]);
+
+    const updateBrowseState = useCallback((update, push = false) => {
         const url = new URL(window.location.href);
         if(url.pathname !== pathname) {
             return false;
         }
 
         const queryString = url.searchParams.toString();
-        const currentState = parseQueryString(queryString, projectType);
+        const currentState = parseQueryString(queryString, projectType, { recommendedSortEnabled });
         const nextState = update(currentState);
         if(nextState === currentState) {
             return false;
         }
 
-        const nextQueryString = buildQueryString(nextState, projectType);
+        const nextQueryString = buildQueryString(nextState, projectType, { recommendedSortEnabled });
         if(nextQueryString === queryString) {
             return false;
         }
 
         url.search = nextQueryString;
-        window.history.replaceState(null, "", url);
+        if(push) {
+            window.history.pushState(null, "", url);
+        } else {
+            window.history.replaceState(null, "", url);
+        }
         return true;
-    }, [pathname, projectType]);
+    }, [pathname, projectType, recommendedSortEnabled]);
 
     useEffect(() => {
         if(!searchDraft) {
@@ -167,36 +229,74 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
     }, [search, searchDraft, scrollToResults, updateBrowseState]);
 
     const apiParams = useMemo(() => getBrowseApiParams({
-        sort, search, tags: selectedTags, gameVersions: selectedGameVersions,
+        sort, search, tags: selectedTags, excludedTags, useDefaultExcludeLibraries, gameVersions: selectedGameVersions,
         useDefaultGameVersions, dependencyProjectId, dependencyType, page: currentPage,
-    }, projectType, gameVersions), [projectType, sort, search, selectedTags, selectedGameVersions, useDefaultGameVersions, gameVersions, dependencyProjectId, dependencyType, currentPage]);
+    }, projectType, gameVersions), [projectType, sort, search, selectedTags, excludedTags, useDefaultExcludeLibraries, selectedGameVersions, useDefaultGameVersions, gameVersions, dependencyProjectId, dependencyType, currentPage]);
 
     const now = useNow();
     const apiKey = useMemo(() => JSON.stringify(apiParams), [apiParams]);
+	const { scopeKey, queryKey, page } = useMemo(() => {
+		const { page, ...filters } = apiParams;
+		const scopeKey = projectQueryKeys.browse(filters, user?.id);
+		return { scopeKey, queryKey: [...scopeKey, page], page };
+	}, [apiParams, user?.id]);
+	const snapshotScope = JSON.stringify(scopeKey);
+	const matchingInitialData = initialData?.apiKey === apiKey && initialData.viewerId === user?.id ? initialData : undefined;
     const projectsQuery = useQuery({
-        queryKey: projectQueryKeys.browse(apiParams),
+        queryKey,
+		enabled: hydrated,
+		retry: (count, error) => error.response?.status !== 409 && count < 1,
         queryFn: fetchBrowseProjects,
-        staleTime: 30 * 1000,
+		staleTime: (query) => {
+			/* Keep the server-rendered ranking until pagination replaces its snapshot */
+			if(query.state.data?.apiKey && query.state.data.recommendation) return Infinity;
+
+			const stored = hydrated && sort === "recommended" ? getBrowseSnapshot(snapshotScope) : null;
+			return stored && stored.snapshot !== query.state.data?.recommendation?.snapshot ? 0 : 30 * 1000;
+		},
         placeholderData: (previousData, previousQuery) => {
-            const previousParams = previousQuery?.queryKey?.[2];
-            if(!previousParams) return undefined;
-            const { page: previousPage, ...previousFilters } = previousParams;
-            const { page, ...currentFilters } = apiParams;
-            return JSON.stringify(previousFilters) === JSON.stringify(currentFilters) ? previousData : undefined;
+            return previousQuery && JSON.stringify(previousQuery.queryKey.slice(0, -1)) === snapshotScope
+                ? previousData : undefined;
         },
-        initialData: initialData?.apiKey === apiKey ? {
-            projects: initialData.projects || [],
-            totalPages: initialData.totalPages || 1,
-            timestamp: initialData.timestamp,
-        } : undefined,
-        initialDataUpdatedAt: initialData?.apiKey === apiKey ? initialData.timestamp : undefined,
+        initialData: () => {
+			const recommendation = matchingInitialData?.recommendation;
+			const active = hydrated && recommendation ? getBrowseRecommendation(queryClient, scopeKey, snapshotScope) : null;
+			return active && active.snapshot !== recommendation.snapshot ? undefined : matchingInitialData;
+		},
+        initialDataUpdatedAt: matchingInitialData?.timestamp,
     });
 
-    const projectsData = projectsQuery.data;
+    useEffect(() => {
+		if(!matchingInitialData || appliedInitialData.current === matchingInitialData) return;
+		appliedInitialData.current = matchingInitialData;
+
+		const recommendation = matchingInitialData.recommendation;
+		if(recommendation) {
+			void queryClient.cancelQueries({ queryKey: scopeKey });
+			setBrowseSnapshot(snapshotScope, recommendation);
+			queryClient.removeQueries({
+				queryKey: scopeKey,
+				predicate: (query) => query.queryKey.at(-1) !== page && !query.isActive()
+					&& query.state.data?.recommendation?.snapshot !== recommendation.snapshot,
+			});
+		}
+		queryClient.setQueryData(queryKey, matchingInitialData, { updatedAt: matchingInitialData.timestamp });
+	}, [matchingInitialData, page, queryClient, queryKey, scopeKey, snapshotScope]);
+
+	const projectsData = projectsQuery.data;
     const projects = projectsData?.projects || [];
     const totalPages = projectsData?.totalPages || 1;
     const relativeTimeBase = projectsData?.timestamp ?? now;
-    const loading = projectsQuery.isPending;
+    const loading = projectsQuery.isPending || projectsQuery.isPlaceholderData;
+	const canCorrectPage = hydrated && projectsQuery.isSuccess;
+
+	useEffect(() => {
+		if(canCorrectPage && !projectsQuery.isFetching && !projectsQuery.isPlaceholderData && currentPage > totalPages) {
+			if(new URLSearchParams(window.location.search).toString() !== urlQueryString) return;
+
+			updateBrowseState((state) => state.page === currentPage ? { ...state, page: totalPages } : state);
+		}
+	}, [currentPage, totalPages, canCorrectPage, projectsQuery.isFetching, projectsQuery.isPlaceholderData, updateBrowseState, urlQueryString]);
 
     const toggleCardView = () => {
         setCardView((prev) => (prev === "media" ? "list" : "media"));
@@ -212,7 +312,32 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
     const toggleTag = (tag) => {
         updateFilters((state) => ({
             tags: state.tags.includes(tag) ? state.tags.filter((item) => item !== tag) : [...state.tags, tag],
+            excludedTags: state.excludedTags.filter((item) => item !== tag),
+            useDefaultExcludeLibraries: isLibraryTag(tag) ? false : state.useDefaultExcludeLibraries,
         }));
+    };
+
+    const toggleExcludeTag = (tag) => {
+        updateFilters((state) => {
+            const isLib = isLibraryTag(tag);
+            const isExcluded = state.excludedTags.includes(tag) || (isLib && state.useDefaultExcludeLibraries);
+            if(isExcluded) {
+                return {
+                    excludedTags: state.excludedTags.filter((item) => item !== tag),
+                    useDefaultExcludeLibraries: isLib ? false : state.useDefaultExcludeLibraries,
+                };
+            }
+
+            const useDefaultLibrary = isLib && projectType === "mod" && !state.search && !state.dependencyProjectId;
+            
+            return {
+                tags: state.tags.filter((item) => item !== tag),
+                excludedTags: useDefaultLibrary
+                    ? state.excludedTags.filter((item) => item !== tag)
+                    : [...state.excludedTags.filter((item) => item !== tag), tag],
+                useDefaultExcludeLibraries: isLib ? useDefaultLibrary : state.useDefaultExcludeLibraries,
+            };
+        });
     };
 
     const toggleGameVersion = (version) => {
@@ -237,14 +362,17 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
 
     const emptyFilters = {
         tags: [],
+        excludedTags: [],
+        useDefaultExcludeLibraries: projectType === "mod",
         gameVersions: [],
         useDefaultGameVersions: false,
         dependencyProjectId: "",
         dependencyType: "required",
     };
+
     const clearFilters = () => {
         setSearchDraft(null);
-        updateFilters(() => ({ ...emptyFilters, search: "", sort: "downloads" }));
+        updateFilters(() => ({ ...emptyFilters, search: "", sort: getDefaultBrowseSort(recommendedSortEnabled) }));
     };
 
     const formatCategoryLabel = (tag) => getCategoryLabel(tLabels, tag);
@@ -252,6 +380,8 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
     const applyMobileFilters = (filters) => {
         updateFilters(() => ({
             tags: filters.selectedTags,
+            excludedTags: filters.excludedTags,
+            useDefaultExcludeLibraries: filters.useDefaultExcludeLibraries,
             gameVersions: filters.selectedGameVersions,
             useDefaultGameVersions: filters.useDefaultGameVersions,
             dependencyProjectId: filters.dependencyProjectId,
@@ -259,17 +389,29 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
         }), false);
         closeFilters();
     };
+
     const mobileFilterChips = selectedTags.map((tag) => ({
         key: `category-${tag}`,
         label: formatCategoryLabel(tag),
         onRemove: () => updateFilters((state) => ({ tags: state.tags.filter((item) => item !== tag) }), false),
     }));
+
+	excludedTags.forEach((tag) => {
+		mobileFilterChips.push({
+			key: `exclude-${tag}`,
+			excluded: true,
+			label: discovery("excludedChip", { category: formatCategoryLabel(tag) }),
+			onRemove: () => updateFilters((state) => ({ excludedTags: state.excludedTags.filter((item) => item !== tag) }), false),
+		});
+	});
+    
     const removeMobileGameVersions = (versions) => {
         updateFilters((state) => ({
             gameVersions: getEffectiveBrowseGameVersions(state.gameVersions, gameVersions, { useDefault: state.useDefaultGameVersions }).filter((version) => !versions.includes(version)),
             useDefaultGameVersions: false,
         }), false);
     };
+
 	const groupedVersions = new Set();
 
 	gameVersionGroups.forEach((group) => {
@@ -314,7 +456,7 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
 
     const handlePageChange = (nextPage, shouldScrollToResults = false) => {
         const normalizedPage = Math.min(totalPages, Math.max(1, nextPage));
-        const changed = updateBrowseState((state) => ({ ...state, page: normalizedPage }));
+        const changed = updateBrowseState((state) => state.page === normalizedPage ? state : { ...state, page: normalizedPage }, true);
         if(changed && shouldScrollToResults) {
             scrollToResults(true);
         }
@@ -354,15 +496,15 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
 
     return (
         <div className="browse-page">
-            <BrowseFiltersSidebar t={t} projectType={projectType} tags={tags} selectedTags={selectedTags} onToggleTag={toggleTag} gameVersions={gameVersions} selectedGameVersions={selectedGameVersions} useDefaultGameVersions={useDefaultGameVersions} onToggleGameVersion={toggleGameVersion} onSelectGameVersionGroup={selectGameVersionGroup} selectedDependencyProjectId={dependencyProjectId} dependencyType={dependencyType} onSelectDependencyProject={handleSelectDependencyProject} onSelectDependencyType={handleSelectDependencyType} onClearDependency={handleClearDependency} onClearFilters={clearFilters} getCategoryLabel={formatCategoryLabel} />
+            <BrowseFiltersSidebar t={t} projectType={projectType} tags={tags} selectedTags={selectedTags} excludedTags={excludedTags} useDefaultExcludeLibraries={useDefaultExcludeLibraries} onToggleTag={toggleTag} onToggleExcludeTag={toggleExcludeTag} gameVersions={gameVersions} selectedGameVersions={selectedGameVersions} useDefaultGameVersions={useDefaultGameVersions} onToggleGameVersion={toggleGameVersion} onSelectGameVersionGroup={selectGameVersionGroup} selectedDependencyProjectId={dependencyProjectId} dependencyType={dependencyType} onSelectDependencyProject={handleSelectDependencyProject} onSelectDependencyType={handleSelectDependencyType} onClearDependency={handleClearDependency} onClearFilters={clearFilters} getCategoryLabel={formatCategoryLabel} />
 
             <div className="browse-content">
-                <BrowseToolbar t={t} searchInput={searchInput} onSearchChange={handleSearchChange} onClearSearch={handleClearSearch} cardView={cardView} onToggleCardView={toggleCardView} sort={sort} onSortSelect={handleSortSelect} paginationControls={renderPaginationControls({ style: { marginTop: 0, marginLeft: "auto" } })} onOpenFilters={() => setIsFiltersOpen(true)} filterCount={mobileFilterChips.length} isFiltersOpen={isFiltersOpen} />
+                <BrowseToolbar t={t} searchInput={searchInput} onSearchChange={handleSearchChange} onClearSearch={handleClearSearch} cardView={cardView} onToggleCardView={toggleCardView} sort={sort} onSortSelect={handleSortSelect} recommendedSortEnabled={recommendedSortEnabled} paginationControls={renderPaginationControls({ style: { marginTop: 0, marginLeft: "auto" } })} onOpenFilters={() => setIsFiltersOpen(true)} filterCount={mobileFilterChips.length} isFiltersOpen={isFiltersOpen} />
 
 				{mobileFilterChips.length > 0 && (
 					<div className="browse-selected-filters browse-selected-filters--mobile" aria-label={t("mobileFilters.selected")}>
 						{mobileFilterChips.map((chip) => (
-							<button key={chip.key} className="browse-selected-filter-chip" type="button" onClick={chip.onRemove} aria-label={t("mobileFilters.remove", { label: chip.label })}>
+							<button key={chip.key} className={`browse-selected-filter-chip${chip.excluded ? " browse-selected-filter-chip--excluded" : ""}`} type="button" onClick={chip.onRemove} aria-label={t("mobileFilters.remove", { label: chip.label })}>
 								<span>{chip.label}</span>
 
 								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -379,9 +521,9 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
 					</div>
 				)}
 
-                {(selectedTags.length > 0 || selectedGameVersions.length > 0) && (
+                {(selectedTags.length > 0 || excludedTags.length > 0 || selectedGameVersions.length > 0) && (
                     <div className="browse-selected-filters browse-selected-filters--desktop">
-                        {selectedTags.length + selectedGameVersions.length > 1 && (
+                        {selectedTags.length + excludedTags.length + selectedGameVersions.length > 1 && (
                             <button className="browse-selected-filter-chip" type="button" onClick={clearFilters}>
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-circle-x-icon lucide-circle-x">
                                     <circle cx="12" cy="12" r="10"/>
@@ -398,6 +540,17 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-x-icon lucide-x">
                                     <path d="M18 6 6 18"/>
                                     <path d="m6 6 12 12"/>
+                                </svg>
+
+                                {formatCategoryLabel(tag)}
+                            </button>
+                        ))}
+
+                        {excludedTags.map((tag) => (
+                            <button key={`exclude-${tag}`} className="browse-selected-filter-chip browse-selected-filter-chip--excluded" type="button" onClick={() => toggleExcludeTag(tag)}>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-ban" aria-hidden="true">
+                                    <path d="M4.929 4.929 19.07 19.071"/>
+                                    <circle cx="12" cy="12" r="10"/>
                                 </svg>
 
                                 {formatCategoryLabel(tag)}
@@ -421,7 +574,7 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
                     <div ref={resultsRef} className={cardView === "media" ? "browse-project-grid" : "browse-project-list"} aria-label={t("loading")} aria-busy="true">
                         {Array.from({ length: 10 }).map((_, index) => (
                             <Skeleton key={index} loading remember={false}>
-                                {cardView === "media" ? <ProjectCardMedia project={skeletonProject} /> : <ProjectCard project={skeletonProject} />}
+                                {cardView === "media" ? <ProjectCardMedia project={skeletonProject} /> : <ProjectCard project={skeletonProject} showLikeButton />}
                             </Skeleton>
                         ))}
                     </div>
@@ -433,7 +586,7 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
                 ) : projects.length > 0 ? (
                     <div ref={resultsRef} className={cardView === "media" ? "browse-project-grid" : "browse-project-list"} aria-busy={projectsQuery.isFetching}>
                         {projects.map((project) => (
-                            cardView === "media" ? <ProjectCardMedia key={project.id} project={project} relativeTimeBase={relativeTimeBase} /> : <ProjectCard key={project.id} project={project} relativeTimeBase={relativeTimeBase} />
+                            cardView === "media" ? <ProjectCardMedia key={project.id} project={project} relativeTimeBase={relativeTimeBase} /> : <ProjectCard key={project.id} project={project} relativeTimeBase={relativeTimeBase} showLikeButton />
                         ))}
                     </div>
                 ) : (
@@ -458,7 +611,7 @@ export default function BrowsePage({ projectType, initialData = null, initialCar
 				onClose={closeFilters}
 				onApply={applyMobileFilters}
 				t={t}
-				filters={{ selectedTags, selectedGameVersions, useDefaultGameVersions, dependencyProjectId, dependencyType }}
+				filters={{ selectedTags, excludedTags, useDefaultExcludeLibraries, hasSearch: Boolean(search), selectedGameVersions, useDefaultGameVersions, dependencyProjectId, dependencyType }}
 				sidebarProps={{ projectType, tags, gameVersions, getCategoryLabel: formatCategoryLabel }}
 			/>
         </div>

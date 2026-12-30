@@ -76,6 +76,14 @@ export default function Header({ authToken }) {
     return (
         <>
             <div className="header">
+				<div className="header__snow" aria-hidden="true">
+					<span className="header__flakes" />
+					<span className="header__flakes" />
+					<span className="header__flakes" />
+					<span className="header__flakes" />
+					<span className="header__flakes" />
+				</div>
+                
                 <div className="header__layout">
                     <div className="header__left">
                         <Link prefetch={false} href="/" className="sidebarOpacity" aria-label={t("home")}>

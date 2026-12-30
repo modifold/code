@@ -2,7 +2,7 @@ use crate::{
 	clients::db::{row_dt_iso, row_i64, row_json, row_opt_i64, row_opt_str, row_str},
 	clients::storage::StorageScope,
 	error::AppError,
-	middleware::auth::AuthUser,
+	middleware::auth::{AuthUser, OptionalAuthUser},
 	state::AppState,
 	utils::{
 		author_support::{get_author_support_recipient, normalize_support_username},
@@ -638,7 +638,7 @@ pub async fn get_my_likes(
 				"created_at": row_dt_iso(r, "created_at"),
 				"updated_at": row_dt_iso(r, "updated_at"),
 				"liked_at": row_dt_iso(r, "liked_at"),
-				"players_last_14d": players_map.get(&slug).copied().unwrap_or(0),
+				"players_last_14d": players_map.get(&slug).copied(),
 				"show_players_last_14d": row_i64(r, "show_players_last_14d") == 1,
 				"owner": owner,
 			})
@@ -735,6 +735,7 @@ pub async fn get_user_support(
 #[get("/{username}")]
 pub async fn get_user_profile(
 	path: web::Path<String>,
+	auth: OptionalAuthUser,
 	state: web::Data<AppState>,
 ) -> Result<HttpResponse, AppError> {
 	let username = path.into_inner();
@@ -749,9 +750,23 @@ pub async fn get_user_profile(
 	.ok_or_else(|| AppError::not_found("User not found"))?;
 
 	let uid = row_i64(&row, "id");
-	let (subs_row, user_subs_row) = tokio::try_join!(
-		sqlx::query("SELECT COUNT(*) as count FROM subs WHERE userid = ?").bind(uid).fetch_one(&state.db),
-		sqlx::query("SELECT COUNT(*) as count FROM subs WHERE author_id = ?").bind(uid).fetch_one(&state.db)
+	let is_owner = auth.0.map_or(false, |u| u.id == uid);
+	let (subs_row, user_subs_row, exp_data) = tokio::try_join!(
+		async {
+			sqlx::query("SELECT COUNT(*) as count FROM subs WHERE userid = ?")
+				.bind(uid)
+				.fetch_one(&state.db)
+				.await
+				.map_err(AppError::from)
+		},
+		async {
+			sqlx::query("SELECT COUNT(*) as count FROM subs WHERE author_id = ?")
+				.bind(uid)
+				.fetch_one(&state.db)
+				.await
+				.map_err(AppError::from)
+		},
+		crate::utils::experience::get_user_experience(&state, uid, is_owner),
 	)?;
 
 	let is_verified = row_i64(&row, "isVerified") == 1;
@@ -768,6 +783,7 @@ pub async fn get_user_profile(
 
 	Ok(HttpResponse::Ok().json(json!({
 		"id": uid,
+		"experience": exp_data,
 		"username": row_str(&row, "username"),
 		"slug": row_str(&row, "slug"),
 		"description": row_opt_str(&row, "description"),

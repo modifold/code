@@ -23,12 +23,22 @@ For backward compatibility, the legacy `loaders` query parameter is ignored.
 | Name | In | Type | Required | Description |
 | --- | --- | --- | --- | --- |
 | type | query | string | no | Project type filter<br>Allowed values: `mod`, `world`, `prefab` |
-| sort | query | string | no | Sorting method - by downloads count (default) or creation date<br>Allowed values: `downloads`, `recent`<br>Default: `downloads` |
+| sort | query | string | no | `recommended` (default), `downloads`, `recent` or `updated` |
 | search | query | string | no | Search by project title (partial match) |
-| tags | query | string | no | Comma-separated list of tags (example: "Adventure,Optimization") |
+| tags | query | string | no | Comma-separated list of tags (example: "Adventure,Optimization"). Including `Library` also matches explicitly marked technical libraries. |
+| exclude_tags | query | string | no | Comma-separated list of tags to exclude (example: "Library,Cursed"). Excluding `Library` also excludes explicitly marked technical libraries. |
 | game_versions | query | string | no | Comma-separated list of supported game versions from GET /tags/game-versions (example: "0.5.0-pre.9.1,0.5.0-pre.9"). Early Access is not used. |
+| libraries | query | string | no | `only` selects explicitly marked technical libraries; `include` keeps them in ordinary browsing. Otherwise ordinary browsing hides them unless searching, filtering by dependency, or selecting the `Library` tag. |
+| snapshot | query | string | no | Reuse the recommended response’s `pagination.snapshot` when changing page. Valid for two hours with the same filters and viewer. |
+| cursor | query | string | no | Alternatively pass `pagination.nextCursor` with the same filters, viewer, order and sort. |
 | page | query | integer | no | Page number for pagination<br>Default: `1`<br>Minimum: `1` |
-| limit | query | integer | no | Number of projects per page<br>Default: `20`<br>Minimum: `1`<br>Maximum: `100` |
+| limit | query | integer | no | Number of projects per page<br>Default: `20`<br>Minimum: `1`<br>Maximum: `50` |
+
+### Recommendations
+
+Pass a bearer token for personalization based on your liked categories and favorite authors. An exact title or slug takes precedence during search. Like volume, Bayesian like-to-exposure rate, 14-day like velocity, weekly downloads, smoothed CTR, release freshness, cold-start exploration and a small linked Hytale account tie-breaker inform the ranking. The feed mixes authors and categories and reserves one in five slots for discovery. Author level does not determine the order.
+
+Visibility is checked on every request. Hidden items can leave a shorter page. On `409`, restart at page one without the expired or mismatched snapshot. A search result has no recommendation ticket. See [community actions](/api/projects/community) for event reporting.
 
 ### Example Response
 

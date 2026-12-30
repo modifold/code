@@ -1,4 +1,7 @@
-﻿import Link from "@/components/ui/AppLink";
+"use client";
+import { useRef } from "react";
+import { recordRecommendation, useRecommendationImpression } from "@/utils/projects/community";
+import Link from "@/components/ui/AppLink";
 import { useLocale, useNow, useTranslations } from "next-intl";
 import UserName from "../ui/UserName";
 import ProjectTags from "../ui/ProjectTags";
@@ -27,7 +30,9 @@ const darkenRgb = (rgb, amount = 0.52) => ({
 export default function ProjectCardMedia({ project, actions = null, showFollowers = true, relativeTimeBase = null }) {
     const t = useTranslations("ProjectCard");
     const locale = useLocale();
+    const cardRef = useRef(null);
     const now = useNow();
+    useRecommendationImpression(cardRef, project);
     const updated = formatProjectCardDate(project.updated_at, locale, relativeTimeBase ?? now);
     const updatedLabel = updated ? `${t("updated")} ${updated.absolute}` : undefined;
     const playersLast14Days = Math.max(0, Number(project?.players_last_14d) || 0);
@@ -65,8 +70,8 @@ export default function ProjectCardMedia({ project, actions = null, showFollower
     } : undefined;
 
     return (
-        <div className="media-project-card" id={project.slug}>
-            <Link prefetch={false} className="media-project-card__overlay" skullet-ignore="" href={getProjectPath(project)} aria-label={project.title} />
+        <div className="media-project-card" id={project.slug} ref={cardRef}>
+            <Link prefetch={false} className="media-project-card__overlay" skullet-ignore="" href={getProjectPath(project)} onClick={() => recordRecommendation(project, true)} aria-label={project.title} />
 
             <div className={`media-project-cover ${!coverUrl ? "media-project-cover--fallback" : ""}`} style={fallbackCoverStyle}>
                 {coverUrl && (

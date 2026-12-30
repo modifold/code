@@ -8,7 +8,7 @@ order: 17
 
 
 Updates project title, summary, visibility, slug and/or icon.
-Only the project owner can perform this action.
+Requires permission to edit project details.
 
 - Slug must be unique, lowercase, 1-30 characters, alphanumeric + hyphens
 - Icon upload replaces the existing one (multipart/form-data)
@@ -41,6 +41,7 @@ curl -X PUT "https://api.modifold.com/projects/123" \
 | title | string | no | New project title |
 | summary | string | no | New short summary<br>Min length: `30`<br>Max length: `256` |
 | visibility | string | no | Allowed values: `public`, `unlisted`, `private` |
+| is_library | boolean | no | Classify a mod as a technical library. Omit to keep the existing classification. |
 | comments_enabled | boolean | no | Enable or disable comments |
 | slug | string | no | New URL-friendly slug (must be unique) |
 | icon | string (binary) | no | Optional new icon file<br>Format: `binary` |

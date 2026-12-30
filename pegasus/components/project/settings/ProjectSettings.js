@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import Checkbox from "@/components/ui/Checkbox";
 import useOwnedPreviewUrls from "@/components/ui/useOwnedPreviewUrls";
 import { apiClient } from "@/utils/api/client";
 
@@ -23,6 +24,7 @@ const getInitialFormData = (project) => ({
     title: project?.title || "",
     summary: project?.summary || "",
     visibility: project?.visibility || "public",
+	is_library: Boolean(project?.is_library),
     issues_enabled: project?.issues_enabled === false || project?.issues_enabled === 0 ? false : true,
     show_players_last_14d: project?.show_players_last_14d === true || project?.show_players_last_14d === 1 || project?.show_players_last_14d === "1" ? true : false,
     slug: project?.slug || "",
@@ -32,6 +34,7 @@ const getInitialFormData = (project) => ({
 export default function ProjectSettings({ project, analyticsConnected = false }) {
     const t = useTranslations("SettingsProjectPage");
 	const tCommon = useTranslations("Common");
+	const discovery = useTranslations("Discovery");
     const tProject = useTranslations("ProjectPage");
     const { isLoggedIn } = useAuth();
     const router = useRouter();
@@ -88,6 +91,7 @@ export default function ProjectSettings({ project, analyticsConnected = false })
         formData.title !== savedFormData.title ||
         formData.summary !== savedFormData.summary ||
         formData.visibility !== savedFormData.visibility ||
+		formData.is_library !== savedFormData.is_library ||
         formData.issues_enabled !== savedFormData.issues_enabled ||
         (showPlayersCountSetting && formData.show_players_last_14d !== savedFormData.show_players_last_14d) ||
         formData.slug !== savedFormData.slug ||
@@ -211,6 +215,9 @@ export default function ProjectSettings({ project, analyticsConnected = false })
         data.append("summary", formData.summary);
         data.append("visibility", formData.visibility);
         data.append("issues_enabled", formData.issues_enabled ? "1" : "0");
+		if(projectType === "mod" && formData.is_library !== savedFormData.is_library) {
+			data.append("is_library", formData.is_library ? "1" : "0");
+		}
         if(showPlayersCountSetting) {
             data.append("show_players_last_14d", formData.show_players_last_14d ? "1" : "0");
         }
@@ -443,6 +450,12 @@ export default function ProjectSettings({ project, analyticsConnected = false })
 
                                         <p>{t("general.hints.issues")}</p>
                                     </div>
+
+									{projectType === "mod" && (
+										<Checkbox checked={formData.is_library} onChange={(is_library) => setFormData((prev) => ({ ...prev, is_library }))}>
+											{discovery("technical")}
+										</Checkbox>
+									)}
 
                                     {showPlayersCountSetting ? (
                                         <>

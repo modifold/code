@@ -449,7 +449,8 @@ pub async fn get_project_settings(
 	}
 
 	let r = sqlx::query(
-		"SELECT *, (SELECT COUNT(*) FROM project_versions WHERE project_id = projects.id) AS versions_count \
+		"SELECT *, EXISTS(SELECT 1 FROM project_libraries l WHERE l.project_id=projects.id) AS is_library, \
+		 (SELECT COUNT(*) FROM project_versions WHERE project_id = projects.id) AS versions_count \
 		 FROM projects WHERE id = ? LIMIT 1",
 	)
 	.bind(&pid)
@@ -502,6 +503,7 @@ pub async fn get_project_settings(
 		"discord_url": row_opt_str(&r, "discord_url"),
 		"hytale_wiki_slug": row_opt_str(&r, "hytale_wiki_slug"),
 		"issues_enabled": row_bool(&r, "issues_enabled"),
+		"is_library": row_bool(&r, "is_library"),
 		"comments_enabled": row_bool(&r, "comments_enabled"),
 		"show_players_last_14d": row_bool(&r, "show_players_last_14d"),
 		"show_owner_as_author": row_bool(&r, "show_owner_as_author"),

@@ -90,7 +90,7 @@ pub fn get_safe_download_url(file_url: &str) -> Option<String> {
 	}
 }
 
-fn is_bot_ua(req: &HttpRequest) -> bool {
+pub(crate) fn is_bot_ua(req: &HttpRequest) -> bool {
 	header_str(req, "user-agent")
 		.map(|ua| BOT_UA_RE.is_match(ua))
 		.unwrap_or(false)

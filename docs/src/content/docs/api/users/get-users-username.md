@@ -31,6 +31,7 @@ Status: `200`
 {
   "id": "123",
   "username": "alex",
+  "experience": {"xp": 140, "live_xp": 165, "pending_delta": 25, "level": 1, "next_level": 2, "start": 100, "next": 300, "next_update_at": "2027-01-04T00:00:00Z", "rates": {"view": 1, "download": 1, "like": 5, "project": 5, "subscriber": 3}, "breakdown": {"views": 80, "downloads": 40, "likes": 6, "projects": 2, "subscribers": 5}},
   "slug": "alex",
   "description": "A detailed user bio.",
   "avatar": "https://cdn.modifold.com/users/123/avatar.webp",
@@ -51,6 +52,8 @@ Status: `200`
 ```
 
 When configured by the user, `social_links` may include `buy_me_a_coffee` or `ko_fi`.
+
+Modifold XP starts at level 0 (`50 * level * (level + 1)` threshold per level, scaling past level 100) and settles weekly (Mondays 00:00 UTC) with `pending_delta` showing upcoming gains or deductions. XP is calculated from active approved public projects and non-banned users: +1 XP per view, +1 XP per download, +5 XP per like, +5 XP per published project, and +3 XP per profile subscriber. Deleting, hiding, archiving, or transferring a project or losing likes/subscribers deducts the corresponding XP at the next weekly update.
 
 ### Response Fields
 
