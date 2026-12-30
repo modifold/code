@@ -1,0 +1,69 @@
+.header__snow {
+	position: absolute;
+	inset: 0;
+	background: url("/images/header-winter-lights.svg") center top repeat-x;
+	-webkit-mask-image: linear-gradient(#000 58%, transparent);
+	mask-image: linear-gradient(#000 58%, transparent);
+	overflow: hidden;
+	pointer-events: none;
+	z-index: -1;
+}
+.header__flakes {
+	position: absolute;
+	inset: auto -12px 0;
+	background-color: var(--color-white);
+	-webkit-mask: url("/images/header-snowflakes.svg") var(--flake-offset, 0px) 0 / auto 50% repeat;
+	mask: url("/images/header-snowflakes.svg") var(--flake-offset, 0px) 0 / auto 50% repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+	:where(:root:not([data-effects="reduced"])) .header__flakes {
+		animation: header-snowfall linear infinite, header-drift ease-in-out infinite alternate;
+	}
+}
+.header__flakes:nth-child(1) {
+	height: 200%;
+	opacity: .4;
+	animation-duration: 10s, 4.3s;
+	animation-delay: -3s, -1s;
+}
+.header__flakes:nth-child(2) {
+	height: 220%;
+	opacity: .5;
+	--flake-offset: 123px;
+	animation-duration: 8.5s, 3.2s;
+	animation-delay: -6s, -4s;
+}
+.header__flakes:nth-child(3) {
+	height: 250%;
+	opacity: .6;
+	--flake-offset: 49px;
+	animation-duration: 7.2s, 5.1s;
+	animation-delay: -1s, -8s;
+}
+.header__flakes:nth-child(4) {
+	height: 270%;
+	opacity: .75;
+	--flake-offset: 201px;
+	animation-duration: 6s, 2.8s;
+	animation-delay: -4s, -2s;
+}
+.header__flakes:nth-child(5) {
+	height: 300%;
+	opacity: .85;
+	--flake-offset: 87px;
+	animation-duration: 4.8s, 3.7s;
+	animation-delay: -2s, -5s;
+}
+@keyframes header-snowfall {
+	to {
+		transform: translateY(50%);
+	}
+}
+@keyframes header-drift {
+	from {
+		translate: -8px;
+	}
+	to {
+		translate: 8px;
+	}
+}
