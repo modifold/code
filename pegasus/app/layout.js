@@ -16,6 +16,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getNow } from "next-intl/server";
 import FooterModrinthModal from "@/modal/FooterModrinthModal";
 import { parseFeatureFlagsCookieValue } from "@/utils/featureFlags";
+import { EVENT_LIKE_CHARACTER, isEventLikeAnimationEnabled } from "@/utils/projects/eventLikeAnimation";
 import localFont from "next/font/local";
 
 const inter = localFont({
@@ -68,6 +69,7 @@ export default async function RootLayout({ children }) {
     const featureFlagsCookie = cookieStore.get("featureFlags")?.value;
     const featureFlags = parseFeatureFlagsCookieValue(featureFlagsCookie);
     const isFrostedMenusEnabled = featureFlags.frostedMenus === true;
+    const isEventLikeEnabled = isEventLikeAnimationEnabled(featureFlags);
     const isStaging = process.env.NEXT_PUBLIC_STAGING === "true";
 
     const { user: userData } = await getViewerForRequest();
@@ -89,6 +91,7 @@ export default async function RootLayout({ children }) {
                 <link rel="icon" type="image/png" href="/images/apple-touch-icon-180x180.png" />
                 <link rel="icon" href="/images/favicon.ico" type="image/x-icon" />
                 <link rel="manifest" href="/manifest.json" />
+				{isEventLikeEnabled && <link rel="prefetch" href={EVENT_LIKE_CHARACTER.src} />}
                 <link rel="yandex-tableau-widget" href="/ya_tableau.json?v=1" />
                 <link rel="apple-touch-icon" href="/images/Modifold icon.png" />
 
@@ -99,7 +102,7 @@ export default async function RootLayout({ children }) {
                 <meta name="yandex-verification" content="f4ef5ccaa38a277f" />
             </head>
 
-            <body data-font-smoothing="Antialiased" className={`${inter.className} ${initialTheme}`} data-theme-preference={themePreference} data-feature-flag-frosted-menus={isFrostedMenusEnabled ? "true" : "false"}>
+            <body data-font-smoothing="Antialiased" className={`${inter.className} ${initialTheme}`} data-theme-preference={themePreference} data-feature-flag-frosted-menus={isFrostedMenusEnabled ? "true" : "false"} data-feature-flag-event-like-animation={isEventLikeEnabled ? "true" : "false"}>
                 <div id="app">
                     <ClientProvider>
                         <NextIntlClientProvider locale={resolvedLocale} messages={messages} now={now}>

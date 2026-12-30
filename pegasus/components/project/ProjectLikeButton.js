@@ -10,10 +10,10 @@ import Tooltip from "../ui/Tooltip";
 import { apiFetch } from "@/utils/api/client";
 import { projectQueryKeys } from "@/utils/projects/queryKeys";
 import { recordLocalEngagement } from "@/utils/projects/tasteProfile";
+import { EVENT_LIKE_DURATION_MS, getLikeAnimationState } from "@/utils/projects/eventLikeAnimation";
 import LikeHeartIcon, { LikeCount } from "./LikeHeartIcon";
 
 const BURST_DURATION_MS = 580;
-const UNLIKE_DURATION_MS = 200;
 
 /* like stat button for catalog cards, synced with likes cache and card counter */
 export default function ProjectLikeButton({ project, liked, followers = 0, followersTooltip, onStateChange, isSkeleton = false }) {
@@ -46,13 +46,15 @@ export default function ProjectLikeButton({ project, liked, followers = 0, follo
 	const triggerAnim = (nextLiked) => {
 		clearTimeout(timerRef.current);
 
-		const nextState = nextLiked ? "like" : "unlike";
+		const nextState = getLikeAnimationState(nextLiked);
 
 		setAnim((prev) => ({ state: nextState, key: prev.key + 1 }));
+		if(nextState === "idle") return;
 
+		const duration = nextState === "event-like" ? EVENT_LIKE_DURATION_MS : BURST_DURATION_MS;
 		timerRef.current = setTimeout(() => {
 			setAnim((prev) => (prev.state === nextState ? { ...prev, state: "idle" } : prev));
-		}, nextLiked ? BURST_DURATION_MS : UNLIKE_DURATION_MS);
+		}, duration);
 	};
 
 	const handleClick = async (event) => {

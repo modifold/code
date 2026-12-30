@@ -7,6 +7,7 @@ import Image from "next/image";
 import { useQueryClient } from "@tanstack/react-query";
 import { projectQueryKeys } from "@/utils/projects/queryKeys";
 import { recordLocalEngagement } from "@/utils/projects/tasteProfile";
+import { EVENT_LIKE_DURATION_MS, getLikeAnimationState } from "@/utils/projects/eventLikeAnimation";
 import { shouldOptimizeProjectImage } from "@/utils/projects/optimizedImages";
 import Link from "@/components/ui/AppLink";
 import { toast } from "react-toastify";
@@ -174,12 +175,15 @@ export default function ProjectMasthead({ project, authToken }) {
 
         clearTimeout(likeAnimTimerRef.current);
 
-        const animState = nextLiked ? "like" : "unlike";
+        const animState = getLikeAnimationState(nextLiked);
         setLikeAnim((prev) => ({ state: animState, key: prev.key + 1 }));
 
-        likeAnimTimerRef.current = setTimeout(() => {
-            setLikeAnim((prev) => (prev.state === animState ? { ...prev, state: "idle" } : prev));
-        }, nextLiked ? 580 : 200);
+		if(animState !== "idle") {
+			const duration = animState === "event-like" ? EVENT_LIKE_DURATION_MS : 580;
+			likeAnimTimerRef.current = setTimeout(() => {
+				setLikeAnim((prev) => (prev.state === animState ? { ...prev, state: "idle" } : prev));
+			}, duration);
+		}
 
         if(nextLiked) {
             recordLocalEngagement(project, 1.0);

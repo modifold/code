@@ -1683,6 +1683,9 @@ body.light .ripple-effect {
 .settings-feature-flag-card__default span {
     color: #cb2245;
 }
+.settings-feature-flag-card__default span[data-enabled="true"] {
+	color: var(--theme-color-signal-positive-default);
+}
 .toggle-switch {
     border: none;
     width: 48px;

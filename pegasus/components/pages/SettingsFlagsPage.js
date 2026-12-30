@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import ToggleSwitch from "@/components/ui/ToggleSwitch";
 import { getCookieValue, parseFeatureFlagsCookieValue } from "@/utils/featureFlags";
+import { EVENT_LIKE_CHARACTER, EVENT_LIKE_DEFAULT_ENABLED, isEventLikeAnimationEnabled } from "@/utils/projects/eventLikeAnimation";
 
 const getFlagsFromDocumentCookie = () => {
 	const rawCookieValue = getCookieValue(document.cookie, "featureFlags");
@@ -17,6 +18,7 @@ const saveFlagsToCookie = (flags) => {
 const AVAILABLE_FLAGS = [
 	{ key: "developerMode", title: "DeveloperMode" },
 	{ key: "frostedMenus", title: "FrostedMenus" },
+	{ key: "eventLikeAnimation", title: "GoblinWinterLike", defaultEnabled: EVENT_LIKE_DEFAULT_ENABLED },
 ];
 
 export default function SettingsFlagsPage() {
@@ -24,6 +26,7 @@ export default function SettingsFlagsPage() {
 	const [flagsState, setFlagsState] = useState({
 		developerMode: false,
 		frostedMenus: false,
+		eventLikeAnimation: EVENT_LIKE_DEFAULT_ENABLED,
 	});
 
 	useEffect(() => {
@@ -31,6 +34,7 @@ export default function SettingsFlagsPage() {
 		setFlagsState({
 			developerMode: flags.developerMode === true,
 			frostedMenus: flags.frostedMenus === true,
+			eventLikeAnimation: isEventLikeAnimationEnabled(flags),
 		});
 	}, []);
 
@@ -51,6 +55,13 @@ export default function SettingsFlagsPage() {
 		if(flagKey === "frostedMenus" && document?.body) {
 			document.body.dataset.featureFlagFrostedMenus = nextFlagValue ? "true" : "false";
 		}
+		if(flagKey === "eventLikeAnimation") {
+			document.body.setAttribute("data-feature-flag-event-like-animation", String(nextFlagValue));
+			if(nextFlagValue) {
+				const character = new window.Image();
+				character.src = EVENT_LIKE_CHARACTER.src;
+			}
+		}
 	};
 
 	return (
@@ -60,9 +71,9 @@ export default function SettingsFlagsPage() {
 					<div key={flag.key} className="settings-feature-flag-card">
 						<div className="settings-feature-flag-card__content">
 							<div className="settings-feature-flag-card__title">{flag.title}</div>
-							
+
 							<div className="settings-feature-flag-card__default">
-								{t("defaultLabel")} <span>{t("defaultValue")}</span>
+								{t("defaultLabel")} <span data-enabled={flag.defaultEnabled}>{flag.defaultEnabled ? "true" : t("defaultValue")}</span>
 							</div>
 						</div>
 
