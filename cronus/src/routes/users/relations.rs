@@ -1,6 +1,7 @@
 use crate::{
 	clients::db::{row_dt_iso, row_i64, row_opt_str, row_str},
 	error::AppError,
+	middleware::auth::OptionalAuthUser,
 	state::AppState,
 	utils::{
 		cache::{get_cache_json, set_cache_json},
@@ -13,6 +14,7 @@ use crate::{
 use actix_web::{get, web, HttpResponse};
 use serde::Deserialize;
 use serde_json::{json, Value};
+use std::collections::HashSet;
 
 #[derive(Deserialize)]
 pub struct UserProjectsQuery {
@@ -36,6 +38,7 @@ pub struct FollowsQuery {
 pub async fn get_user_projects(
 	path: web::Path<String>,
 	query: web::Query<UserProjectsQuery>,
+	auth: OptionalAuthUser,
 	state: web::Data<AppState>,
 ) -> Result<HttpResponse, AppError> {
 	let username = path.into_inner();
@@ -79,7 +82,7 @@ pub async fn get_user_projects(
 		    AND omu.slug = ? AND om.status = 'accepted' AND (om.project_access_mode = 'all' OR po.id IS NOT NULL)))";
 
 	let mut list_sql = format!(
-		"SELECT p.id, p.slug, p.title, p.summary, p.icon_url, p.downloads, p.created_at, p.updated_at, \
+		"SELECT p.id, p.user_id, p.slug, p.title, p.summary, p.icon_url, p.downloads, p.followers, p.created_at, p.updated_at, \
 		 p.project_type, p.tags, u.username, u.slug AS user_slug, u.avatar, u.isVerified, \
 		 u.active_profile_badge AS activeProfileBadge, \
 		 o.id AS organization_id, o.slug AS organization_slug, o.name AS organization_name, \
@@ -148,9 +151,27 @@ pub async fn get_user_projects(
 		None
 	};
 
+	let viewer_id = auth.0.as_ref().map(|u| u.id).unwrap_or(0);
+	let mut liked_set = HashSet::new();
+	if viewer_id > 0 && !items.is_empty() {
+		let item_ids: Vec<String> = items.iter().map(|r| row_str(r, "id")).collect();
+		let ph = vec!["?"; item_ids.len()].join(",");
+		let sql = format!("SELECT project_id FROM project_likes WHERE user_id = ? AND project_id IN ({ph})");
+		let mut q = sqlx::query(&sql).bind(viewer_id);
+		for id in &item_ids {
+			q = q.bind(id);
+		}
+		if let Ok(liked_rows) = q.fetch_all(&state.db).await {
+			for r in liked_rows {
+				liked_set.insert(row_str(&r, "project_id"));
+			}
+		}
+	}
+
 	let projects: Vec<Value> = items
 		.iter()
 		.map(|r| {
+			let id = row_str(r, "id");
 			let org_slug = row_opt_str(r, "organization_slug");
 			let owner = if let Some(oslug) = org_slug {
 				json!({
@@ -186,12 +207,15 @@ pub async fn get_user_projects(
 				None => json!([]),
 			};
 			json!({
-				"id": row_str(r, "id"),
+				"id": id,
+				"user_id": row_i64(r, "user_id"),
 				"slug": row_str(r, "slug"),
 				"title": row_str(r, "title"),
 				"summary": row_opt_str(r, "summary"),
 				"icon_url": row_opt_str(r, "icon_url").unwrap_or_else(|| "https://modifold.com/images/no-project-icon.svg".to_string()),
 				"downloads": row_i64(r, "downloads"),
+				"followers": row_i64(r, "followers"),
+				"is_liked": liked_set.contains(&id),
 				"created_at": row_dt_iso(r, "created_at"),
 				"updated_at": row_dt_iso(r, "updated_at"),
 				"project_type": row_str(r, "project_type"),

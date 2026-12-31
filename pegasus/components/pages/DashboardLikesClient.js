@@ -75,7 +75,7 @@ export default function DashboardLikesClient({ initialProjects, initialTotalPage
 					) : projects.length > 0 ? (
 						<div className="projects-grid">
 							{projects.map((project) => (
-								<ProjectCard key={project.id || project.slug} project={project} />
+								<ProjectCard key={project.id || project.slug} project={project} showLikeButton />
 							))}
 						</div>
 					) : (
