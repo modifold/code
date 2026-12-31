@@ -5975,6 +5975,9 @@ body.light div .image-container::before {
 .fixed-background-teleport--home {
 	object-position: center 70%;
 }
+body.dark .fixed-background-teleport--browse {
+	opacity: .05;
+}
 .button.disabled {
     cursor: not-allowed;
     opacity: 0.5;
