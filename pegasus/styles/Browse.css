@@ -6,6 +6,9 @@
 .browse-content [skullet-ghost] .media-project-card {
 	background: transparent;
 }
+.browse-content [skullet-ghost] svg {
+	border-radius: 100px;
+}
 .browse-page .sort-controls > .field--large {
 	--radius: 100px;
 	--paddingLeft: 16px;
