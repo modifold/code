@@ -504,7 +504,7 @@ export default function ProfilePage({ user, isBanned, isSubscribed: initialSubsc
                                 <>
                                     <div className="browse-project-list">
                                         {projects.map((project) => (
-                                            <ProjectCard key={project.id} project={project} />
+                                            <ProjectCard key={project.id} project={project} showLikeButton />
                                         ))}
                                     </div>
 

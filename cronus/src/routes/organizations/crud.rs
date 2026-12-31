@@ -345,7 +345,7 @@ pub async fn get_organization(
 	.await?;
 
 	let proj_sql = format!(
-		"SELECT p.id, p.slug, p.title, p.summary, p.icon_url, p.downloads, p.followers, p.updated_at, p.tags, p.project_type \
+		"SELECT p.id, p.user_id, p.slug, p.title, p.summary, p.icon_url, p.downloads, p.followers, p.updated_at, p.tags, p.project_type \
 		 FROM organization_projects op \
 		 INNER JOIN projects p ON p.id COLLATE utf8mb4_unicode_ci = op.project_id COLLATE utf8mb4_unicode_ci \
 		 WHERE op.organization_id = ? {} \
@@ -375,9 +375,27 @@ pub async fn get_organization(
 		})
 		.collect();
 
+	let viewer_id = auth.0.as_ref().map(|u| u.id).unwrap_or(0);
+	let mut liked_set = HashSet::new();
+	if viewer_id > 0 && !proj_rows.is_empty() {
+		let proj_ids: Vec<String> = proj_rows.iter().map(|r| row_str(r, "id")).collect();
+		let ph = vec!["?"; proj_ids.len()].join(",");
+		let sql = format!("SELECT project_id FROM project_likes WHERE user_id = ? AND project_id IN ({ph})");
+		let mut q = sqlx::query(&sql).bind(viewer_id);
+		for id in &proj_ids {
+			q = q.bind(id);
+		}
+		if let Ok(liked_rows) = q.fetch_all(&state.db).await {
+			for r in liked_rows {
+				liked_set.insert(row_str(&r, "project_id"));
+			}
+		}
+	}
+
 	let projects: Vec<Value> = proj_rows
 		.iter()
 		.map(|r| {
+			let id = row_str(r, "id");
 			let tags: Vec<String> = row_opt_str(r, "tags")
 				.unwrap_or_default()
 				.split(',')
@@ -386,13 +404,15 @@ pub async fn get_organization(
 				.map(str::to_string)
 				.collect();
 			json!({
-				"id": row_str(r, "id"),
+				"id": id,
+				"user_id": row_i64(r, "user_id"),
 				"slug": row_str(r, "slug"),
 				"title": row_str(r, "title"),
 				"summary": row_opt_str(r, "summary"),
 				"icon_url": row_opt_str(r, "icon_url"),
 				"downloads": row_i64(r, "downloads"),
 				"followers": row_i64(r, "followers"),
+				"is_liked": liked_set.contains(&id),
 				"updated_at": row_i64(r, "updated_at"),
 				"tags": tags,
 				"project_type": row_opt_str(r, "project_type"),

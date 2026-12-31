@@ -275,6 +275,7 @@ export default function OrganizationPage({ organization, members = [], projects 
                                 {projects.map((project) => (
                                     <ProjectCard
                                         key={project.id}
+                                        showLikeButton
                                         project={{
                                             ...project,
                                             owner: {

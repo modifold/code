@@ -104,7 +104,9 @@ export default async function Page({ params, searchParams }) {
     }
 
     const projectsFetchOptions = {
-        headers: { Accept: "application/json" },
+        headers: authToken
+            ? { Accept: "application/json", Authorization: `Bearer ${authToken}` }
+            : { Accept: "application/json" },
         cache: "no-store",
     };
 

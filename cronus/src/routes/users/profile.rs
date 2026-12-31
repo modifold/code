@@ -517,7 +517,7 @@ pub async fn get_my_likes(
 		return Ok(HttpResponse::Ok().json(cached));
 	}
 
-	let mut sql = "SELECT p.id, p.slug, p.title, p.summary, p.icon_url, p.downloads, p.project_type, \
+	let mut sql = "SELECT p.id, p.user_id, p.slug, p.title, p.summary, p.icon_url, p.downloads, p.followers, p.project_type, \
 		 p.tags, p.updated_at, p.created_at, p.show_players_last_14d, pl.created_at AS liked_at, \
 		 u.username, u.slug AS user_slug, u.avatar, u.isVerified, u.active_profile_badge AS activeProfileBadge, \
 		 ANY_VALUE(o.id) AS organization_id, ANY_VALUE(o.slug) AS organization_slug, \
@@ -628,11 +628,14 @@ pub async fn get_my_likes(
 
 			json!({
 				"id": row_str(r, "id"),
+				"user_id": row_i64(r, "user_id"),
 				"slug": slug,
 				"title": row_str(r, "title"),
 				"summary": row_opt_str(r, "summary").unwrap_or_default(),
 				"icon_url": row_opt_str(r, "icon_url").unwrap_or_else(|| "https://modifold.com/images/no-project-icon.svg".to_string()),
 				"downloads": row_i64(r, "downloads"),
+				"followers": row_i64(r, "followers"),
+				"is_liked": true,
 				"project_type": row_str(r, "project_type"),
 				"tags": tags,
 				"created_at": row_dt_iso(r, "created_at"),
