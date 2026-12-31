@@ -9,6 +9,12 @@
 .browse-content [skullet-ghost] svg {
 	border-radius: 100px;
 }
+.browse-content [skullet-ghost] .new-project-bottom svg,
+.browse-content [skullet-ghost] .media-project-stats svg {
+	width: 16px;
+	height: 16px;
+	transform: translateY(1.5px);
+}
 .browse-page .sort-controls > .field--large {
 	--radius: 100px;
 	--paddingLeft: 16px;
