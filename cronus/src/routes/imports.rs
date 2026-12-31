@@ -4,8 +4,9 @@ use crate::{
 	middleware::auth::AuthUser,
 	state::AppState,
 	utils::{
-		async_jobs::enqueue_job,
-		curseforge::{cf_request, parse_curseforge_url, IMPORT_JOB_TYPE},
+		async_jobs::enqueue_job_tx,
+		curseforge::{cf_request, parse_curseforge_url, project_type, IMPORT_JOB_TYPE},
+		sanitize::sanitize_plain_text,
 	},
 };
 use actix_web::{get, post, web, HttpResponse};
@@ -13,10 +14,13 @@ use chrono::{DateTime, Duration, Utc};
 use rand::Rng;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use sqlx::{MySql, MySqlExecutor, QueryBuilder};
 use std::collections::HashSet;
 use uuid::Uuid;
 
 const MAX_PROJECTS_PER_IMPORT: usize = 25;
+const SEARCH_PAGE_SIZE: usize = 50;
+const SEARCH_RESULT_LIMIT: usize = 10_000;
 
 fn build_verification_code() -> String {
 	const CHARS: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -32,13 +36,78 @@ fn hash_verification_code(code: &str) -> String {
 	hex::encode(h.finalize())
 }
 
+async fn search_curseforge(state: &AppState, filter: (&str, String), index: usize) -> Result<Value, AppError> {
+	cf_request(
+		&state.http,
+		&state.config,
+		"/mods/search",
+		&[
+			("gameId", state.config.curseforge_hytale_game_id.to_string()),
+			("pageSize", SEARCH_PAGE_SIZE.to_string()),
+			("index", index.to_string()),
+			filter,
+		],
+	)
+	.await
+}
+
+fn search_results(response: &Value) -> &[Value] {
+	response["data"].as_array().map(Vec::as_slice).unwrap_or_default()
+}
+
+async fn imported_source_ids<'e>(
+	connection: impl MySqlExecutor<'e>,
+	source_ids: impl Iterator<Item = i64>,
+) -> Result<HashSet<String>, AppError> {
+	let mut query = QueryBuilder::<MySql>::new(
+		"SELECT source_project_id FROM projects WHERE source_platform = 'curseforge' AND source_project_id IN (",
+	);
+	let mut ids = query.separated(", ");
+	for source_id in source_ids {
+		ids.push_bind(source_id.to_string());
+	}
+	query.push(")");
+	let imported = query.build_query_scalar::<String>().fetch_all(connection).await?;
+	Ok(imported.into_iter().collect())
+}
+
+fn comparable_title(title: &str) -> String {
+	sanitize_plain_text(title, false).chars().take(70).collect::<String>().to_lowercase()
+}
+
+async fn annotate_candidate_conflicts(state: &AppState, user_id: i64, items: &mut [Value]) -> Result<(), AppError> {
+	let imported = imported_source_ids(&state.db, items.iter().filter_map(|item| item["curseforgeProjectId"].as_i64())).await?;
+	let titles: Vec<_> = items.iter().map(|item| comparable_title(item["name"].as_str().unwrap_or(""))).collect();
+	let unique_titles: HashSet<_> = titles.iter().filter(|title| !title.is_empty()).collect();
+	let owned_titles: HashSet<_> = if unique_titles.is_empty() {
+		HashSet::new()
+	} else {
+		let mut query = QueryBuilder::<MySql>::new("SELECT title FROM projects WHERE user_id = ");
+		query.push_bind(user_id).push(" AND title IN (");
+		let mut names = query.separated(", ");
+		for title in unique_titles {
+			names.push_bind(title);
+		}
+		query.push(")");
+		query.build_query_scalar::<String>().fetch_all(&state.db).await?
+			.iter().map(|title| comparable_title(title)).collect()
+	};
+
+	for (item, title) in items.iter_mut().zip(titles) {
+		let already_imported = imported.contains(&item["curseforgeProjectId"].to_string());
+		item["alreadyImported"] = json!(already_imported);
+		item["nameConflict"] = json!(!already_imported && owned_titles.contains(&title));
+	}
+	Ok(())
+}
+
 async fn load_import_for_user(
 	state: &AppState,
 	import_id: &str,
 	user_id: i64,
 ) -> Result<(Value, Option<String>, Option<String>, Option<i64>, String, String), AppError> {
 	let session = sqlx::query(
-		"SELECT * FROM project_imports WHERE id = ? AND user_id = ? LIMIT 1",
+		"SELECT * FROM project_imports WHERE id = ? AND user_id = ? AND provider = 'curseforge' LIMIT 1",
 	)
 	.bind(import_id)
 	.bind(user_id)
@@ -53,7 +122,8 @@ async fn load_import_for_user(
 	.fetch_all(&state.db)
 	.await?;
 
-	let items_json: Vec<Value> = items_rows
+	let status = row_str(&session, "status");
+	let mut items_json: Vec<Value> = items_rows
 		.iter()
 		.map(|r| {
 			let source_data = row_json(r, "source_data").unwrap_or_else(|| json!({}));
@@ -77,6 +147,9 @@ async fn load_import_for_user(
 			})
 		})
 		.collect();
+	if matches!(status.as_str(), "awaiting_verification" | "ready") && !items_json.is_empty() {
+		annotate_candidate_conflicts(state, user_id, &mut items_json).await?;
+	}
 
 	let exp_secs = row_opt_str(&session, "verification_expires_at")
 		.or_else(|| row_dt_iso(&session, "verification_expires_at"))
@@ -86,7 +159,6 @@ async fn load_import_for_user(
 			diff.max(0)
 		});
 
-	let status = row_str(&session, "status");
 	let method = row_str(&session, "method");
 	let ver_hash = row_opt_str(&session, "verification_code_hash");
 	let ver_exp = row_dt_iso(&session, "verification_expires_at");
@@ -131,7 +203,7 @@ fn map_cf_mod_to_candidate(m: &Value) -> Value {
 		"summary": summary,
 		"iconUrl": icon_url,
 		"websiteUrl": website_url,
-		"projectType": "mod",
+		"projectType": project_type(&website_url),
 		"alreadyImported": false,
 		"nameConflict": false,
 	})
@@ -147,45 +219,36 @@ pub async fn prepare_profile_import(
 	let (username, _, norm_url) = parse_curseforge_url(profile_url, "profile")
 		.ok_or_else(|| AppError::bad_request("Invalid CurseForge profile URL"))?;
 
-	let search = cf_request(
-		&state.http,
-		&state.config,
-		"/mods/search",
-		&[
-			("gameId", state.config.curseforge_hytale_game_id.to_string()),
-			("searchFilter", username.clone()),
-			("pageSize", "50".to_string()),
-		],
-	)
-	.await?;
-
-	let mods = search
-		.get("data")
-		.and_then(|d| d.as_array())
-		.cloned()
-		.unwrap_or_default();
-	let candidates: Vec<Value> = mods
+	let discovery = search_curseforge(&state, ("searchFilter", username.clone()), 0).await?;
+	let no_projects = || AppError::not_found("No Hytale projects were found for this profile");
+	let author_id = search_results(&discovery)
 		.iter()
-		.filter(|m| {
-			m.get("authors")
-				.and_then(|a| a.as_array())
-				.map(|arr| {
-					arr.iter().any(|au| {
-						au.get("name")
-							.and_then(|n| n.as_str())
-							.is_some_and(|n| n.eq_ignore_ascii_case(&username))
-					})
-				})
-				.unwrap_or(false)
+		.flat_map(|project| project["authors"].as_array().into_iter().flatten())
+		.find_map(|author| {
+			let (author_username, _, _) = parse_curseforge_url(author["url"].as_str()?, "profile")?;
+			author["id"].as_u64().filter(|id| *id > 0 && author_username.eq_ignore_ascii_case(&username))
 		})
-		.take(MAX_PROJECTS_PER_IMPORT)
-		.map(map_cf_mod_to_candidate)
-		.collect();
-
+		.ok_or_else(no_projects)?;
+	let mut candidates = Vec::new();
+	let mut seen_ids = HashSet::new();
+	for index in (0..SEARCH_RESULT_LIMIT).step_by(SEARCH_PAGE_SIZE) {
+		let page = search_curseforge(&state, ("primaryAuthorId", author_id.to_string()), index).await?;
+		let projects = search_results(&page);
+		for project in projects {
+			let valid_url = project["links"]["websiteUrl"].as_str()
+				.and_then(|url| parse_curseforge_url(url, "project"))
+				.is_some();
+			let project_id = project["id"].as_i64().unwrap_or_default();
+			if valid_url && project_id > 0 && seen_ids.insert(project_id) {
+				candidates.push(map_cf_mod_to_candidate(project));
+			}
+		}
+		if projects.len() < SEARCH_PAGE_SIZE {
+			break;
+		}
+	}
 	if candidates.is_empty() {
-		return Err(AppError::not_found(
-			"No Hytale projects were found for this profile",
-		));
+		return Err(no_projects());
 	}
 
 	let ver_proj = &candidates[0];
@@ -198,8 +261,8 @@ pub async fn prepare_profile_import(
 	let mut tx = state.db.begin().await?;
 	sqlx::query(
 		"INSERT INTO project_imports \
-		 (id, user_id, method, status, profile_url, verification_code_hash, verification_expires_at, verification_project_id, total_items, current_stage) \
-		 VALUES (?, ?, 'profile', 'awaiting_verification', ?, ?, ?, ?, ?, 'verifying')",
+		 (id, user_id, provider, method, status, profile_url, verification_code_hash, verification_expires_at, verification_project_id, total_items, current_stage) \
+		 VALUES (?, ?, 'curseforge', 'profile', 'awaiting_verification', ?, ?, ?, ?, ?, 'verifying')",
 	)
 	.bind(&import_id)
 	.bind(auth.0.id)
@@ -329,13 +392,16 @@ pub async fn verify_import(
 		}
 	}
 
-	sqlx::query(
+	let result = sqlx::query(
 		"UPDATE project_imports SET status = 'ready', verification_code_hash = NULL, \
-		 verification_expires_at = NULL, current_stage = 'selecting' WHERE id = ?",
+		 verification_expires_at = NULL, current_stage = 'selecting' WHERE id = ? AND status = 'awaiting_verification'",
 	)
 	.bind(&import_id)
 	.execute(&state.db)
 	.await?;
+	if result.rows_affected() == 0 {
+		return Err(AppError::conflict("This import is not awaiting verification"));
+	}
 
 	let (updated, _, _, _, _, _) = load_import_for_user(&state, &import_id, auth.0.id).await?;
 	Ok(HttpResponse::Ok().json(updated))
@@ -371,26 +437,21 @@ pub async fn prepare_projects_import(
 	let mut seen_ids = HashSet::new();
 
 	for u in urls {
-		let Some((slug, _, _)) = parse_curseforge_url(&u, "project") else {
+		let Some((slug, class, _)) = parse_curseforge_url(&u, "project") else {
 			rejected.push(json!({ "url": u, "message": "Invalid CurseForge project URL" }));
 			continue;
 		};
-		match cf_request(
-			&state.http,
-			&state.config,
-			"/mods/search",
-			&[
-				("gameId", state.config.curseforge_hytale_game_id.to_string()),
-				("slug", slug),
-			],
-		)
-		.await
-		{
+		match search_curseforge(&state, ("slug", slug.clone()), 0).await {
 			Ok(res) => {
-				if let Some(m) = res.get("data").and_then(|d| d.as_array()).and_then(|a| a.first()) {
-					let id = m.get("id").and_then(|v| v.as_i64()).unwrap_or(0);
-					if id > 0 && seen_ids.insert(id) {
-						candidates.push(map_cf_mod_to_candidate(m));
+				let matched = search_results(&res).iter().find_map(|project| {
+					let (candidate_slug, candidate_class, _) =
+						parse_curseforge_url(project["links"]["websiteUrl"].as_str()?, "project")?;
+					let id = project["id"].as_i64()?;
+					(id > 0 && candidate_slug == slug && candidate_class == class).then_some((project, id))
+				});
+				if let Some((project, id)) = matched {
+					if seen_ids.insert(id) {
+						candidates.push(map_cf_mod_to_candidate(project));
 					}
 				} else {
 					rejected.push(json!({ "url": u, "message": "CurseForge project not found" }));
@@ -420,8 +481,8 @@ pub async fn prepare_projects_import(
 	let mut tx = state.db.begin().await?;
 	sqlx::query(
 		"INSERT INTO project_imports \
-		 (id, user_id, method, status, verification_code_hash, verification_expires_at, total_items, current_stage) \
-		 VALUES (?, ?, 'links', 'awaiting_verification', ?, ?, ?, 'verifying')",
+		 (id, user_id, provider, method, status, verification_code_hash, verification_expires_at, total_items, current_stage) \
+		 VALUES (?, ?, 'curseforge', 'links', 'awaiting_verification', ?, ?, ?, 'verifying')",
 	)
 	.bind(&import_id)
 	.bind(auth.0.id)
@@ -466,54 +527,69 @@ pub async fn start_import(
 	state: web::Data<AppState>,
 ) -> Result<HttpResponse, AppError> {
 	let import_id = path.into_inner();
-	let (_, _, _, _, status, _) = load_import_for_user(&state, &import_id, auth.0.id).await?;
-	if status != "ready" {
+	let mut tx = state.db.begin().await?;
+	let session = sqlx::query(
+		"SELECT status FROM project_imports WHERE id = ? AND user_id = ? AND provider = 'curseforge' FOR UPDATE",
+	)
+	.bind(&import_id)
+	.bind(auth.0.id)
+	.fetch_optional(&mut *tx)
+	.await?
+	.ok_or_else(|| AppError::not_found("Import session not found"))?;
+	if row_str(&session, "status") != "ready" {
 		return Err(AppError::conflict("Import session is not ready to start"));
 	}
 
-	let selected_ids: Option<Vec<i64>> = body
+	let selected_ids: Option<HashSet<i64>> = body
 		.get("project_ids")
 		.and_then(|v| v.as_array())
 		.map(|arr| arr.iter().filter_map(|x| x.as_i64()).collect());
 
-	if let Some(ref ids) = selected_ids {
-		if ids.is_empty() {
-			return Err(AppError::bad_request("Select at least one project to import"));
-		}
-		sqlx::query("UPDATE project_import_items SET selected = 0 WHERE import_id = ?")
-			.bind(&import_id)
-			.execute(&state.db)
-			.await?;
-		let ph = ids.iter().map(|_| "?").collect::<Vec<_>>().join(", ");
-		let sql = format!(
-			"UPDATE project_import_items SET selected = 1 WHERE import_id = ? AND curseforge_project_id IN ({ph})"
-		);
-		let mut q = sqlx::query(&sql).bind(&import_id);
-		for id in ids {
-			q = q.bind(*id);
-		}
-		q.execute(&state.db).await?;
+	let items = sqlx::query(
+		"SELECT id, curseforge_project_id, selected FROM project_import_items WHERE import_id = ?",
+	)
+	.bind(&import_id)
+	.fetch_all(&mut *tx)
+	.await?;
+	let selected_items: Vec<_> = items.iter().filter(|item| {
+		selected_ids.as_ref().map_or_else(
+			|| row_bool(item, "selected"),
+			|ids| ids.contains(&row_i64(item, "curseforge_project_id")),
+		)
+	}).collect();
+	if selected_items.is_empty() || selected_ids.is_some_and(|ids| ids.len() != selected_items.len()) {
+		return Err(AppError::bad_request("Select at least one project from this import"));
+	}
+	if selected_items.len() > MAX_PROJECTS_PER_IMPORT {
+		return Err(AppError::bad_request(format!("An import is limited to {MAX_PROJECTS_PER_IMPORT} projects")));
+	}
+	let source_ids = selected_items.iter().map(|item| row_i64(item, "curseforge_project_id"));
+	if !imported_source_ids(&mut *tx, source_ids).await?.is_empty() {
+		return Err(AppError::conflict("One or more selected CurseForge projects have already been imported"));
 	}
 
-	let items = sqlx::query(
-		"SELECT id FROM project_import_items WHERE import_id = ? AND selected = 1",
-	)
-	.bind(&import_id)
-	.fetch_all(&state.db)
-	.await?;
-
 	sqlx::query(
-		"UPDATE project_imports SET status = 'importing', current_stage = 'queued', total_items = ? WHERE id = ?",
+		"UPDATE project_imports SET status = 'queued', current_stage = 'queued', total_items = ? WHERE id = ?",
 	)
-	.bind(items.len() as i64)
+	.bind(selected_items.len() as i64)
 	.bind(&import_id)
-	.execute(&state.db)
+	.execute(&mut *tx)
+	.await?;
+	sqlx::query(
+		"UPDATE project_import_items SET selected = 0, status = 'skipped', stage = 'skipped', progress = 100 WHERE import_id = ?",
+	)
+	.bind(&import_id)
+	.execute(&mut *tx)
 	.await?;
 
-	for item in items {
-		let item_id = row_str(&item, "id");
-		enqueue_job(
-			&state.db,
+	for item in selected_items {
+		let item_id = row_str(item, "id");
+		sqlx::query("UPDATE project_import_items SET selected = 1, status = 'pending', stage = 'queued', progress = 0 WHERE id = ?")
+			.bind(&item_id)
+			.execute(&mut *tx)
+			.await?;
+		enqueue_job_tx(
+			&mut tx,
 			IMPORT_JOB_TYPE,
 			&format!("cf-import:{import_id}:{item_id}"),
 			&json!({ "importId": import_id, "itemId": item_id }),
@@ -522,6 +598,7 @@ pub async fn start_import(
 		)
 		.await?;
 	}
+	tx.commit().await?;
 
 	let (updated, _, _, _, _, _) = load_import_for_user(&state, &import_id, auth.0.id).await?;
 	Ok(HttpResponse::Accepted().json(updated))
@@ -534,23 +611,38 @@ pub async fn retry_import_item(
 	state: web::Data<AppState>,
 ) -> Result<HttpResponse, AppError> {
 	let (import_id, item_id) = path.into_inner();
-	let _ = load_import_for_user(&state, &import_id, auth.0.id).await?;
-
-	let res = sqlx::query(
-		"UPDATE project_import_items SET status = 'pending', error_message = NULL \
-		 WHERE id = ? AND import_id = ?",
-	)
-	.bind(&item_id)
-	.bind(&import_id)
-	.execute(&state.db)
-	.await?;
-
-	if res.rows_affected() == 0 {
-		return Err(AppError::not_found("Import item not found"));
+	let mut tx = state.db.begin().await?;
+	sqlx::query("SELECT id FROM project_imports WHERE id = ? AND user_id = ? AND provider = 'curseforge' FOR UPDATE")
+		.bind(&import_id)
+		.bind(auth.0.id)
+		.fetch_optional(&mut *tx)
+		.await?
+		.ok_or_else(|| AppError::not_found("Import session not found"))?;
+	let item = sqlx::query("SELECT status FROM project_import_items WHERE id = ? AND import_id = ? AND selected = 1 FOR UPDATE")
+		.bind(&item_id)
+		.bind(&import_id)
+		.fetch_optional(&mut *tx)
+		.await?
+		.ok_or_else(|| AppError::not_found("Import item not found"))?;
+	if row_str(&item, "status") != "failed" {
+		return Err(AppError::conflict("Only a failed import item can be retried"));
 	}
 
-	enqueue_job(
-		&state.db,
+	sqlx::query(
+		"UPDATE project_import_items SET status = 'pending', stage = 'queued', progress = 0, error_message = NULL WHERE id = ?",
+	)
+	.bind(&item_id)
+	.execute(&mut *tx)
+	.await?;
+	sqlx::query(
+		"UPDATE project_imports SET status = 'queued', current_stage = 'queued', completed_at = NULL, \
+		 failed_items = GREATEST(CAST(failed_items AS SIGNED) - 1, 0) WHERE id = ?",
+	)
+	.bind(&import_id)
+	.execute(&mut *tx)
+	.await?;
+	enqueue_job_tx(
+		&mut tx,
 		IMPORT_JOB_TYPE,
 		&format!("cf-import-retry:{import_id}:{item_id}:{}", Utc::now().timestamp_millis()),
 		&json!({ "importId": import_id, "itemId": item_id }),
@@ -558,6 +650,7 @@ pub async fn retry_import_item(
 		None,
 	)
 	.await?;
+	tx.commit().await?;
 
 	let (updated, _, _, _, _, _) = load_import_for_user(&state, &import_id, auth.0.id).await?;
 	Ok(HttpResponse::Accepted().json(updated))

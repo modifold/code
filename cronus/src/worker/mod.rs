@@ -9,7 +9,7 @@ use crate::{
 			claim_jobs, complete_jobs, release_job_lease, renew_job_lease,
 			retry_or_dead_letter_job, AsyncJob,
 		},
-		curseforge::{process_import_job, IMPORT_JOB_TYPE},
+		curseforge::{process_import_job, IMPORT_JOB_TYPE, LEGACY_IMPORT_JOB_TYPE},
 		project_deletion::{delete_project_analytics, PROJECT_ANALYTICS_DELETE_JOB},
 		storage_cleanup::{delete_queued_storage_object, STORAGE_DELETE_JOB},
 	},
@@ -121,11 +121,11 @@ pub async fn run_worker(state: Arc<AppState>, stopping: Arc<AtomicBool>) {
 	let import_lane = run_lane(
 		Arc::clone(&state),
 		Arc::clone(&stopping),
-		&[IMPORT_JOB_TYPE],
+		&[IMPORT_JOB_TYPE, LEGACY_IMPORT_JOB_TYPE],
 		1,
 		|st, jobs| async move {
 			if let Some(job) = jobs.first() {
-				process_import_job(&st.db, &st.http, &st.config, job)
+				process_import_job(&st, job)
 					.await
 					.map_err(|e| e.to_string())?;
 				complete_jobs(&st.db, &[job.id.clone()], &job.lease_id)
