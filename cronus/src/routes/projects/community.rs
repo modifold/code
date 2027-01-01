@@ -83,7 +83,7 @@ async fn track(
 		day_utc: day.format("%Y-%m-%d").to_string(),
 		project_id: id.into_inner(),
 		viewer,
-		seen: if body.click { 0 } else { 1 },
+		seen: 1,
 		clicked: if body.click { 1 } else { 0 },
 	});
 	Ok(HttpResponse::NoContent().finish())
