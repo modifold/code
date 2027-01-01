@@ -364,7 +364,7 @@ export default function ProjectMasthead({ project, authToken }) {
                     </div>
 
 					<div className="masthead-buttons project-page-card__actions">
-						{projectStatus === "approved" ? <ProjectQuickDownloadButton project={project} authToken={authToken} /> : null}
+						{projectStatus === "approved" && !isProjectAuthor ? <ProjectQuickDownloadButton project={project} authToken={authToken} /> : null}
 
 						{user && (isProjectAuthor || project.permissions?.can_edit_details || project.permissions?.can_edit_body || project.permissions?.can_edit_gallery || project.permissions?.can_manage_versions || project.permissions?.can_manage_collaborators || project.permissions?.can_view_analytics || project.permissions?.can_delete_project) && (
 							<Link prefetch={false} className="button button--size-l button--with-icon button--type-primary" href={getProjectPath(project, "/settings")}>
