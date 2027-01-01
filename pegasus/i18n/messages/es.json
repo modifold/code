@@ -750,7 +750,7 @@
     "joinDiscord": "Unirse al servidor de Discord",
     "iconAlt": "Icono del proyecto {title}",
     "ownerAvatarAlt": "Avatar del usuario {username}",
-    "editSettings": "Editar ajustes",
+    "editSettings": "Editar proyecto",
     "emptyDescription": "Añade una descripción en los ajustes del proyecto para que los jugadores entiendan qué hace este proyecto.",
     "prefabPreview": {
       "label": "Vista previa 3D",

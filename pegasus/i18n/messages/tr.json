@@ -750,7 +750,7 @@
     "joinDiscord": "Discord sunucusuna katıl",
     "iconAlt": "{title} proje simgesi",
     "ownerAvatarAlt": "{username} kullanıcı avatarı",
-    "editSettings": "Ayarları düzenle",
+    "editSettings": "Projeyi düzenle",
     "emptyDescription": "Oyuncuların bu projenin ne yaptığını anlaması için proje ayarlarına bir açıklama ekleyin.",
     "prefabPreview": {
       "label": "3B önizleme",

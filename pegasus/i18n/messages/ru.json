@@ -750,7 +750,7 @@
     "joinDiscord": "Discord‑сервер",
     "iconAlt": "Иконка проекта {title}",
     "ownerAvatarAlt": "Аватар пользователя {username}",
-    "editSettings": "Редактировать настройки",
+    "editSettings": "Редактировать",
     "emptyDescription": "Добавьте описание в настройках проекта, чтобы игроки поняли, что делает этот проект.",
     "prefabPreview": {
       "label": "3D-превью",
